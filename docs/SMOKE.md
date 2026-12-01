@@ -1,8 +1,6 @@
 # GUI-Smoke — audio-interface
 
-Was gegen einen Mock geprüft ist, ist spezifiziert, nicht getestet (CORE-TEST-02). Der Treiber
-`scripts/gui-smoke.ts` fährt die Punkte unten gegen ein **laufendes** Obsidian: echte
-Systemstimmen, echter Blob-Worker mit ORT-WASM, echte Cache API, echte Vault-Datei.
+Was gegen einen Mock geprüft ist, ist spezifiziert, nicht getestet (CORE-TEST-02). Der Treiber `scripts/gui-smoke.ts` fährt die Punkte unten gegen ein **laufendes** Obsidian: echte Systemstimmen, echter Blob-Worker mit ORT-WASM, echte Cache API, echte Vault-Datei.
 
 ## Handgriffe: eine Zweitinstanz, nie die reguläre
 
@@ -23,8 +21,7 @@ Vertrauensdialog und Restricted Mode des frischen Profils bestätigt der Treiber
 
 Die Bilanz hat vier Zustände (CORE-TEST-19): grün, rot, übersprungen, nichts gemessen. Nenner ist die Soll-Liste `PUNKTE` im Treiber (20 Punkte). Bewusst abgewählt (übersprungen) sind nur die sieben Download-/Export-Punkte ohne `--assets` und die echte Umschrift ohne `--service`. Fehlt der Gegenstand (kein Herunterladen-Knopf), ist der Punkt „nichts gemessen“ und der Treiber läuft weiter. Exit 1 bei rot oder nichts gemessen, Exit 2 bei Abbruch. Notices werden in `document` und `activeDocument` gelesen (nach `app.setting.open()` liegen sie im Fenster der Einstellungen).
 
-Plugin im Test-Vault einmal aktivieren (Community-Plugins). Assets kommen im Smoke von einem
-lokalen Server statt von GitHub — so braucht der Smoke kein Release:
+Plugin im Test-Vault einmal aktivieren (Community-Plugins). Assets kommen im Smoke von einem lokalen Server statt von GitHub — so braucht der Smoke kein Release:
 
 ```bash
 npm run assets                                   # dist-assets/ (Worker, WASM, Stimme, Config)
@@ -44,12 +41,9 @@ npm run smoke:gui -- --port $PORT --assets http://127.0.0.1:8765/assets
 python3 ~/.claude/hooks/obsidian-cdp-lock.py release --port $PORT
 ```
 
-Der Treiber setzt `app.saveLocalStorage("audio-interface-asset-base", <url>)` (das Plugin liest
-den Schlüssel beim Laden — nur für Smoke/Entwicklung; ohne Schlüssel gilt das GitHub-Release),
-lädt das Plugin neu und stellt am Ende den Vorwert wieder her.
+Der Treiber setzt `app.saveLocalStorage("audio-interface-asset-base", <url>)` (das Plugin liest den Schlüssel beim Laden — nur für Smoke/Entwicklung; ohne Schlüssel gilt das GitHub-Release), lädt das Plugin neu und stellt am Ende den Vorwert wieder her.
 
-⚠️ **Der Smoke leert den Engine-Cache** (`caches` „audio-interface-engines"), am Anfang und am
-Ende. Der Cache ist origin-weit — er gilt für alle Vaults desselben Obsidian-Profils (gemessen 2026-10-25, 13:16, Obsidian 1.14.5, Zweitinstanz mit zwei Vaults: ein Marker in `audio-interface-engines`, in einem Vault geschrieben, im anderen mit `caches.match` gelesen, Gegenprobe vorher negativ; er liegt unter `Service Worker/CacheStorage` im Profil, nicht im Vault-Ordner). Die Assets sind jederzeit neu ladbar; wer die Stimme im Arbeits-Vault behalten will, lädt sie danach einmal neu.
+⚠️ **Der Smoke leert den Engine-Cache** (`caches` „audio-interface-engines"), am Anfang und am Ende. Der Cache ist origin-weit — er gilt für alle Vaults desselben Obsidian-Profils (gemessen 2026-10-25, 13:16, Obsidian 1.14.5, Zweitinstanz mit zwei Vaults: ein Marker in `audio-interface-engines`, in einem Vault geschrieben, im anderen mit `caches.match` gelesen, Gegenprobe vorher negativ; er liegt unter `Service Worker/CacheStorage` im Profil, nicht im Vault-Ordner). Die Assets sind jederzeit neu ladbar; wer die Stimme im Arbeits-Vault behalten will, lädt sie danach einmal neu.
 
 ## Prüfpunkte
 
@@ -71,10 +65,7 @@ Ende. Der Cache ist origin-weit — er gilt für alle Vaults desselben Obsidian-
 | 13a | *ohne* `--service`: benannte Meldung, **keine** Notiz | Adresse zeigt auf Port 8798, wo garantiert nichts lauscht |
 | 13b | *mit* `--service`: echte Umschrift einer **WebM**-Datei legt eine Notiz mit Embed an | der ganze Weg: Renderer dekodiert, 16-kHz-Mono-WAV an den echten Dienst, Notiz im Vault |
 
-Punkt 8 meldet zwei Zeilen (Wechsel, dann „Bereit"), der Lauf zählt deshalb 11 Prüfungen.
-Welche Stimme die „andere" ist, hängt an der Oberflächensprache — der Treiber liest die geladene und
-wechselt auf die verbleibende. Ohne `--assets` laufen nur 1–4; 5–10 werden als übersprungen gemeldet (ausdrücklicher Zustand „übersprungen“, nicht grün). Punkt 8 ist der Prüfpunkt für
-die geteilte Laufzeit: er fällt rot aus, sobald die zweite Stimme wieder alles herunterladen will.
+Punkt 8 meldet zwei Zeilen (Wechsel, dann „Bereit"), der Lauf zählt deshalb 11 Prüfungen. Welche Stimme die „andere" ist, hängt an der Oberflächensprache — der Treiber liest die geladene und wechselt auf die verbleibende. Ohne `--assets` laufen nur 1–4; 5–10 werden als übersprungen gemeldet (ausdrücklicher Zustand „übersprungen“, nicht grün). Punkt 8 ist der Prüfpunkt für die geteilte Laufzeit: er fällt rot aus, sobald die zweite Stimme wieder alles herunterladen will.
 
 ## Durchläufe
 
@@ -94,19 +85,11 @@ die geteilte Laufzeit: er fällt rot aus, sobald die zweite Stimme wieder alles 
 
 Zwei Befunde aus dem ersten Lauf, beide im Code festgehalten:
 
-- **Obsidian 1.13 rendert den Settings-Tab aus einem beim `addSettingTab` gecachten
-  `settingItems`** und ruft beim Öffnen weder `display()` noch `getSettingDefinitions()` — nur
-  `hide()`. Bedingte Zeilen brauchen ein aktives `update()`: nach dem Ladezustand im `onload`,
-  bei Zustandsänderungen, und beim Öffnen über den `hide()`-Hook (`settings-tab.ts`).
-- **Ein Web Worker im Obsidian-Renderer hat ein `process`-Objekt** (Electron). ephone hält sich
-  dann für Node und lädt `node:module`. Im Worker-Bundle wird `globalThis.process` zur Build-Zeit
-  auf `undefined` definiert (`esbuild.config.mjs`).
+- **Obsidian 1.13 rendert den Settings-Tab aus einem beim `addSettingTab` gecachten `settingItems`** und ruft beim Öffnen weder `display()` noch `getSettingDefinitions()` — nur `hide()`. Bedingte Zeilen brauchen ein aktives `update()`: nach dem Ladezustand im `onload`, bei Zustandsänderungen, und beim Öffnen über den `hide()`-Hook (`settings-tab.ts`).
+- **Ein Web Worker im Obsidian-Renderer hat ein `process`-Objekt** (Electron). ephone hält sich dann für Node und lädt `node:module`. Im Worker-Bundle wird `globalThis.process` zur Build-Zeit auf `undefined` definiert (`esbuild.config.mjs`).
 
-**Regel seit dem zweiten Lauf:** nach jedem Release den Smoke einmal mit dem **echten** Release als
-Quelle fahren (`--assets https://github.com/johannes-kaindl/audio-interface/releases/download`). Der
-lokale Server beweist die Pipeline, nicht den Bezugsweg — und genau der schlug fehl.
+**Regel seit dem zweiten Lauf:** nach jedem Release den Smoke einmal mit dem **echten** Release als Quelle fahren (`--assets https://github.com/johannes-kaindl/audio-interface/releases/download`). Der lokale Server beweist die Pipeline, nicht den Bezugsweg — und genau der schlug fehl.
 
 ## Nicht automatisiert (Hand-Runde)
 
-Klangqualität und Sprechfluss der Systemstimme bzw. der Piper-Stimme; Verhalten bei
-Popout-Fenstern; sehr lange Notizen (> 5 min Audio).
+Klangqualität und Sprechfluss der Systemstimme bzw. der Piper-Stimme; Verhalten bei Popout-Fenstern; sehr lange Notizen (> 5 min Audio).

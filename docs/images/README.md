@@ -1,31 +1,18 @@
 # Aufnahme-Vertrag — README-Bilder
 
-Dieser Ordner hält die Bilder, die `README.md` und `README.de.md` einbetten. Diese Datei ist der
-**Vertrag** dafür: welche Bilder es gibt, was jedes zeigen muss, in welcher Klasse es steht — und
-wie man sie reproduzierbar neu aufnimmt. Geprüft wird er automatisch: `readme_lint.py`
-(Workspace-Werkzeug, `npm run shots:check`) gleicht Vertrag ↔ Dateien ↔ README-Einbettungen ab.
+Dieser Ordner hält die Bilder, die `README.md` und `README.de.md` einbetten. Diese Datei ist der **Vertrag** dafür: welche Bilder es gibt, was jedes zeigen muss, in welcher Klasse es steht — und wie man sie reproduzierbar neu aufnimmt. Geprüft wird er automatisch: `readme_lint.py` (Workspace-Werkzeug, `npm run shots:check`) gleicht Vertrag ↔ Dateien ↔ README-Einbettungen ab.
 
 ## Status
 
-Stand 2026-08-16: siehe Tabelle unten (Spalte *Stand*). Aufgenommen mit `npm run shots` gegen
-Obsidian 1.13.7, englische Oberfläche, helles Theme. **Alle fünf Bilder sind auf dem Stand von
-0.3.0** (2026-08-16): der Export-Bereich hat die Zeile *Voice for export*, und bei englischer
-Oberfläche ist *Piper · LJSpeech (en_US, medium)* vorgewählt.
+Stand 2026-08-16: siehe Tabelle unten (Spalte *Stand*). Aufgenommen mit `npm run shots` gegen Obsidian 1.13.7, englische Oberfläche, helles Theme. **Alle fünf Bilder sind auf dem Stand von 0.3.0** (2026-08-16): der Export-Bereich hat die Zeile *Voice for export*, und bei englischer Oberfläche ist *Piper · LJSpeech (en_US, medium)* vorgewählt.
 
-`settings.png` wird seit 0.3.0 mit **doppelter Pixeldichte** aufgenommen: der Inhaltsbereich des
-Einstellungen-Fensters ist nur ~950 CSS-px breit, bei 1× lief das Bild unter die Anzeigebreite
-(`readme_lint`-Befund *image-scale*).
+`settings.png` wird seit 0.3.0 mit **doppelter Pixeldichte** aufgenommen: der Inhaltsbereich des Einstellungen-Fensters ist nur ~950 CSS-px breit, bei 1× lief das Bild unter die Anzeigebreite (`readme_lint`-Befund *image-scale*).
 
 ## Konventionen
 
 **Beispieldaten sind generisch und englisch** — keine echten Namen, Firmen oder Nummern; Beispiel-Inhalte auf Englisch, weil README.md die kanonische Fassung ist (deutsche Beispiel-Inhalte für die deutsche README wären zulässig, sind aber nicht nötig).
 
-Verbindlich ist der workspace-weite Bild-Standard (`_docs/readme/readme-spec.json`, Block `images`):
-Aufnahme bei 1200 px Breite; `hero`/`feature` mit `width="820"`, `detail` als Vorschaubild
-`width="380"` (unter `thumbs/`) verlinkt auf die Vollauflösung; Einbettung immer per `<img>`, absolute
-Raw-URLs (`https://git.jkaindl.de/jkaindl/audio-interface/raw/branch/main/docs/images/<name>`),
-Alt-Text Pflicht; PNG ≤ 400 KB, Ordner ≤ 5 MB. **Aufnahmesprache Englisch** — README.md ist die
-kanonische Fassung, README.de.md bettet dieselben Bilder ein.
+Verbindlich ist der workspace-weite Bild-Standard (`_docs/readme/readme-spec.json`, Block `images`): Aufnahme bei 1200 px Breite; `hero`/`feature` mit `width="820"`, `detail` als Vorschaubild `width="380"` (unter `thumbs/`) verlinkt auf die Vollauflösung; Einbettung immer per `<img>`, absolute Raw-URLs (`https://git.jkaindl.de/jkaindl/audio-interface/raw/branch/main/docs/images/<name>`), Alt-Text Pflicht; PNG ≤ 400 KB, Ordner ≤ 5 MB. **Aufnahmesprache Englisch** — README.md ist die kanonische Fassung, README.de.md bettet dieselben Bilder ein.
 
 ## Die Bilder
 
@@ -39,20 +26,13 @@ kanonische Fassung, README.de.md bettet dieselben Bilder ein.
 
 ## Reproduktion
 
-⚠️ **Vor dem Quit koordinieren — Obsidian ist geteilte Infrastruktur.** Dieses Rezept
-braucht den frischen Start (ein Bild pro Start, jeder Lauf hinterlässt Zustand); Mitnutzen ist
-hier keine Alternative. Aber Obsidian ist Single-Instance: der Quit trifft die Instanz, an der
-möglicherweise eine andere Session arbeitet, und zerstört deren Zustand. Der eigene Lauf ist
-danach sauber grün; der Schaden fällt nicht auf.
+⚠️ **Vor dem Quit koordinieren — Obsidian ist geteilte Infrastruktur.** Dieses Rezept braucht den frischen Start (ein Bild pro Start, jeder Lauf hinterlässt Zustand); Mitnutzen ist hier keine Alternative. Aber Obsidian ist Single-Instance: der Quit trifft die Instanz, an der möglicherweise eine andere Session arbeitet, und zerstört deren Zustand. Der eigene Lauf ist danach sauber grün; der Schaden fällt nicht auf.
 
 ```bash
 lsof -nP -iTCP:9222 -sTCP:LISTEN >/dev/null && echo "belegt — erst fragen, wem"
 ```
 
-Hört der Port, hängt jemand dran: **erst fragen, dann quitten.** ⚠️ Und die Prüfung ersetzt die
-Frage nicht — sie zeigt aktive CDP-Treiber, aber nicht, wer ein Fenster offen hält oder auf den
-Port wartet; am 2026-08-30 hätte sie einen zwei Stunden alten Reindex nicht gezeigt, denn der
-hing an Ollama, nicht am Port.
+Hört der Port, hängt jemand dran: **erst fragen, dann quitten.** ⚠️ Und die Prüfung ersetzt die Frage nicht — sie zeigt aktive CDP-Treiber, aber nicht, wer ein Fenster offen hält oder auf den Port wartet; am 2026-08-30 hätte sie einen zwei Stunden alten Reindex nicht gezeigt, denn der hing an Ollama, nicht am Port.
 
 ```bash
 export STAGING_VAULTS_DIR="…"        # Verzeichnis der Aufnahme-Vaults (nicht im Repo, s. check-no-abs-paths)
@@ -64,19 +44,8 @@ npm run shots -- --assets http://127.0.0.1:8765/assets
 npm run shots:check
 ```
 
-Der Vault entsteht unter `$STAGING_VAULTS_DIR/audio-interface`; sein Inhalt kommt vollständig aus
-`fixture/` (Notizen, Vault-Konfiguration mit nur diesem Plugin, `make-audio.mjs` erzeugt die
-eingebettete WAV — eine kurze Sinus-Sequenz im 8-kHz-Mono-Format des Exports; im Bild ist nur der
-Player zu sehen, das Fixture bleibt so klein). `settings.png` und `download.png` entstehen im
-Einstellungen-Fenster (eigenes Fenster in Obsidian ≥ 1.13); der Treiber leert dafür den Engine-Cache,
-schaltet Export ein, lädt die Assets vom lokalen Server und stellt danach den Auslieferungszustand
-wieder her.
+Der Vault entsteht unter `$STAGING_VAULTS_DIR/audio-interface`; sein Inhalt kommt vollständig aus `fixture/` (Notizen, Vault-Konfiguration mit nur diesem Plugin, `make-audio.mjs` erzeugt die eingebettete WAV — eine kurze Sinus-Sequenz im 8-kHz-Mono-Format des Exports; im Bild ist nur der Player zu sehen, das Fixture bleibt so klein). `settings.png` und `download.png` entstehen im Einstellungen-Fenster (eigenes Fenster in Obsidian ≥ 1.13); der Treiber leert dafür den Engine-Cache, schaltet Export ein, lädt die Assets vom lokalen Server und stellt danach den Auslieferungszustand wieder her.
 
 ## UI-Strings (verbatim aus `src/i18n/strings.ts`, EN)
 
-Kommandos: `Read note aloud` · `Read selection aloud` · `Pause / resume reading` · `Stop reading /
-cancel export` · `Export note as WAV` · `Export selection as WAV`. Settings-Gruppen: `Read aloud` ·
-`Voice-over & export` · `Local service`. Stimmenwahl: `Voice for export`, Einträge
-`Piper · LJSpeech (en_US, medium) · …` / `Piper · Thorsten (de_DE, medium) · …` (Größe oder
-`downloaded`). Engine-Zeile: `Download ({0})` · `Ready (version {0}, {1})` · `Remove`.
-Statusleiste: `Reading {0}/{1}`.
+Kommandos: `Read note aloud` · `Read selection aloud` · `Pause / resume reading` · `Stop reading / cancel export` · `Export note as WAV` · `Export selection as WAV`. Settings-Gruppen: `Read aloud` · `Voice-over & export` · `Local service`. Stimmenwahl: `Voice for export`, Einträge `Piper · LJSpeech (en_US, medium) · …` / `Piper · Thorsten (de_DE, medium) · …` (Größe oder `downloaded`). Engine-Zeile: `Download ({0})` · `Ready (version {0}, {1})` · `Remove`. Statusleiste: `Reading {0}/{1}`.
