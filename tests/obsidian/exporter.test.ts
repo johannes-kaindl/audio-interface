@@ -4,6 +4,7 @@ import { IDLE, type RunState } from "../../src/core/run-state";
 import { DEFAULT_SETTINGS, type AudioInterfaceSettings } from "../../src/core/settings-types";
 import type { PiperEngine } from "../../src/obsidian/engines/piper-engine";
 import { runExport, type VaultPort } from "../../src/obsidian/exporter";
+import { pathReserved, reservePath } from "../../src/vendor/kit-obsidian/path-reservation";
 
 const sine = (sr: number, sec: number) => Float32Array.from({ length: Math.round(sr * sec) }, (_, i) => 0.5 * Math.sin((2 * Math.PI * 440 * i) / sr));
 
@@ -23,15 +24,18 @@ function fakeEngine(opts: { fail?: string; hangUntilAbort?: boolean } = {}) {
   } as unknown as PiperEngine & { seen: { lengthScale?: number }[] };
   return engine;
 }
+/** Wie `main.ts` `vaultPort`: die Reservierung ist die echte Kit-Tabelle am `vault`; `createBinary` braucht einen Takt (wie Obsidian), damit zwei Läufe sich überlappen. */
 function fakeVault(existing: string[] = [], folders: string[] = []) {
-  const files = new Map<string, Uint8Array>(); const created: string[] = []; const folderSet = new Set(folders);
+  const files = new Map<string, Uint8Array>(); const created: string[] = []; const folderSet = new Set(folders); const writes: string[] = [];
   for (const e of existing) files.set(e, new Uint8Array(0));
+  const app = { vault: {} } as never;
   const vault: VaultPort = {
-    exists: (p) => files.has(p), folderExists: (p) => folderSet.has(p),
+    exists: (p) => files.has(p) || pathReserved(app, p) !== null, folderExists: (p) => folderSet.has(p),
     createFolder: async (p) => { created.push(p); folderSet.add(p); },
-    createBinary: async (p, d) => { files.set(p, d); },
+    createBinary: async (p, d) => { writes.push(p); await new Promise((r) => setTimeout(r, 0)); files.set(p, d); },
+    reserve: (p) => reservePath(app, p),
   };
-  return { vault, files, created };
+  return { vault, files, created, writes };
 }
 const input = { markdown: "# Ansage\n\nGuten Tag.", noteBasename: "Mailbox", noteFolder: "Arbeit", today: "2026-08-15" };
 const wavRate = (b: Uint8Array) => new DataView(b.buffer, b.byteOffset).getUint32(24, true);
@@ -61,6 +65,14 @@ describe("runExport", () => {
   it("Kollision → Suffix -2", async () => {
     const { p } = run({}, fakeEngine(), fakeVault(["Arbeit/Mailbox.wav"]));
     expect((await p).path).toBe("Arbeit/Mailbox 2.wav");
+  });
+  it("zwei gleichzeitige Exporte derselben Notiz überschreiben einander nicht (Reservierung, obsidian-kit 0.114.0)", async () => {
+    const v = fakeVault();
+    const a = run({}, fakeEngine(), v);
+    const b = run({}, fakeEngine(), v);
+    const paths = [(await a.p).path, (await b.p).path].sort();
+    expect(paths).toEqual(["Arbeit/Mailbox 2.wav", "Arbeit/Mailbox.wav"]);
+    expect(v.writes.sort()).toEqual(paths);
   });
   it("leerer Text → failed(empty), nichts geschrieben", async () => {
     const states: RunState[] = []; const v = fakeVault();

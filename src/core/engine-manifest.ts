@@ -5,6 +5,7 @@
 // je Stimme Modell + Config; die redaktionelle Seite (Label, Werks-Tempo, Lizenz-Kurzform) steht hier.
 // Getrennt, weil das eine gemessen ist und das andere entschieden.
 import { joinAssetUrl } from "../vendor/kit/asset-store";
+import { missingBytes as missingAssetBytes, sumBytes } from "../vendor/kit/asset-bytes";
 import { PIPER_SHARED_ASSETS, PIPER_VOICES } from "./engine-manifest.generated";
 
 export type AssetKey = "worker" | "wasm" | "model" | "modelConfig";
@@ -137,12 +138,13 @@ export function assetUrl(baseUrl: string, version: string, file: AssetFile): str
   return joinAssetUrl(baseUrl, `${version}/${file.fileName}`);
 }
 
+/** Gesamtgröße der Stimme (code-kit `sumBytes`; eine Datei ohne gültige Größe wirft statt NaN). */
 export function totalBytes(e: EngineDescriptor): number {
-  return e.assets.reduce((n, a) => n + a.bytes, 0);
+  return sumBytes(e.assets);
 }
 
 /** Was von dieser Stimme noch fehlt, wenn `have` (Dateinamen) schon im Cache liegt — die geteilte
  *  Laufzeit zählt nur einmal, die zweite Stimme kostet deshalb nur ihr Modell. */
 export function missingBytes(e: EngineDescriptor, have: ReadonlySet<string>): number {
-  return e.assets.reduce((n, a) => (have.has(a.fileName) ? n : n + a.bytes), 0);
+  return missingAssetBytes(e.assets, (a) => have.has(a.fileName));
 }

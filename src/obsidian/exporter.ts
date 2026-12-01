@@ -15,6 +15,8 @@ export interface VaultPort {
   folderExists(path: string): boolean;
   createFolder(path: string): Promise<void>;
   createBinary(path: string, data: Uint8Array): Promise<void>;
+  /** Reserviert `path` synchron gegen gleichzeitiges Anlegen (obsidian-kit `reservePath`); `null`, wenn ein anderer Schreiber ihn gerade anlegt. */
+  reserve(path: string): (() => void) | null;
 }
 
 export interface ExportInput {
@@ -94,7 +96,15 @@ export async function runExport(input: ExportInput, deps: ExportDeps, signal: Ab
     const base = renderFileName(deps.settings.exportFilePattern, { note: input.noteBasename, date: input.today });
     const fileName = firstFreeName(`${base}.wav`, "file", (candidate) => deps.vault.exists(joinVaultPath(folder, candidate)), { style: "space" });
     const path = joinVaultPath(folder, fileName);
-    await deps.vault.createBinary(path, wav);
+    // Reservieren im selben Takt wie die Prüfung (kein `await` dazwischen): Obsidians `createBinary` überschreibt bei zwei gleichzeitigen
+    // Aufrufen mit demselben Pfad still (obsidian-kit 0.114.0). `exists` zählt reservierte Pfade als belegt, also ist der Pfad hier frei.
+    const release = deps.vault.reserve(path);
+    if (release === null) throw new ExportError("engine", `${path} is being created by another writer`);
+    try {
+      await deps.vault.createBinary(path, wav);
+    } finally {
+      release();
+    }
     emit(finish(state, path));
     return { path, seconds: out.samples.length / out.sampleRate, sampleRate: out.sampleRate };
   } finally {

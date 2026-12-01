@@ -43,10 +43,6 @@ export interface DownloadProgress {
   overallTotal: number;
 }
 
-export function abortError(): Error {
-  return new DOMException("aborted", "AbortError");
-}
-
 export class AssetStore {
   private readonly kit: KitAssetStore;
 

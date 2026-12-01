@@ -1,10 +1,10 @@
 {
   "sources": {
     "obsidian-kit": {
-      "ref": "0.111.0"
+      "ref": "0.115.0"
     },
     "code-kit": {
-      "ref": "0.91.1"
+      "ref": "0.96.0"
     }
   },
   "targets": [
@@ -25,7 +25,11 @@
         "pcm",
         "ensure-dir",
         "error-message",
-        "rel-path"
+        "rel-path",
+        "is-record",
+        "fold-case",
+        "race-abort",
+        "asset-bytes"
       ]
     },
     {
@@ -34,7 +38,8 @@
       "from": "src/ts/web",
       "modules": [
         "cache-download",
-        "asset-store"
+        "asset-store",
+        "blob-worker"
       ]
     },
     {
@@ -45,7 +50,8 @@
         "vault-path",
         "audio-provider",
         "frontmatter",
-        "filename-sanitizer-source"
+        "filename-sanitizer-source",
+        "link-target"
       ],
       "rewrite": [
         [
@@ -69,7 +75,11 @@
         "status-bar-item",
         "create-note",
         "safe-file-name",
-        "plugin-api"
+        "plugin-api",
+        "path-reservation",
+        "device-store",
+        "open-note",
+        "resolve-link"
       ],
       "rewrite": [
         [

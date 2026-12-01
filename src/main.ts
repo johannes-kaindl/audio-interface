@@ -26,19 +26,22 @@ import { localDate } from "./vendor/kit/local-stamp";
 import { errorMessage } from "./vendor/kit/error-message";
 import { ensureDir } from "./vendor/kit/ensure-dir";
 import { createNote } from "./vendor/kit-obsidian/create-note";
+import { createDeviceStore } from "./vendor/kit-obsidian/device-store";
+import { pathReserved, reservePath } from "./vendor/kit-obsidian/path-reservation";
+import { openNote } from "./vendor/kit-obsidian/open-note";
+import { makeBlobWorker } from "./vendor/kit/blob-worker";
 
 /** Global im `obsidian://`-Namensraum (Kit-Konvention `<plugin-id>-shortcut`) — EIN Handler für
  *  beide Kurzbefehl-Fähigkeiten des Plugins (STT + TTS), nicht je Fähigkeit einer. */
 const PROTOCOL_ACTION = "audio-interface-shortcut";
 
 /** Für den GUI-Smoke überschreibbar (lokaler Asset-Server): app.saveLocalStorage("audio-interface-asset-base", url). */
-const ASSET_BASE_KEY = "audio-interface-asset-base";
+const ASSET_BASE_ID = "audio-interface";
+const ASSET_BASE_NAME = "asset-base";
 
+/** Worker als Blob-Modul (code-kit `makeBlobWorker`, K6): die URL wird gleich nach `new Worker` widerrufen, auch bei einem Fehlstart. */
 function realMakeWorker(source: string): WorkerLike {
-  const url = URL.createObjectURL(new Blob([source], { type: "text/javascript" }));
-  const worker = new Worker(url, { type: "module" });
-  URL.revokeObjectURL(url);
-  return worker as unknown as WorkerLike;
+  return makeBlobWorker(source) as unknown as WorkerLike;
 }
 
 /** Mobile-Gate (Baustein D): `window.speechSynthesis` ist auf keiner bekannten Plattform
@@ -86,13 +89,20 @@ export default class AudioInterfacePlugin extends Plugin {
   async onload(): Promise<void> {
     initI18n(getLanguage());
     await this.loadSettings();
-    const stored: unknown = this.app.loadLocalStorage(ASSET_BASE_KEY);
     // Gerätelokal (nicht data.json), aber ungeprüft übernommen hieße: wer den Speicher beschreibt, bestimmt, woher
     // Worker und Modell kommen. Gilt nur Loopback-http (GUI-Smoke-Server) oder https (Spiegel); Prüfsummen binden die Bytes zusätzlich.
-    if (typeof stored === "string") {
-      const base = stored.trim();
-      if (isHttpsOrLoopbackUrl(base)) this.assetBaseUrl = base;
-    }
+    // Kit `createDeviceStore` mit dem bisherigen Schlüssel (`audio-interface-asset-base`, Trenner `-`); ein abgelehnter Wert wird gemeldet, nicht still verworfen.
+    const assetBase = createDeviceStore(this.app, ASSET_BASE_ID, {
+      onFinding: (f) => { console.warn(`audio-interface: ${f.key}: ${f.message}`); },
+    }).value<string | null>(ASSET_BASE_NAME, {
+      fallback: null,
+      parse: (raw) => {
+        if (typeof raw !== "string") return undefined;
+        const base = raw.trim();
+        return isHttpsOrLoopbackUrl(base) ? base : undefined;
+      },
+    }).get();
+    if (assetBase !== null) this.assetBaseUrl = assetBase;
 
     if (loadableEngines().length === 0) throw new Error("engine manifest broken");
     // Asset-Version = Plugin-Version: die Release-Assets liegen am Tag des Plugins.
@@ -344,7 +354,9 @@ export default class AudioInterfacePlugin extends Plugin {
       const made = await createNote(this.app, { folder: file.parent?.path ?? "", name: file.basename, content: transcriptNote(outcome.text, file.name), caller: this.manifest.id });
       if (!made.ok) throw new Error(made.message);
       const note = made.file;
-      await this.app.workspace.getLeaf(true).openFile(note);
+      // Kit `openNote`: neuer Tab wie bisher `getLeaf(true)`; ein Fehlschlag kommt als Wert und geht in dieselbe Meldung.
+      const opened = await openNote(this.app, note, { where: "tab" });
+      if (!opened.ok) throw new Error(opened.reason === "failed" ? opened.message : opened.reason);
       new Notice(t("notice.transcribed", note.name));
     } catch (error) {
       new Notice(t("notice.transcribeFailed", errorMessage(error)));
@@ -471,7 +483,9 @@ export default class AudioInterfacePlugin extends Plugin {
   private vaultPort(): VaultPort {
     const vault = this.app.vault;
     return {
-      exists: (path) => vault.getAbstractFileByPath(path) !== null,
+      // Ein Pfad, den gerade ein anderer Schreiber anlegt (Kit-Reservierung, auch aus einem anderen Plugin), gilt als belegt.
+      exists: (path) => vault.getAbstractFileByPath(path) !== null || pathReserved(this.app, path) !== null,
+      reserve: (path) => reservePath(this.app, path),
       folderExists: (path) => vault.getAbstractFileByPath(path) instanceof TFolder,
       createFolder: async (path) => {
         await ensureDir(vault.adapter, path);

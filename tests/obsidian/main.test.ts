@@ -16,7 +16,8 @@ beforeEach(() => {
 
 async function load(data: unknown = null, storedAssetBase: unknown = null) {
   const app = makeFakeApp();
-  app.loadLocalStorage = () => storedAssetBase;
+  // Schlüssel festgehalten: ein anderer Trenner oder Name verwaiste den auf dem Gerät gespeicherten Wert.
+  app.loadLocalStorage = (key: string) => (key === "audio-interface-asset-base" ? storedAssetBase : null);
   const plugin = new AudioInterfacePlugin(app, { id: "audio-interface", name: "Audio Interface", version: "0.1.0" } as never);
   await plugin.saveData(data);
   await plugin.onload();

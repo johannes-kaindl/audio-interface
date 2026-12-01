@@ -13,6 +13,7 @@ import { ExportError } from "./exporter";
 import { ShortcutTtsError } from "./shortcut-tts";
 import type { ShortcutResult } from "../vendor/kit-obsidian/shortcuts-bridge";
 import { errorMessage } from "../vendor/kit/error-message";
+import { isAbortError, raceAbort } from "../vendor/kit/race-abort";
 
 export interface AudioProviderApiDeps {
   transcribeBackend: () => "localhost" | "shortcuts";
@@ -66,20 +67,13 @@ const ABORTED = "abgebrochen";
 
 /** Abbruch nach Kit-Vertrag (seit 0.93.0): ein schon abgebrochenes Signal liefert `aborted`, ohne das Backend zu rufen;
  *  ein Abbruch währenddessen ebenso — das späte Ergebnis eines Backends, das sich nicht anhalten lässt, wird verworfen. */
-async function raceAbort<T>(signal: AbortSignal | undefined, work: () => Promise<T | AudioProviderError>): Promise<T | AudioProviderError> {
-  if (signal === undefined) return work();
-  if (signal.aborted) return err("aborted", ABORTED);
-  let onAbort: () => void = () => {};
-  const aborted = new Promise<AudioProviderError>((resolve) => {
-    onAbort = () => resolve(err("aborted", ABORTED));
-    signal.addEventListener("abort", onAbort, { once: true });
-  });
-  const running = work();
-  running.catch(() => {}); // ein spät scheiternder Lauf nach dem Abbruch ist kein unbehandelter Fehler
+async function withAbort<T>(signal: AbortSignal | undefined, work: () => Promise<T | AudioProviderError>): Promise<T | AudioProviderError> {
+  // code-kit `raceAbort`: Abbruch als `AbortError`, hier in den Fehlerwert der Anbieter-API übersetzt; beim Gleichstand gewinnt der Abbruch (Kit-Regel).
   try {
-    return await Promise.race([running, aborted]);
-  } finally {
-    signal.removeEventListener("abort", onAbort);
+    return await raceAbort(work, signal);
+  } catch (e) {
+    if (signal?.aborted === true && isAbortError(e)) return err("aborted", ABORTED);
+    throw e;
   }
 }
 
@@ -105,7 +99,7 @@ export function createAudioProviderApi(deps: AudioProviderApiDeps): AudioProvide
     version: AUDIO_PROVIDER_API_VERSION,
 
     async transcribe(vaultPath, opts) {
-      return raceAbort(opts?.signal, async () => {
+      return withAbort(opts?.signal, async () => {
         if (deps.transcribeBackend() === "shortcuts") {
           const outcome = await deps.transcribeShortcut(vaultPath);
           return outcome.ok ? outcome.text : err(mapTranscribeFailure(outcome.kind), outcome.detail);
@@ -130,7 +124,7 @@ export function createAudioProviderApi(deps: AudioProviderApiDeps): AudioProvide
         }
       }
       if (deps.ttsShortcutEnabled()) {
-        return raceAbort(opts.signal, async () => {
+        return withAbort(opts.signal, async () => {
           try {
             return await deps.speakShortcut(text, opts.targetFolder);
           } catch (e) {
