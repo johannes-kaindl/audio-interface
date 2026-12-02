@@ -127,7 +127,7 @@ export const DE: Record<string, string> = {
   "settings.engine.downloading": "{0} / {1}",
   "settings.engine.removeConfirm": "Die geladene Stimme aus dem Cache entfernen? Sie kann jederzeit erneut geladen werden.",
   "settings.export.heading": "Vertonen & Export",
-  "settings.exportEnabled.desc": "Schaltet den WAV-Export mit einer ladbaren Stimme frei. Es wird nichts geladen, bis du unten auf „Herunterladen“ klickst.",
+  "settings.exportEnabled.desc": "Schaltet den WAV-Export mit einer ladbaren Stimme frei. Es wird nichts geladen, bis du unten auf „Laden“ klickst.",
   "settings.exportEnabled.name": "WAV-Export aktivieren",
   "settings.exportEngineId.desc": "Welche ladbare Stimme den Export spricht — und das Vorlesen, wenn du das umstellst. Jede Stimme wird einzeln geladen, die gemeinsame Laufzeit nur einmal.",
   "settings.exportEngineId.loaded": "geladen",

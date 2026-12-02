@@ -58,7 +58,7 @@ Der Treiber setzt `app.saveLocalStorage("audio-interface-asset-base", <url>)` (d
 | 6 | Download über den Knopf → „Bereit" | Klick im echten Settings-DOM, Poll bis 180 s |
 | 7 | Export erzeugt WAV 8 kHz, > 1 s | Datei im Vault, RIFF-Header gelesen; bricht früher ab, wenn ein Fehler-Notice erscheint |
 | 8 | Stimmenwechsel auf Englisch → nur das Modell fehlt → „Bereit" | `tab.setControlValue("exportEngineId", …)`; der Knopf darf **nicht** die volle Größe nennen (Worker + WASM sind geteilt) |
-| 9 | Export mit der englischen Stimme erzeugt WAV 8 kHz, > 1 s | zweite Datei (`…-2.wav`), englischer Ansagetext |
+| 9 | Export mit der englischen Stimme erzeugt WAV 8 kHz, > 1 s | zweite Datei (`… 2.wav`), englischer Ansagetext |
 | 10 | Entfernen → wieder „Laden" | Cache geleert, Tab neu gezeichnet |
 | 11 | Umschrift **aus**: kein Kontextmenü-Eintrag an einer Audiodatei | `file-menu`-Trigger mit einem Fake-Menü — das Plugin spricht ungefragt nichts an |
 | 12 | Umschrift **an**: Eintrag an der Audiodatei, **nicht** an der Notiz | derselbe Trigger für `.webm` und `.md` |

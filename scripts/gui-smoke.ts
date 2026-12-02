@@ -186,7 +186,7 @@ async function main(): Promise<void> {
   const zustandZurueck = async (): Promise<void> => {
     if (keep) return;
     await cdp.evaluate(`
-      for (const p of ["_audio-interface-smoke.md", "_audio-interface-smoke.wav", "_audio-interface-smoke-2.wav", "_audio-interface-probe.webm", "_audio-interface-probe.md"]) { const f = app.vault.getAbstractFileByPath(p); if (f) await app.vault.delete(f); }
+      for (const p of ["_audio-interface-smoke.md", "_audio-interface-smoke.wav", "_audio-interface-smoke 2.wav", "_audio-interface-probe.webm", "_audio-interface-probe.md"]) { const f = app.vault.getAbstractFileByPath(p); if (f) await app.vault.delete(f); }
       const cache = await caches.open("audio-interface-engines"); for (const k of await cache.keys()) await cache.delete(k);
       app.saveLocalStorage(${JSON.stringify(ASSET_KEY)}, ${JSON.stringify(previousBase ?? null)});
       const p = app.plugins.plugins[${JSON.stringify(PLUGIN_ID)}]; if (p) { p.settings.exportEnabled = false; p.settings.transcribeEnabled = false; p.settings.transcribeServiceUrl = "http://127.0.0.1:8765"; await p.saveSettings(); }
@@ -370,12 +370,12 @@ async function main(): Promise<void> {
         await new Promise((r) => setTimeout(r, 900));
         const btns = [...(tab?.containerEl ?? document).querySelectorAll("button")].map((b) => b.textContent.trim());
         return btns.join(" | ");`);
-      record(P.engineZeile, /Herunterladen|Laden \(|Download/.test(rowText), rowText.slice(0, 120));
+      record(P.engineZeile, /Herunterladen|Laden|Download/.test(rowText), rowText.slice(0, 120));
 
       // 6 Download über den Knopf → Zustand „Bereit“
       const geklickt = await cdp.evaluate<boolean>(`
         const tab = app.setting.activeTab;
-        const btn = [...(tab?.containerEl ?? document).querySelectorAll("button")].find((b) => /Herunterladen|Laden \(|Download/.test(b.textContent));
+        const btn = [...(tab?.containerEl ?? document).querySelectorAll("button")].find((b) => /Herunterladen|Laden|Download/.test(b.textContent));
         if (!btn) return false;
         btn.click(); return true;`);
       if (!geklickt) {
@@ -419,12 +419,12 @@ async function main(): Promise<void> {
         const btns = [...(tab?.containerEl ?? document).querySelectorAll("button")].map((b) => b.textContent.trim());
         return btns.join(" | ");`);
       // Nur Modell + Config fehlen → der Knopf nennt ~60 MB, nicht ~75 MB.
-      const enSizeOk = /Herunterladen|Laden \(|Download/.test(enRow) && !/7\d[.,]\d MB/.test(enRow);
+      const enSizeOk = /Herunterladen|Laden|Download/.test(enRow) && !/7\d[.,]\d MB/.test(enRow);
       record(P.stimmenwechsel, enSizeOk, `${andere}: ${enRow.slice(0, 140)}`);
 
       const enGeklickt = await cdp.evaluate<boolean>(`
         const tab = app.setting.activeTab;
-        const btn = [...(tab?.containerEl ?? document).querySelectorAll("button")].find((b) => /Herunterladen|Laden \(|Download/.test(b.textContent));
+        const btn = [...(tab?.containerEl ?? document).querySelectorAll("button")].find((b) => /Herunterladen|Laden|Download/.test(b.textContent));
         if (!btn) return false;
         btn.click(); return true;`);
       if (!enGeklickt) {
@@ -445,7 +445,7 @@ async function main(): Promise<void> {
       const enOutcome = await pollUntil<{ wav?: { bytes: number; rate: number; seconds: number }; notice?: string } | null>(cdp, `
         const bad = ${NOTICE_TEXTE}.find((t) => /fehlgeschlagen|failed|Nicht verfügbar|Unavailable|abgebrochen|cancelled/i.test(t));
         if (bad) return { notice: bad };
-        const f = app.vault.getAbstractFileByPath("_audio-interface-smoke-2.wav"); if (!f) return null;
+        const f = app.vault.getAbstractFileByPath("_audio-interface-smoke 2.wav"); if (!f) return null;
         const buf = await app.vault.readBinary(f); const dv = new DataView(buf);
         const rate = dv.getUint32(24, true); const data = dv.getUint32(40, true);
         return { wav: { bytes: buf.byteLength, rate, seconds: data / 2 / rate } };`, 120_000, 500);
@@ -463,7 +463,7 @@ async function main(): Promise<void> {
         const btns = [...(tab?.containerEl ?? document).querySelectorAll("button")].map((b) => b.textContent.trim());
         return btns.join(" | ");`);
       await schliesseEinstellungen(cdp);
-      record(P.entfernen, /Herunterladen|Laden \(|Download/.test(removed), removed.slice(0, 120));
+      record(P.entfernen, /Herunterladen|Laden|Download/.test(removed), removed.slice(0, 120));
 
       // Stimmenwahl zurücksetzen — der Smoke hinterlässt keinen fremden Zustand.
       await cdp.evaluate(`

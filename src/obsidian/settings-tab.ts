@@ -233,7 +233,13 @@ export class AudioInterfaceSettingTab extends PluginSettingTab {
     if (this.readiness === "unavailable") return { phase: "error", message: this.host.engineError() ?? "?", hasFiles: true };
     if (dl.status === "failed") return { phase: "error", message: dl.message, hasFiles: status === "complete" || status === "partial" };
     if (status === "complete") return { phase: "ready", detail: `v${this.host.assetVersion}` };
-    return { phase: status === "partial" ? "partial" : "missing", size: this.size(engine) };
+    // „Teilweise“ nur, wenn von dieser Stimme selbst schon etwas da ist: liegt bloß die geteilte Laufzeit, fehlt die Stimme, und der Knopf nennt die Größe.
+    return { phase: status === "partial" && this.hasOwnFiles(engine) ? "partial" : "missing", size: this.size(engine) };
+  }
+
+  private hasOwnFiles(engine: EngineDescriptor): boolean {
+    const shared = new Set(this.host.loadableEngines.filter((e) => e.id !== engine.id).flatMap((e) => e.assets.map((a) => a.fileName)));
+    return engine.assets.some((a) => !shared.has(a.fileName) && this.cachedFiles.has(a.fileName));
   }
 
   private renderFolder(setting: Setting): void {

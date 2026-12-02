@@ -62,7 +62,7 @@ describe("runExport", () => {
     expect(r.path).toBe("Audio/Out/2026-08-15 Mailbox.wav"); expect(v.created).toEqual(["Audio/Out"]);
     expect(wavRate(v.files.get(r.path)!)).toBe(22050);
   });
-  it("Kollision → Suffix -2", async () => {
+  it("Kollision → Suffix ' 2'", async () => {
     const { p } = run({}, fakeEngine(), fakeVault(["Arbeit/Mailbox.wav"]));
     expect((await p).path).toBe("Arbeit/Mailbox 2.wav");
   });

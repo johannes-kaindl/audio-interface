@@ -128,6 +128,26 @@ describe("AudioInterfaceSettingTab", () => {
     // Die englische Stimme kostet nur noch ihr Modell — die Laufzeit liegt bereits.
     expect(options[PIPER_EN_ENGINE_ID]).toMatch(/6\d,\d MB/);
   });
+  it("nur die geteilte Laufzeit im Cache: die Stimme gilt als fehlend, der Knopf nennt die Größe", async () => {
+    const de = engineById(PIPER_DE_ENGINE_ID)!;
+    const en = engineById(PIPER_EN_ENGINE_ID)!;
+    const shared = en.assets.map((a) => a.fileName).filter((n) => de.assets.some((b) => b.fileName === n));
+    expect(shared.length).toBeGreaterThan(0);
+    const { host } = makeHost({ statuses: { [PIPER_DE_ENGINE_ID]: "partial", [PIPER_EN_ENGINE_ID]: "complete" }, cachedFiles: shared, readiness: "needs-download" });
+    host.settings.exportEnabled = true;
+    host.settings.exportEngineId = PIPER_DE_ENGINE_ID;
+    const tab = makeTab(host); zeichne(tab); await flush();
+    expect(findButton(tab, "Laden (")).toBeTruthy();
+    expect(allText(tab)).not.toContain("Teilweise geladen");
+  });
+  it("eigene Datei der Stimme im Cache: Zeile zeigt „Teilweise geladen“ mit Fortsetzen", async () => {
+    const de = engineById(PIPER_DE_ENGINE_ID)!;
+    const { host } = makeHost({ statuses: { [PIPER_DE_ENGINE_ID]: "partial", [PIPER_EN_ENGINE_ID]: "missing" }, cachedFiles: de.assets.map((a) => a.fileName), readiness: "needs-download" });
+    host.settings.exportEnabled = true;
+    host.settings.exportEngineId = PIPER_DE_ENGINE_ID;
+    const tab = makeTab(host); zeichne(tab); await flush();
+    expect(findButton(tab, "Fortsetzen")).toBeTruthy();
+  });
   it("Stimmenwechsel: Engine-Zeile zeigt die neue Stimme, der Tab baut neu", async () => {
     const { host, calls } = makeHost({ status: "missing", readiness: "needs-download" });
     host.settings.exportEnabled = true;
