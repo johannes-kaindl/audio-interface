@@ -4,6 +4,14 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Changed
+
+- **Obsidian 1.15.1 or newer is now required.**
+- The voice row in the settings shows its state with a symbol and a word (**Not downloaded**, **Downloading**, **Ready**, **Failed**) and a progress bar; a partly downloaded voice offers **Resume** and **Remove**. The help row uses the shared texts.
+- Download progress is shown with units and, in German, a decimal comma (settings row and status bar).
+- Cancelling a voice download now also takes effect right after the file in transit arrives.
+- Shared libraries updated (obsidian-kit 0.116.0, code-kit 0.97.0).
+
 ## [0.9.1] — 2026-12-01
 
 ### Fixed

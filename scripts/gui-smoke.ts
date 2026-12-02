@@ -370,12 +370,12 @@ async function main(): Promise<void> {
         await new Promise((r) => setTimeout(r, 900));
         const btns = [...(tab?.containerEl ?? document).querySelectorAll("button")].map((b) => b.textContent.trim());
         return btns.join(" | ");`);
-      record(P.engineZeile, /Herunterladen|Download/.test(rowText), rowText.slice(0, 120));
+      record(P.engineZeile, /Herunterladen|Laden \(|Download/.test(rowText), rowText.slice(0, 120));
 
       // 6 Download über den Knopf → Zustand „Bereit“
       const geklickt = await cdp.evaluate<boolean>(`
         const tab = app.setting.activeTab;
-        const btn = [...(tab?.containerEl ?? document).querySelectorAll("button")].find((b) => /Herunterladen|Download/.test(b.textContent));
+        const btn = [...(tab?.containerEl ?? document).querySelectorAll("button")].find((b) => /Herunterladen|Laden \(|Download/.test(b.textContent));
         if (!btn) return false;
         btn.click(); return true;`);
       if (!geklickt) {
@@ -384,7 +384,7 @@ async function main(): Promise<void> {
       } else {
         const ready = await pollUntil<string>(cdp, `
           const tab = app.setting.activeTab; const root = tab?.containerEl ?? document;
-          const st = root.querySelector(".audio-interface-engine-state"); return st && /Bereit|Ready/.test(st.textContent) ? st.textContent : null;`, 180_000, 1000);
+          const st = root.querySelector(".okit-model-row .okit-model-row-info"); return st && /Bereit|Ready/.test(st.textContent) ? st.textContent : null;`, 180_000, 1000);
         record(P.download, !!ready, ready ?? "kein Bereit-Zustand binnen 180 s");
       }
       await schliesseEinstellungen(cdp);
@@ -419,12 +419,12 @@ async function main(): Promise<void> {
         const btns = [...(tab?.containerEl ?? document).querySelectorAll("button")].map((b) => b.textContent.trim());
         return btns.join(" | ");`);
       // Nur Modell + Config fehlen → der Knopf nennt ~60 MB, nicht ~75 MB.
-      const enSizeOk = /Herunterladen|Download/.test(enRow) && !/7\d[.,]\d MB/.test(enRow);
+      const enSizeOk = /Herunterladen|Laden \(|Download/.test(enRow) && !/7\d[.,]\d MB/.test(enRow);
       record(P.stimmenwechsel, enSizeOk, `${andere}: ${enRow.slice(0, 140)}`);
 
       const enGeklickt = await cdp.evaluate<boolean>(`
         const tab = app.setting.activeTab;
-        const btn = [...(tab?.containerEl ?? document).querySelectorAll("button")].find((b) => /Herunterladen|Download/.test(b.textContent));
+        const btn = [...(tab?.containerEl ?? document).querySelectorAll("button")].find((b) => /Herunterladen|Laden \(|Download/.test(b.textContent));
         if (!btn) return false;
         btn.click(); return true;`);
       if (!enGeklickt) {
@@ -432,7 +432,7 @@ async function main(): Promise<void> {
       } else {
         const enReady = await pollUntil<string>(cdp, `
           const tab = app.setting.activeTab; const root = tab?.containerEl ?? document;
-          const st = root.querySelector(".audio-interface-engine-state"); return st && /Bereit|Ready/.test(st.textContent) ? st.textContent : null;`, 180_000, 1000);
+          const st = root.querySelector(".okit-model-row .okit-model-row-info"); return st && /Bereit|Ready/.test(st.textContent) ? st.textContent : null;`, 180_000, 1000);
         record(P.zweiteBereit, !!enReady, enReady ?? "kein Bereit-Zustand binnen 180 s");
       }
       await schliesseEinstellungen(cdp);
@@ -463,7 +463,7 @@ async function main(): Promise<void> {
         const btns = [...(tab?.containerEl ?? document).querySelectorAll("button")].map((b) => b.textContent.trim());
         return btns.join(" | ");`);
       await schliesseEinstellungen(cdp);
-      record(P.entfernen, /Herunterladen|Download/.test(removed), removed.slice(0, 120));
+      record(P.entfernen, /Herunterladen|Laden \(|Download/.test(removed), removed.slice(0, 120));
 
       // Stimmenwahl zurücksetzen — der Smoke hinterlässt keinen fremden Zustand.
       await cdp.evaluate(`

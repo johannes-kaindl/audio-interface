@@ -18,7 +18,7 @@ Frontmatter, code blocks, images, embeds and comments are skipped; you hear the 
 
 1. Open *Settings* → *Audio Interface* → **Voice-over & export** and switch on **Enable WAV export**. Nothing is downloaded yet.
 2. Under **Voice for export** pick *Piper · LJSpeech (en_US)* or *Piper · Thorsten (de_DE)*.
-3. Press **Download** in the voice row below. The button shows the size, the row then counts *Downloading …/… MB…* and ends at **Ready · v…**.
+3. Press **Download** in the voice row below. The button shows the size, the row then shows **Downloading** with the bytes loaded so far and ends at **Ready**.
 4. Open a note and run **Export note as WAV**. A notice tells you where the file went: **WAV saved: … (… s, … Hz)**.
 
 You should now find the `.wav` next to your note — or in your **Target folder**, if you set one. The default **Output profile** is *Phone system — 8 kHz mono*, which is what phone-system mailboxes such as 3CX expect; choose *Native (voice sample rate)* for the voice's own quality.

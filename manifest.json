@@ -2,7 +2,7 @@
   "id": "audio-interface",
   "name": "Audio Interface",
   "version": "0.9.1",
-  "minAppVersion": "1.8.7",
+  "minAppVersion": "1.15.1",
   "description": "Read notes aloud with system voices and export them as WAV with a local, downloadable German voice. No cloud, no account.",
   "author": "Johannes Kaindl",
   "authorUrl": "https://github.com/johannes-kaindl",

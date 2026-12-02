@@ -3,11 +3,10 @@
 // Retry), Abbruchkanten und die SHA-256-Prüfung liegen im Kit. Hier bleibt, was audio-interface eigen ist:
 // Schlüssel (Version + Datei), Bezug über `requestUrl`, die Engine-Deskriptoren als `AssetSet` und die Namen,
 // auf die main.ts, Einstellungen, Piper-Engine und Tests bauen.
-import { requestUrl } from "obsidian";
 import { assetUrl, type AssetFile, type AssetKey, type EngineDescriptor } from "../core/engine-manifest";
 import { AssetStore as KitAssetStore, subtleSha256Hex, type AssetFile as KitAssetFile, type AssetProgress, type VerifyResult } from "../vendor/kit/asset-store";
 import type { CacheLike } from "../vendor/kit/cache-download";
-import { withTimeout } from "../vendor/kit/timeout";
+import { fetchViaRequestUrl } from "../vendor/kit-obsidian/fetch-via-request-url";
 
 export const ASSET_CACHE_NAME = "audio-interface-engines";
 
@@ -17,7 +16,7 @@ export type { CacheLike };
 
 export interface StoreDeps {
   openCache(): Promise<CacheLike>;
-  fetchFn(url: string, init?: { signal?: AbortSignal }): Promise<Response>;
+  fetchFn(url: string, init: { signal: AbortSignal }): Promise<Response>;
   /** Hex-SHA-256. */
   digest(buf: ArrayBuffer): Promise<string>;
   assetVersion: string;
@@ -106,28 +105,18 @@ export class AssetStore {
  *  `subtleSha256Hex` des Kits rechnet über `crypto.subtle`. */
 const sha256Hex = (buf: ArrayBuffer): Promise<string> => subtleSha256Hex(buf, crypto.subtle);
 
-/** Gemessen 2026-08-16: `fetch` gegen `github.com/…/releases/download/…` scheitert im Renderer
- *  (Origin `app://obsidian.md`) an CORS — der erste Hop (302 auf objects.githubusercontent.com)
- *  traegt keine CORS-Header. Ein lokaler Smoke-Server mit `Access-Control-Allow-Origin: *` verdeckt
- *  das. Obsidians `requestUrl` geht am CORS vorbei (REGISTRY „Endpunkt-Probe mit requestUrl"), kennt
- *  aber weder Streaming noch Abort: der Koerper kommt am Stueck (63 MB im Speicher — tragbar), der
- *  Fortschritt springt je Datei, ein Abbruch wirkt zwischen den Dateien. Deshalb hier ein Zeitlimit
- *  je Datei, sonst hinge ein stockender Download ewig. */
+/** Bezug über Obsidians `requestUrl` (Kit `fetchViaRequestUrl`): `fetch` gegen `github.com/…/releases/download/…` scheitert im Renderer an CORS
+ *  (gemessen 2026-08-16, der erste Hop trägt keine CORS-Header; ein lokaler Smoke-Server mit `Access-Control-Allow-Origin: *` verdeckt das).
+ *  `requestUrl` kennt weder Streaming noch Abbruch mitten in der Datei: Der Körper kommt am Stück (63 MB im Speicher, tragbar), der Fortschritt
+ *  springt je Datei, ein Abbruch wirkt zwischen den Dateien. Deshalb ein Zeitlimit je Datei. */
 const PER_FILE_TIMEOUT_MS = 15 * 60_000;
 
-async function fetchViaRequestUrl(url: string): Promise<Response> {
-  const timers = { setTimeout: (fn: () => void, ms: number) => window.setTimeout(fn, ms), clearTimeout: (id: number) => window.clearTimeout(id) };
-  const result = await withTimeout(requestUrl({ url, method: "GET", throw: false }), PER_FILE_TIMEOUT_MS, timers);
-  if (result.timedOut) throw new Error(`download timed out: ${url}`);
-  const r = result.value;
-  const body = r.status >= 200 && r.status < 300 ? r.arrayBuffer : null;
-  return new Response(body, { status: r.status, headers: body ? { "content-length": String(body.byteLength) } : {} });
-}
-
+/** Nicht `realAssetStoreDeps` des Kits: URL (Asset-Version im Pfad) und Cache-Schlüssel (Version + Datei, ohne Bezugs-URL) bildet dieses Plugin
+ *  selbst, der Bestand bestehender Nutzer bleibt so gültig. */
 export function realStoreDeps(assetVersion: string, baseUrl: string): StoreDeps {
   return {
     openCache: () => caches.open(ASSET_CACHE_NAME),
-    fetchFn: (url) => fetchViaRequestUrl(url),
+    fetchFn: fetchViaRequestUrl({ timeoutMs: PER_FILE_TIMEOUT_MS }),
     digest: sha256Hex,
     assetVersion,
     baseUrl,

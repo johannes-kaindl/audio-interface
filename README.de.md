@@ -4,9 +4,9 @@
 
 **Notizen vorlesen lassen und als WAV-Datei vertonen — lokal, ohne Cloud, ohne Konto, ohne Python.**
 
-[![License: AGPL-3.0](https://img.shields.io/badge/license-AGPL--3.0-blue.svg)](https://github.com/johannes-kaindl/audio-interface/blob/main/LICENSE) [![Doku: CC BY-SA 4.0](https://img.shields.io/badge/docs-CC%20BY--SA%204.0-lightgrey.svg)](https://github.com/johannes-kaindl/audio-interface/blob/main/LICENSE-DOCS) [![Release](https://img.shields.io/github/v/release/johannes-kaindl/audio-interface?label=release)](https://github.com/johannes-kaindl/audio-interface/releases) [![Obsidian](https://img.shields.io/badge/obsidian-1.8.7%2B%20·%20desktop%20%26%20mobile-7c3aed)](https://obsidian.md)
+[![License: AGPL-3.0](https://img.shields.io/badge/license-AGPL--3.0-blue.svg)](https://github.com/johannes-kaindl/audio-interface/blob/main/LICENSE) [![Doku: CC BY-SA 4.0](https://img.shields.io/badge/docs-CC%20BY--SA%204.0-lightgrey.svg)](https://github.com/johannes-kaindl/audio-interface/blob/main/LICENSE-DOCS) [![Release](https://img.shields.io/github/v/release/johannes-kaindl/audio-interface?label=release)](https://github.com/johannes-kaindl/audio-interface/releases) [![Obsidian](https://img.shields.io/badge/obsidian-1.15.1%2B%20·%20desktop%20%26%20mobile-7c3aed)](https://obsidian.md)
 
-Vorlesen funktioniert sofort nach der Installation, mit den Stimmen, die auf deinem Rechner schon da sind. Eine Notiz als WAV zu vertonen — etwa eine Mailbox-Ansage für die Telefonanlage — ist ein bewusstes Opt-in: du schaltest es ein, drückst *Herunterladen*, und erst dann kommt eine Stimme (deutsch oder englisch) auf die Platte.
+Vorlesen funktioniert sofort nach der Installation, mit den Stimmen, die auf deinem Rechner schon da sind. Eine Notiz als WAV zu vertonen — etwa eine Mailbox-Ansage für die Telefonanlage — ist ein bewusstes Opt-in: du schaltest es ein, drückst *Laden*, und erst dann kommt eine Stimme (deutsch oder englisch) auf die Platte.
 
 <p align="center"><img src="https://raw.githubusercontent.com/johannes-kaindl/audio-interface/main/docs/images/hero.png" width="820" alt="Eine Notiz mit dem Titel Mailbox greeting in der Leseansicht: drei kurze Absätze einer generischen Telefonansage (englisch), darunter der eingebettete Audio-Player der exportierten WAV-Datei"></p>
 
@@ -22,7 +22,7 @@ Vorlesen funktioniert sofort nach der Installation, mit den Stimmen, die auf dei
 
 ## Voraussetzungen
 
-- **Obsidian 1.8.7 oder neuer**, Desktop (macOS, Windows, Linux) oder mobil (iOS/iPadOS 26+ für den Apple-Kurzbefehl-Weg). Die ladbare Stimme und der WAV-Export gibt es nur am Desktop; mobil nimmst du den Apple-Kurzbefehl für Transkription und Sprachdateien.
+- **Obsidian 1.15.1 oder neuer**, Desktop (macOS, Windows, Linux) oder mobil (iOS/iPadOS 26+ für den Apple-Kurzbefehl-Weg). Die ladbare Stimme und der WAV-Export gibt es nur am Desktop; mobil nimmst du den Apple-Kurzbefehl für Transkription und Sprachdateien.
 - **Vorlesen** nutzt die Stimmen des Betriebssystems. Fehlt eine deutsche, im System eine installieren (macOS: Systemeinstellungen → Bedienungshilfen → Gesprochene Inhalte → Systemstimme).
 - **WAV-Export** braucht rund 80 MB freien Platz für die erste Stimme samt Laufzeit; eine zweite Stimme kostet noch etwa 60 MB, weil die Laufzeit geteilt wird.
 
@@ -74,7 +74,7 @@ Quelle: [git.jkaindl.de/jkaindl/audio-interface](https://git.jkaindl.de/jkaindl/
 | Mit der geladenen Stimme vorlesen | Piper-Stimme statt Systemstimme fürs Vorlesen (erscheint erst, wenn die Stimme bereit ist) | aus |
 | WAV-Export aktivieren | Blendet die Stimmen-Zeile und die Export-Felder ein — lädt selbst nichts | aus |
 | Stimme für den Export | Welche ladbare Stimme spricht: *Piper · Thorsten (de_DE)* oder *Piper · LJSpeech (en_US)*. Jeder Eintrag nennt, was er noch kostet, oder *geladen* | folgt der Oberflächensprache von Obsidian |
-| Piper · … (die gewählte Stimme) | Die Stimmen-Zeile: Größe, Quelle, Lizenzen, mit **Herunterladen** / **Abbrechen** / **Entfernen** | nicht geladen |
+| Piper · … (die gewählte Stimme) | Die Stimmen-Zeile: Größe, Quelle, Lizenzen, mit **Laden** / **Abbrechen** / **Entfernen** | nicht geladen |
 | Ausgabeprofil | *Telefonanlage — 8 kHz mono* oder *Nativ (Abtastrate der Stimme)* | Telefonanlage |
 | Zielordner | Vault-Ordner für die WAV-Dateien; leer = neben der Notiz | leer |
 | Dateinamen-Muster | `{{note}}` und `{{date}}` werden ersetzt; vorhandene Dateien bekommen `-2`, `-3`, … | `{{note}}` |
@@ -86,7 +86,7 @@ Quelle: [git.jkaindl.de/jkaindl/audio-interface](https://git.jkaindl.de/jkaindl/
 
 **Vorlesen** nutzt die Sprachsynthese des Browsers in Obsidian — die Stimmen deines Betriebssystems, satzweise, mit Pausen aus der Struktur der Notiz. Dabei entstehen keine Audiodaten; deshalb können Systemstimmen auch keine Datei exportieren.
 
-**Der WAV-Export ist ein Opt-in.** Nach der Installation lädt das Plugin **nichts**. Schaltest du den Export ein und drückst **Herunterladen**, holt es diese Dateien **einmalig vom Forgejo-Release dieses Repos** (`https://git.jkaindl.de/jkaindl/audio-interface/releases`); kein anderer Server wird angesprochen:
+**Der WAV-Export ist ein Opt-in.** Nach der Installation lädt das Plugin **nichts**. Schaltest du den Export ein und drückst **Laden**, holt es diese Dateien **einmalig vom Forgejo-Release dieses Repos** (`https://git.jkaindl.de/jkaindl/audio-interface/releases`); kein anderer Server wird angesprochen:
 
 | Datei | Größe | Was das ist | Lizenz |
 |---|---|---|---|

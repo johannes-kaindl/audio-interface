@@ -46,7 +46,7 @@ Each entry starts with what you see — the wording is the plugin's own English 
 
 **Cause:** **Export note as WAV** and **Export selection as WAV** appear in the command palette only when export is enabled, the voice is downloaded and ready, a Markdown note is open and no export is running already. The voice condition is on purpose: a listed command that always fails would be worse.
 
-**Fix:** *Settings* → *Audio Interface* → switch on **Enable WAV export**, then press **Download** and wait for **Ready · v…**.
+**Fix:** *Settings* → *Audio Interface* → switch on **Enable WAV export**, then press **Download** and wait for **Ready**.
 
 ## The downloadable voice is not ready
 

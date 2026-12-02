@@ -2,12 +2,17 @@
 // damit main.ts sie nur füttern muss.
 import { IDLE, type RunState } from "../core/run-state";
 import { t } from "../i18n/strings";
+import { formatBytes } from "../vendor/kit/format-bytes";
+import { getLang } from "../vendor/kit/i18n";
 import type { StatusBarItemHandle } from "../vendor/kit-obsidian/status-bar-item";
 import type { SpeakerState } from "./speaker";
 
 export function statusText(speaker: SpeakerState, run: RunState): string | null {
   if (run.status === "running") {
-    if (run.phase === "downloading") return t("status.downloading", (run.done / 1e6).toFixed(0), (run.total / 1e6).toFixed(0));
+    if (run.phase === "downloading") {
+      const bytes = (n: number) => formatBytes(n, { decimalSeparator: getLang() === "de" ? "," : "." });
+      return t("status.downloading", bytes(run.done), bytes(run.total));
+    }
     if (run.phase === "writing") return t("status.writing");
     if (run.phase === "synthesizing" || run.phase === "encoding") return t("status.rendering", run.done, run.total);
     return t("status.rendering", 0, 0);

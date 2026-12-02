@@ -228,7 +228,7 @@ async function settingsBilder(cdp: Cdp, port: number, opts: ShotOptions, assets:
           await fenster2.send("Page.bringToFront");
           await wait(600);
           const bereit = await pollUntil<boolean>(fenster2, `
-            const st = document.querySelector(".audio-interface-engine-state"); return st && /Ready|Bereit/.test(st.textContent) ? true : null;`, 15_000, 500);
+            const st = document.querySelector(".okit-model-row .okit-model-row-info"); return st && /Ready|Bereit/.test(st.textContent) ? true : null;`, 15_000, 500);
           if (!bereit) out.push("settings.png — Zustand „Ready“ kam nicht zustande");
           else {
             // Der Tab ist hoeher als das Fenster: Fenster fuer die Aufnahme simuliert hoeher machen.

@@ -1,4 +1,4 @@
-import { getLanguage, MarkdownView, Notice, Plugin, requestUrl, TFile, TFolder, type Editor } from "obsidian";
+import { getLanguage, MarkdownView, Notice, Plugin, requestUrl, TFile, type Editor } from "obsidian";
 import { defaultExportEngineId, engineById, loadableEngines, RELEASE_BASE_URL, type EngineDescriptor } from "./core/engine-manifest";
 import { exportEngineFor, speakEngineFor, type EngineReadiness } from "./core/engines";
 import { isTranscribableAudio, transcriptNote } from "./core/dictation-service";
@@ -486,7 +486,7 @@ export default class AudioInterfacePlugin extends Plugin {
       // Ein Pfad, den gerade ein anderer Schreiber anlegt (Kit-Reservierung, auch aus einem anderen Plugin), gilt als belegt.
       exists: (path) => vault.getAbstractFileByPath(path) !== null || pathReserved(this.app, path) !== null,
       reserve: (path) => reservePath(this.app, path),
-      folderExists: (path) => vault.getAbstractFileByPath(path) instanceof TFolder,
+      folderExists: (path) => vault.getFolderByPath(path) !== null,
       createFolder: async (path) => {
         await ensureDir(vault.adapter, path);
       },
@@ -511,8 +511,8 @@ export default class AudioInterfacePlugin extends Plugin {
         return { ok: true };
       },
       readVaultBytes: async (vaultPath) => {
-        const file = this.app.vault.getAbstractFileByPath(vaultPath);
-        if (!(file instanceof TFile)) return null;
+        const file = this.app.vault.getFileByPath(vaultPath);
+        if (file === null) return null;
         return this.app.vault.readBinary(file);
       },
       transcribeLocalhost: (bytes) => this.transcriber.transcribeFile(bytes),

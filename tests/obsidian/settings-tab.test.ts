@@ -7,6 +7,7 @@ import { DEFAULT_SETTINGS } from "../../src/core/settings-types";
 import { initI18n } from "../../src/i18n/strings";
 import type { AssetStatus } from "../../src/obsidian/asset-store";
 import { AudioInterfaceSettingTab, type SettingsHost } from "../../src/obsidian/settings-tab";
+import { renderSettingDefinitions } from "../../src/vendor/kit-obsidian/settings_walker";
 
 initI18n("de");
 const flush = async () => { for (let i = 0; i < 6; i++) await Promise.resolve(); };
@@ -39,6 +40,16 @@ function makeHost(over: Partial<SettingsHost> & { status?: AssetStatus; statuses
 }
 const makeTab = (host: SettingsHost) => new AudioInterfaceSettingTab(new App() as never, new (Plugin as unknown as new () => never)(), host);
 // Ohne die Hilfe-Zeile (erstes Element, eigener Test unten): die uebrigen Tests messen die Einstellungen.
+/** Zeichnet die Definitionen so, wie der Host sie zeigt; `update()` (nach dem Nachladen der Zustände) zeichnet neu. */
+function zeichne(tab: AudioInterfaceSettingTab): void {
+  const draw = (): void => {
+    (tab.containerEl as unknown as { empty(): void }).empty();
+    renderSettingDefinitions(tab.containerEl, tab.getSettingDefinitions() as never, tab as never, new App() as never);
+  };
+  vi.spyOn(tab, "update").mockImplementation(draw);
+  draw();
+  tab.refresh();
+}
 const flat = (tab: AudioInterfaceSettingTab) => tab.getSettingDefinitions().slice(1).flatMap((g) => ("items" in g ? g.items ?? [] : [g])) as { name?: string; control?: { key: string; options?: Record<string, string> }; render?: unknown }[];
 const el = (tab: AudioInterfaceSettingTab) => tab.containerEl as unknown as FakeEl;
 type FakeEl = { children: FakeEl[]; className: string; textContent?: string; __component?: { textValue?: string; clickCB?: () => void } };
@@ -69,34 +80,35 @@ describe("AudioInterfaceSettingTab", () => {
   it("Export an + missing: Engine-Zeile (Hatch) mit „Herunterladen“ und Größe, Export-Felder sichtbar", async () => {
     const { host, calls } = makeHost({ status: "missing", readiness: "needs-download" });
     host.settings.exportEnabled = true;
-    const tab = makeTab(host); tab.display(); await flush();
+    const tab = makeTab(host); zeichne(tab); await flush();
     const items = flat(tab);
     expect(items.some((i) => typeof i.render === "function" && i.name?.includes("Piper"))).toBe(true);
     expect(items.map((i) => i.control?.key).filter(Boolean)).toEqual(["speakVoiceUri", "speakRate", "exportEnabled", "exportEngineId", "exportProfile", "exportFilePattern", "exportInsertLink", "transcribeEnabled", "ttsShortcutEnabled"]);
     const texts = allText(tab);
-    expect(texts).toContain("Herunterladen (");
+    expect(texts).toContain("Laden (");
     expect(texts).toContain("MB");
     // Klick auf den Knopf → startDownload
-    const btn = findButton(tab, "Herunterladen");
+    const btn = findButton(tab, "Laden");
     btn.clickCB(); expect(calls.start).toBe(1);
   });
   it("complete + ready: „Bereit“ + Entfernen; speakWithLoadable-Zeile erscheint", async () => {
     const { host } = makeHost({ status: "complete", readiness: "ready" }); host.settings.exportEnabled = true;
-    const tab = makeTab(host); tab.display(); await flush();
+    const tab = makeTab(host); zeichne(tab); await flush();
     expect(flat(tab).some((i) => i.control?.key === "speakWithLoadable")).toBe(true);
-    expect(allText(tab)).toContain("Bereit · v");
+    expect(allText(tab)).toContain("Bereit");
+    expect(allText(tab)).toContain("v0.1.0");
     expect(findButton(tab, "Entfernen")).toBeTruthy();
   });
   it("laufender Download: Fortschritt + Abbrechen", async () => {
     const { host, calls } = makeHost({ status: "partial", readiness: "needs-download", dl: { status: "running", phase: "downloading", done: 12e6, total: 78e6 } });
     host.settings.exportEnabled = true;
-    const tab = makeTab(host); tab.display(); await flush();
-    expect(allText(tab)).toContain("Lade 12.0/78.0 MB");
+    const tab = makeTab(host); zeichne(tab); await flush();
+    expect(allText(tab)).toContain("12,0 MB / 78,0 MB");
     findButton(tab, "Abbrechen").clickCB(); expect(calls.abort).toBe(1);
   });
   it("unavailable: Fehlertext + Erneut versuchen (retryEngine)", async () => {
     const { host, calls } = makeHost({ status: "complete", readiness: "unavailable" }); host.settings.exportEnabled = true;
-    const tab = makeTab(host); tab.display(); await flush();
+    const tab = makeTab(host); zeichne(tab); await flush();
     expect(allText(tab)).toContain("wasm boom");
     findButton(tab, "Erneut").clickCB(); expect(calls.retry).toBe(1);
   });
@@ -108,7 +120,7 @@ describe("AudioInterfaceSettingTab", () => {
       readiness: "ready",
     });
     host.settings.exportEnabled = true;
-    const tab = makeTab(host); tab.display(); await flush();
+    const tab = makeTab(host); zeichne(tab); await flush();
     const dd = flat(tab).find((i) => i.control?.key === "exportEngineId")!;
     const options = dd.control!.options!;
     expect(Object.keys(options)).toEqual([PIPER_DE_ENGINE_ID, PIPER_EN_ENGINE_ID]);
@@ -120,7 +132,7 @@ describe("AudioInterfaceSettingTab", () => {
     const { host, calls } = makeHost({ status: "missing", readiness: "needs-download" });
     host.settings.exportEnabled = true;
     const engineRowName = () => flat(tab).find((i) => typeof i.render === "function" && i.name?.startsWith("Piper"))!.name;
-    const tab = makeTab(host); tab.display(); await flush();
+    const tab = makeTab(host); zeichne(tab); await flush();
     expect(engineRowName()).toContain("Thorsten");
     await tab.setControlValue("exportEngineId", PIPER_EN_ENGINE_ID); await flush();
     expect(host.settings.exportEngineId).toBe(PIPER_EN_ENGINE_ID);
@@ -128,7 +140,7 @@ describe("AudioInterfaceSettingTab", () => {
     expect(engineRowName()).toContain("LJSpeech");
   });
   it("setControlValue klemmt über normalizeSettings, speichert, meldet; exportEnabled-Umschalten baut neu", async () => {
-    const { host, calls } = makeHost(); const tab = makeTab(host); tab.display(); await flush();
+    const { host, calls } = makeHost(); const tab = makeTab(host); zeichne(tab); await flush();
     const before = rowsIn(tab);
     await tab.setControlValue("speakRate", 9);
     expect(host.settings.speakRate).toBe(2); expect(calls.saved).toBe(1); expect(calls.changed).toEqual(["speakRate"]);

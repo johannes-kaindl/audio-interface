@@ -1,6 +1,7 @@
 // Spielt PCM der ladbaren Engine über die Web Audio API ab. Pause = Kontext anhalten.
 import type { PcmBuffer } from "../vendor/kit/pcm";
 import type { PcmPlayer } from "./speaker";
+import { abortError } from "../vendor/kit/race-abort";
 
 export class AudioContextPlayer implements PcmPlayer {
   private ctx: AudioContext | null = null;
@@ -25,7 +26,7 @@ export class AudioContextPlayer implements PcmPlayer {
         } catch {
           /* schon beendet */
         }
-        reject(new DOMException("aborted", "AbortError"));
+        reject(abortError());
       };
       signal.addEventListener("abort", onAbort, { once: true });
       source.onended = () => {

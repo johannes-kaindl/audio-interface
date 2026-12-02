@@ -10,11 +10,11 @@ import type { RunState } from "../core/run-state";
 import { normalizeSettings, SPEAK_RATE, type AudioInterfaceSettings } from "../core/settings-types";
 import { t } from "../i18n/strings";
 import { getLang } from "../vendor/kit/i18n";
-import { confirmAction } from "../vendor/kit-obsidian/confirm";
+import { buildModelRow, type ModelRowState } from "../vendor/kit-obsidian/model-row";
 import { FolderSuggest } from "../vendor/kit-obsidian/folder-suggest";
 import { statusBarEnabled, statusBarSettingDefinition } from "../vendor/kit-obsidian/status-bar-item";
-import { githubHelpUrls, helpSettingDefinition } from "../vendor/kit-obsidian/help-setting";
-import { refreshSettingsTab, renderSettingDefinitions } from "../vendor/kit-obsidian/settings_walker";
+import { helpSettingDefinitionFor } from "../vendor/kit-obsidian/help-setting";
+import { settingBodyHost } from "../vendor/kit-obsidian/setting-body-host";
 import type { AssetStatus } from "./asset-store";
 import type { VoiceInfo } from "./engines/system-speech";
 
@@ -52,7 +52,6 @@ export class AudioInterfaceSettingTab extends PluginSettingTab {
   private statuses: Record<string, AssetStatus> = {};
   private cachedFiles = new Set<string>();
   private readiness: EngineReadiness = "off";
-  private cleanupPrevious: () => void = () => {};
 
   constructor(
     app: App,
@@ -169,15 +168,7 @@ export class AudioInterfaceSettingTab extends PluginSettingTab {
 
     return [
       // UI-STANDARD §8 help row: always the first element, before every group.
-      helpSettingDefinition({
-        ...githubHelpUrls("audio-interface"),
-        texts: {
-          name: t("settings.help.name"),
-          desc: t("settings.help.desc"),
-          openDocs: t("settings.help.openDocs"),
-          reportIssue: t("settings.help.reportIssue"),
-        },
-      }),
+      helpSettingDefinitionFor({ repo: "audio-interface", lang: getLang() }),
       { type: "group", heading: t("settings.speak.heading"), items: speakItems },
       { type: "group", heading: t("settings.export.heading"), items: exportItems },
       { type: "group", heading: t("settings.transcribe.heading"), items: transcribeItems },
@@ -204,46 +195,45 @@ export class AudioInterfaceSettingTab extends PluginSettingTab {
     return t("settings.engine.desc", formatBytes(totalBytes(d), { decimalSeparator: this.sep() }), this.host.assetBaseUrl, d.licenseSummary);
   }
 
-  /** Engine-Zeile: Zustand + genau der Knopf, der jetzt sinnvoll ist. */
+  /** Engine-Zeile (Kit `buildModelRow`): Status, Fortschritt und genau die Knöpfe, die im Zustand sinnvoll sind. */
   private renderEngineRow(setting: Setting): void {
-    const dl = this.host.downloadState();
     const engine = this.host.selectedEngine();
-    const size = this.size(engine);
-    setting.setName(engine.label);
-    setting.setDesc(this.engineDesc());
-    if (dl.status === "running") {
-      const mb = (n: number) => (n / 1e6).toFixed(1);
-      setting.controlEl.createSpan({ text: t("settings.engine.downloading", mb(dl.done), mb(dl.total)), cls: "audio-interface-engine-state" });
-      setting.addButton((b) => b.setButtonText(t("settings.engine.abort")).onClick(() => this.host.abortDownload()));
-      return;
-    }
-    if (this.readiness === "unavailable") {
-      setting.controlEl.createSpan({ text: t("settings.engine.error", this.host.engineError() ?? "?"), cls: "audio-interface-engine-state mod-warning" });
-      setting.addButton((b) => b.setButtonText(t("settings.engine.retry")).onClick(() => { this.host.retryEngine(); this.refresh(); }));
-      setting.addButton((b) => b.setButtonText(t("settings.engine.remove")).onClick(() => void this.confirmRemove()));
-      return;
-    }
-    if (dl.status === "failed") {
-      setting.controlEl.createSpan({ text: t("settings.engine.error", dl.message), cls: "audio-interface-engine-state mod-warning" });
-      setting.addButton((b) => b.setButtonText(t("settings.engine.retry")).setCta().onClick(() => this.host.startDownload()));
-      return;
-    }
-    if (this.statuses[engine.id] === "complete") {
-      setting.controlEl.createSpan({ text: t("settings.engine.ready", this.host.assetVersion), cls: "audio-interface-engine-state" });
-      setting.addButton((b) => b.setButtonText(t("settings.engine.remove")).onClick(() => void this.confirmRemove()));
-      return;
-    }
-    if (this.statuses[engine.id] === "partial") {
-      setting.controlEl.createSpan({ text: t("settings.engine.partial"), cls: "audio-interface-engine-state" });
-    }
-    setting.addButton((b) => b.setButtonText(t("settings.engine.download", size)).setCta().onClick(() => this.host.startDownload()));
+    buildModelRow(settingBodyHost(setting), {
+      app: this.app,
+      name: engine.label,
+      desc: this.engineDesc(),
+      confirmMessage: t("settings.engine.removeConfirm"),
+      strings: { lang: getLang() === "de" ? "de" : "en" },
+      port: {
+        state: () => this.engineState(engine),
+        download: () => {
+          if (this.readiness !== "unavailable") {
+            this.host.startDownload();
+            return;
+          }
+          this.host.retryEngine();
+          this.refresh();
+        },
+        abort: () => this.host.abortDownload(),
+        remove: async () => {
+          await this.host.removeAssets();
+          this.refresh();
+        },
+      },
+    });
   }
 
-  private async confirmRemove(): Promise<void> {
-    const ok = await confirmAction(this.app, { message: t("settings.engine.removeConfirm"), confirmLabel: t("settings.engine.remove"), warning: true });
-    if (!ok) return;
-    await this.host.removeAssets();
-    this.refresh();
+  private engineState(engine: EngineDescriptor): ModelRowState {
+    const dl = this.host.downloadState();
+    const status = this.statuses[engine.id];
+    if (dl.status === "running") {
+      const bytes = (n: number) => formatBytes(n, { decimalSeparator: this.sep() });
+      return { phase: "loading", done: dl.done, total: dl.total, detail: t("settings.engine.downloading", bytes(dl.done), bytes(dl.total)) };
+    }
+    if (this.readiness === "unavailable") return { phase: "error", message: this.host.engineError() ?? "?", hasFiles: true };
+    if (dl.status === "failed") return { phase: "error", message: dl.message, hasFiles: status === "complete" || status === "partial" };
+    if (status === "complete") return { phase: "ready", detail: `v${this.host.assetVersion}` };
+    return { phase: status === "partial" ? "partial" : "missing", size: this.size(engine) };
   }
 
   private renderFolder(setting: Setting): void {
@@ -275,30 +265,15 @@ export class AudioInterfaceSettingTab extends PluginSettingTab {
       this.statuses = overview.statuses;
       this.cachedFiles = new Set(overview.cachedFiles);
       this.readiness = readiness;
-      refreshSettingsTab(this, () => this.rebuild());
+      this.update();
     });
   }
 
-  // ── Imperativer Fallback (Obsidian < 1.13) ───────────────────────────────
-  private rebuild(): void {
-    this.cleanupPrevious();
-    this.containerEl.empty();
-    this.cleanupPrevious = renderSettingDefinitions(this.containerEl, this.getSettingDefinitions(), this, this.app);
-  }
-
-  display(): void {
-    this.rebuild();
-    this.refresh();
-  }
-
-  /** Gemessen (Obsidian 1.13.7, 2026-08-15): beim Öffnen des Tabs ruft der Host weder `display()`
-   *  noch `getSettingDefinitions()`, sondern rendert die beim `addSettingTab` gecachten
-   *  `settingItems` — und ruft vorher `hide()`. Bedingte Zeilen (Engine-Zeile, Export-Felder)
-   *  wären sonst so alt wie der Plugin-Start; deshalb stößt `hide()` einen Refresh an, der die
-   *  Zustände frisch liest und `update()` ruft. Beim Schließen läuft er ebenfalls — harmlos. */
+  /** Gemessen (Obsidian 1.13.7, 2026-08-15): beim Öffnen des Tabs ruft der Host `getSettingDefinitions()` nicht, sondern zeigt die gemerkte
+   *  Zeilenliste. Bedingte Zeilen (Engine-Zeile, Export-Felder) wären sonst so alt wie der Plugin-Start; deshalb stößt `hide()` einen
+   *  Refresh an, der die Zustände frisch liest und `update()` ruft. Beim Schließen läuft er ebenfalls, das ist harmlos. */
   hide(): void {
-    this.cleanupPrevious();
-    this.cleanupPrevious = () => {};
+    super.hide();
     this.refresh();
   }
 }

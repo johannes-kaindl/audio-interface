@@ -1,10 +1,10 @@
 {
   "sources": {
     "obsidian-kit": {
-      "ref": "0.115.0"
+      "ref": "0.116.0"
     },
     "code-kit": {
-      "ref": "0.96.0"
+      "ref": "0.97.0"
     }
   },
   "targets": [
@@ -29,7 +29,9 @@
         "is-record",
         "fold-case",
         "race-abort",
-        "asset-bytes"
+        "asset-bytes",
+        "redact",
+        "regexp-escape"
       ]
     },
     {
@@ -40,6 +42,12 @@
         "cache-download",
         "asset-store",
         "blob-worker"
+      ],
+      "rewrite": [
+        [
+          "../pure/",
+          "./"
+        ]
       ]
     },
     {
@@ -79,7 +87,11 @@
         "path-reservation",
         "device-store",
         "open-note",
-        "resolve-link"
+        "resolve-link",
+        "model-row",
+        "status-indicator",
+        "fetch-via-request-url",
+        "request"
       ],
       "rewrite": [
         [
