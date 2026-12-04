@@ -116,6 +116,44 @@ The companion program is [`audio-ui`](https://git.jkaindl.de/jkaindl/audio-ui) �
 
 On iOS/iPadOS there is no local companion program and no downloadable voice, so two features run through an Apple Shortcut instead: transcription (a second backend next to the local program, switchable in the settings) and a new **spoken-word file** — turn a note or selection into an audio file, saved into the vault. Both work on the desktop too, as a second option. See [Set up the Apple Shortcut](https://github.com/johannes-kaindl/audio-interface/blob/main/docs/apple-shortcuts.md) for setup, limits (no streaming, the shortcut chooses the file extension) and troubleshooting.
 
+## Command line
+
+The plugin adds commands to Obsidian's command line interface (it has to be switched on in Obsidian's general settings; the interface exists since Obsidian 1.12.2, and this plugin needs 1.15.1 anyway). They run as `obsidian <command>` or through `obsidian-shell run`, work against the running desktop app and answer in English. A plugin command in a vault that is not the default vault is only reached with `vault=<Name>` **in front of** the command; without it the CLI answers `Error: Command … not found`. The exit code of the CLI is 0 even for errors (`obsidian-shell run` turns them into 20), so add `format=json` in scripts and read `ok`.
+
+| Command | Parameters | What it does |
+|---|---|---|
+| `audio-interface:status` | | Reads: the commands, what is running (reading, export, download) and the switches of the settings. No address, Shortcut name or folder |
+| `audio-interface:stop` | `dry-run` | The command **Stop reading / cancel export**: ends the reading, a running WAV export and a running voice download |
+| `audio-interface:toggle-pause` | `dry-run` | The command **Pause / resume reading**; refused when nothing is being read |
+| `audio-interface:transcribe-text` | exactly one of `path=`, `file=` (an audio file) | Reads: returns the transcript from the local service; writes no note |
+
+`path=` is an exact path from the vault root, `file=` is resolved like a wikilink. `stop` and `toggle-pause` change only what the plugin is doing, no file; `dry-run` shows what they would do.
+
+```text
+$ obsidian audio-interface:stop format=json
+{"contract":1,"ok":true,"command":"audio-interface:stop","effect":"unchanged","paths":[],"state_only":true,"data":{"stopped":[],"not_cancellable":[]}}
+
+$ obsidian audio-interface:toggle-pause format=json
+{"contract":1,"ok":false,"command":"audio-interface:toggle-pause","error":{"code":"refused","message":"nothing is being read aloud","hint":"Start reading in the app first."}}
+
+$ obsidian audio-interface:transcribe-text file=probe.wav
+Transcript of memo/probe.wav (40 characters).
+invented first line
+invented second line
+```
+
+- **Transcription needs the same opt-in as the menu:** *Turn audio files into text* has to be on, and the backend has to be the local service. With the Apple Shortcut as backend the command is refused (it would open another app and run your Shortcut); use the file menu then.
+- **Waiting time:** `transcribe-text` answers when the service is done. After 240 seconds it fails with `no transcript within 240 s; a late result is dropped` (the service may still finish its work). A model that is still loading or a long recording can run into this. How long real transcriptions take through the command line has not been measured; the examples above come from a stand-in service.
+- **Errors:** a service that is not running or has no engine loaded is `refused`; a file that cannot be decoded and a fault of the service are `failed`.
+
+```text
+$ obsidian audio-interface:transcribe-text path=memo/probe.wav format=json
+{"contract":1,"ok":false,"command":"audio-interface:transcribe-text","error":{"code":"refused","message":"the local transcription service is not reachable or has no engine loaded","hint":"The plugin says: invented: no engine loaded"}}
+```
+
+- **Not available on the command line:** reading a note aloud, WAV export, spoken-word files and downloading or removing a voice.
+- **What `stop` does not end:** a running transcription, a spoken-word file made by a Shortcut and a call through the plugin API.
+
 ## Roadmap
 
 Transcribing audio files is available now (see above). **Live dictation** — speaking and having the text appear as you go — needs the companion program to listen to the microphone itself, which is being built there; the plugin will stay a thin client that receives text. Higher-quality voices through the same local program are planned for a later release.

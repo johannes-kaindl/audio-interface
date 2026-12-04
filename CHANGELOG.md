@@ -4,6 +4,10 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Added
+
+- **Commands for Obsidian's command line:** `audio-interface:status`, `audio-interface:stop`, `audio-interface:toggle-pause` (both with `dry-run`) and `audio-interface:transcribe-text`, which returns the transcript of an audio file from the local service without writing a note. It needs *Turn audio files into text* switched on and the local service as backend, and fails after 240 seconds. See the README, section *Command line*.
+
 ## [0.10.0] — 2026-12-02
 
 ### Changed

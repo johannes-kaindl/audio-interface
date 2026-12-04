@@ -116,6 +116,44 @@ Das Begleitprogramm ist [`audio-ui`](https://git.jkaindl.de/jkaindl/audio-ui) �
 
 Auf iOS/iPadOS gibt es weder ein lokales Begleitprogramm noch eine ladbare Stimme, deshalb laufen zwei Funktionen stattdessen über einen Apple-Kurzbefehl: die Transkription (ein zweites Backend neben dem lokalen Programm, in den Einstellungen umschaltbar) und eine neue **Sprachdatei** — eine Notiz oder Auswahl wird zu einer Audiodatei, die im Vault gespeichert wird. Beides funktioniert auch am Desktop, als zweite Möglichkeit. Einrichtung, Grenzen (kein Streaming, der Kurzbefehl bestimmt die Dateiendung) und Fehlersuche stehen unter [Apple-Kurzbefehl einrichten](https://github.com/johannes-kaindl/audio-interface/blob/main/docs/apple-shortcuts.md).
 
+## Befehlszeile
+
+Das Plugin ergänzt Befehle in Obsidians Befehlszeilen-Schnittstelle (sie muss in Obsidians allgemeinen Einstellungen eingeschaltet sein; es gibt sie seit Obsidian 1.12.2, und dieses Plugin braucht ohnehin 1.15.1). Sie laufen als `obsidian <befehl>` oder über `obsidian-shell run`, arbeiten gegen die laufende Desktop-App und antworten auf Englisch. Ein Plugin-Befehl in einem Vault, der nicht der Standard-Vault ist, wird nur mit `vault=<Name>` **an erster Stelle** erreicht; ohne antwortet das CLI `Error: Command … not found`. Der Exit-Code des CLI ist auch bei Fehlern 0 (`obsidian-shell run` macht daraus 20), in Skripten also `format=json` anhängen und `ok` lesen.
+
+| Befehl | Parameter | Wirkung |
+|---|---|---|
+| `audio-interface:status` | | Liest: die Befehle, was gerade läuft (Vorlesen, Export, Download) und die Schalter der Einstellungen. Keine Adresse, kein Kurzbefehl-Name, kein Ordner |
+| `audio-interface:stop` | `dry-run` | Der Befehl **Vorlesen stoppen / Export abbrechen**: beendet das Vorlesen, einen laufenden WAV-Export und einen laufenden Stimmen-Download |
+| `audio-interface:toggle-pause` | `dry-run` | Der Befehl **Vorlesen pausieren / fortsetzen**; abgelehnt, wenn nichts vorgelesen wird |
+| `audio-interface:transcribe-text` | genau eines von `path=`, `file=` (eine Audiodatei) | Liest: gibt die Umschrift des lokalen Diensts zurück; schreibt keine Notiz |
+
+`path=` ist ein genauer Pfad ab der Vault-Wurzel, `file=` wird wie ein Wikilink aufgelöst. `stop` und `toggle-pause` ändern nur, was das Plugin gerade tut, keine Datei; `dry-run` zeigt, was sie täten.
+
+```text
+$ obsidian audio-interface:stop format=json
+{"contract":1,"ok":true,"command":"audio-interface:stop","effect":"unchanged","paths":[],"state_only":true,"data":{"stopped":[],"not_cancellable":[]}}
+
+$ obsidian audio-interface:toggle-pause format=json
+{"contract":1,"ok":false,"command":"audio-interface:toggle-pause","error":{"code":"refused","message":"nothing is being read aloud","hint":"Start reading in the app first."}}
+
+$ obsidian audio-interface:transcribe-text file=probe.wav
+Transcript of memo/probe.wav (40 characters).
+invented first line
+invented second line
+```
+
+- **Die Umschrift braucht dieselbe Zustimmung wie das Menü:** *Audiodateien in Text umwandeln* muss an sein und das Backend der lokale Dienst. Mit dem Apple-Kurzbefehl als Backend wird der Befehl abgelehnt (er öffnete eine andere App und liefe deinen Kurzbefehl ab); nimm dann das Dateimenü.
+- **Wartezeit:** `transcribe-text` antwortet, wenn der Dienst fertig ist. Nach 240 Sekunden schlägt er mit `no transcript within 240 s; a late result is dropped` fehl (der Dienst rechnet unter Umständen weiter). Ein noch ladendes Modell oder eine lange Aufnahme kann das treffen. Wie lange echte Umschriften über die Befehlszeile dauern, ist nicht gemessen; die Beispiele oben stammen von einem Platzhalter-Dienst.
+- **Fehler:** Läuft der Dienst nicht oder hat er keine Engine geladen, ist das `refused`; eine nicht dekodierbare Datei und ein Fehler des Diensts sind `failed`.
+
+```text
+$ obsidian audio-interface:transcribe-text path=memo/probe.wav format=json
+{"contract":1,"ok":false,"command":"audio-interface:transcribe-text","error":{"code":"refused","message":"the local transcription service is not reachable or has no engine loaded","hint":"The plugin says: invented: no engine loaded"}}
+```
+
+- **Nicht über die Befehlszeile:** eine Notiz vorlesen, WAV-Export, Sprachdateien sowie das Laden oder Entfernen einer Stimme.
+- **Was `stop` nicht beendet:** eine laufende Umschrift, eine Sprachdatei per Kurzbefehl und einen Aufruf über die Plugin-API.
+
 ## Ausblick
 
 Das Transkribieren von Audiodateien gibt es bereits (siehe oben). **Live-Diktat** — sprechen und den Text mitlaufen sehen — braucht ein Begleitprogramm, das das Mikrofon selbst abhört; das entsteht dort, und das Plugin bleibt ein dünner Client, der Text empfängt. Hochwertigere Stimmen über dasselbe lokale Programm sind für ein späteres Release geplant.

@@ -38,9 +38,13 @@ npm run release                  # zentrales Tooling ../tools/release/ — Asset
 
 **Forgejo braucht die Assets zusätzlich, und das tut keine CI:** Die Standardbasis `RELEASE_BASE_URL` zeigt auf das Forgejo-Release, `release-assets.yml` lädt aber nur an GitHub. Nach dem Tag also `npm run assets`, dann die SHA-256 und Größen der erzeugten Dateien in `dist-assets/` gegen `git show <tag>:src/core/engine-manifest.generated.ts` prüfen (stimmen sie nicht, würde `main.js` die Dateien zur Laufzeit ablehnen), dann `npm run assets:upload <tag>` und anonym gegenprobieren (`curl -sIL -H "Range: bytes=0-1" <basis>/<tag>/piper-worker.js` und die übrigen fünf Dateien, je HTTP 206). Gemessen 2026-11-12: bei 0.7.2 bis 0.7.4 war der Schritt unterblieben, der Stimmen-Download lieferte 404; 0.7.4 ist nachgeladen, 0.7.2 und 0.7.3 tragen weiter keine Assets (ein Update auf 0.7.4 genügt).
 
-## Kit-Pin (Abweichung vom Stand des Kits)
+## Kit-Pin
 
-Der Pin steht bewusst hinter dem Rest: `tools/kit-sync.json` vendort seit Welle 36 code-kit 0.75.0 und obsidian-kit 0.92.0 als ein Pin (kein Einzelpin mehr; `isHttpsOrLoopbackUrl`, `joinAssetUrl`). Gemessen 2026-11-18: von code-kit 0.73.0 auf 0.75.0 änderte sich kein vendortes Modul, nur die Kopfzeile. Der ältere Befund zum Rückstand, gemessen 2026-11-12 gegen obsidian-kit 0.82.2 / code-kit 0.63.0 (Byte-Vergleich je vendortem Modul, `git show <tag>:<pfad>`): 14 der damals 19 vendorten Module sind unverändert; `num` und `vault-path` bekamen nur neue Funktionen (nicht genutzt), `settings_walker` nur Doku-Kommentar, `obsidian-mock` ist ein Test-Double, `asset-store` wurde gehoben. Nutzersichtbar ändert ein Heben nichts. Nachmessen vor einem pauschalen Heben: dieselbe Gegenüberstellung, nicht dem Datum trauen.
+`tools/kit-sync.json` trägt je Kit einen Quell-Stand (obsidian-kit 0.116.0, code-kit 0.97.0) und Einzelpins für die CLI-Anbindung: `cli-contract` und `is-record` aus code-kit 0.103.0, `cli-actions` und `obsidian-mock` aus obsidian-kit 0.121.0 (2026-12-04). Beim Heben eines Quell-Stands die Einzelpins mitprüfen; sie fallen weg, sobald der Quell-Stand sie erreicht.
+
+## Befehlszeile
+
+Die Befehle am Obsidian-CLI stehen in `src/obsidian/cli.ts`, angemeldet nur über `registerCliActions` der Kit-Hilfe. Jede Aktion ruft dieselbe Funktion wie Palette oder Plugin-API; `transcribe-text` hält zusätzlich den Schalter der Oberfläche und lehnt das Kurzbefehl-Backend ab.
 
 ## Offen (nach Release 1)
 
