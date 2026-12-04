@@ -5,7 +5,8 @@
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 
-const ROOT = "src/core";
+// Seit dem Umzug ins Kit (Welle 42) liegt die reine Schicht in der vendorten App; `src/core` trägt nur noch das generierte Manifest.
+const ROOTS = ["src/core", "src/vendor/kit-app/audio-interface/core"];
 const FORBIDDEN_IMPORT = /(?:from|import)\s*\(?\s*["'](obsidian|electron|onnxruntime-web|ephone)(\/[^"']*)?["']/;
 const FORBIDDEN_GLOBAL = /\b(document|window|navigator|caches|Worker|AudioContext|speechSynthesis|localStorage|activeWindow|activeDocument)\b/;
 
@@ -17,7 +18,7 @@ function walk(dir) {
 }
 
 const offenders = [];
-for (const file of walk(ROOT).filter((f) => f.endsWith(".ts"))) {
+for (const file of ROOTS.flatMap(walk).filter((f) => f.endsWith(".ts"))) {
   const src = readFileSync(file, "utf8");
   // Kommentare ausblenden — die Regel gilt fuer Code, nicht fuer Text ueber den Code.
   const code = src.replace(/\/\/.*$/gm, "").replace(/\/\*[\s\S]*?\*\//g, "");
@@ -26,8 +27,8 @@ for (const file of walk(ROOT).filter((f) => f.endsWith(".ts"))) {
 }
 
 if (offenders.length > 0) {
-  console.error("src/core darf weder obsidian importieren noch DOM-Globals anfassen:");
+  console.error(`${ROOTS.join(" und ")} darf weder obsidian importieren noch DOM-Globals anfassen:`);
   for (const o of offenders) console.error(`  ${o}`);
   process.exit(1);
 }
-console.log(`check:pure: ${ROOT} ist frei von obsidian/DOM`);
+console.log(`check:pure: ${ROOTS.join(" und ")} frei von obsidian/DOM`);

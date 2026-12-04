@@ -5,7 +5,8 @@
 //
 // Mehrstimmig seit 0.3.0: Worker und ORT-WASM sind GEMEINSAME Assets (eine Kopie im Cache, der
 // Schlüssel ist dateibasiert), Modell + Config liegen je Stimme. Die redaktionelle Seite (Label,
-// Werks-Tempo, Lizenz-Kurzform) steht in src/core/engine-manifest.ts — hier nur der Bezug.
+// Werks-Tempo, Lizenz-Kurzform) steht in der App im Kit (core/engine-manifest.ts, vendort unter
+// src/vendor/kit-app/audio-interface/) — hier nur der Bezug.
 import { execSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { copyFileSync, existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
@@ -68,7 +69,7 @@ const ts = [
   "// GENERIERT von scripts/build-assets.mjs — nicht von Hand editieren. Größe/SHA-256 der Release-Assets.",
   "// Bewusst OHNE Version: die kommt zur Laufzeit aus manifest.json — sonst aendert jeder Release-Bump",
   "// diese Datei, und check:manifest waere im Release-Lauf immer rot.",
-  'import type { AssetFile, VoiceAssets } from "./engine-manifest";',
+  'import type { AssetFile, VoiceAssets } from "../vendor/kit-app/audio-interface/core/engine-manifest";',
   "",
   "/** Laufzeit — von allen ladbaren Stimmen geteilt (eine Kopie im Cache). */",
   `export const PIPER_SHARED_ASSETS: AssetFile[] = ${JSON.stringify(shared.map(row), null, 2)};`,

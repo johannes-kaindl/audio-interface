@@ -21,7 +21,7 @@ const plugin = await esbuild.context({
 
 const worker = await esbuild.context({
   ...common,
-  entryPoints: ["src/worker/piper-worker.ts"],
+  entryPoints: ["src/vendor/kit-app/audio-interface/worker/piper-worker.ts"],
   format: "esm",
   platform: "browser",
   // ephone hat einen Node-Zweig (createRequire) — im Worker nie erreicht, aber der Bundler muss den

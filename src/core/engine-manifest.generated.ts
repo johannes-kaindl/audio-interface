@@ -1,15 +1,15 @@
 // GENERIERT von scripts/build-assets.mjs — nicht von Hand editieren. Größe/SHA-256 der Release-Assets.
 // Bewusst OHNE Version: die kommt zur Laufzeit aus manifest.json — sonst aendert jeder Release-Bump
 // diese Datei, und check:manifest waere im Release-Lauf immer rot.
-import type { AssetFile, VoiceAssets } from "./engine-manifest";
+import type { AssetFile, VoiceAssets } from "../vendor/kit-app/audio-interface/core/engine-manifest";
 
 /** Laufzeit — von allen ladbaren Stimmen geteilt (eine Kopie im Cache). */
 export const PIPER_SHARED_ASSETS: AssetFile[] = [
   {
     "key": "worker",
     "fileName": "piper-worker.js",
-    "bytes": 2833512,
-    "sha256": "1d7a62da7f9dcfe38a0a31efff330d7c669085afe0a7aba82b5a7bfaa5ec46a5",
+    "bytes": 2833498,
+    "sha256": "a66bd0e34b39e00003f37c568240859097b4e2d85de13743b903a3e746b84812",
     "license": "AGPL-3.0-or-later (enthält ephone/eSpeak-NG GPL-3.0-or-later, onnxruntime-web MIT)"
   },
   {

@@ -20,7 +20,7 @@ import { loadData as loadGmw } from "ephone/lang/gmw.js";
 import { loadData as loadEnAll } from "ephone/lang/en-all.js";
 import * as ort from "onnxruntime-web/wasm";
 
-import { ipaToIds, langPackFor, parsePiperConfig } from "../src/core/piper-phonemes.js";
+import { ipaToIds, langPackFor, parsePiperConfig } from "../src/vendor/kit-app/audio-interface/core/piper-phonemes.js";
 
 const TEXTE = {
   en: [
