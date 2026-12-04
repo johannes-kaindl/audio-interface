@@ -179,7 +179,7 @@ async function settingsBilder(cdp: Cdp, port: number, opts: ShotOptions, assets:
   // Weg stoesst das update() an — direkt am Plugin gesetzt bliebe die Engine-Zeile unsichtbar.
   await cdp.evaluate(`
     const c = await caches.open("audio-interface-engines"); for (const k of await c.keys()) await c.delete(k);
-    const p = app.plugins.plugins[${JSON.stringify(PLUGIN_ID)}];
+    const p = app.plugins.plugins[${JSON.stringify(PLUGIN_ID)}]?.controller;
     if (p.settings.exportEnabled) { p.settings.exportEnabled = false; await p.saveSettings(); p.piper.setEnabled(false); }
     app.setting.open(); app.setting.openTabById(${JSON.stringify(PLUGIN_ID)});
     await new Promise((r) => setTimeout(r, 700));
@@ -209,13 +209,13 @@ async function settingsBilder(cdp: Cdp, port: number, opts: ShotOptions, assets:
           app.saveLocalStorage(${JSON.stringify(ASSET_KEY)}, ${JSON.stringify(assets)});
           await app.plugins.disablePlugin(${JSON.stringify(PLUGIN_ID)}); await app.plugins.enablePlugin(${JSON.stringify(PLUGIN_ID)});
           await new Promise((r) => setTimeout(r, 800));
-          const p = app.plugins.plugins[${JSON.stringify(PLUGIN_ID)}];
+          const p = app.plugins.plugins[${JSON.stringify(PLUGIN_ID)}]?.controller;
           p.settings.exportEnabled = true; await p.saveSettings(); p.piper.setEnabled(true);
           await p.store.download(p.piper.deps.descriptor, () => {}, new AbortController().signal);
           app.saveLocalStorage(${JSON.stringify(ASSET_KEY)}, null);
           await app.plugins.disablePlugin(${JSON.stringify(PLUGIN_ID)}); await app.plugins.enablePlugin(${JSON.stringify(PLUGIN_ID)});
           await new Promise((r) => setTimeout(r, 1200));
-          const q = app.plugins.plugins[${JSON.stringify(PLUGIN_ID)}];
+          const q = app.plugins.plugins[${JSON.stringify(PLUGIN_ID)}]?.controller;
           await q.refreshReadiness();
           app.setting.open(); app.setting.openTabById(${JSON.stringify(PLUGIN_ID)});
           await new Promise((r) => setTimeout(r, 1200));
@@ -351,7 +351,7 @@ async function main(): Promise<void> {
   }
   // Auslieferungszustand: Export aus, Engine-Cache leer, Asset-Basis zurueck.
   await cdp.evaluate(`
-    const p = app.plugins.plugins[${JSON.stringify(PLUGIN_ID)}];
+    const p = app.plugins.plugins[${JSON.stringify(PLUGIN_ID)}]?.controller;
     if (p) { p.settings.exportEnabled = false; await p.saveSettings(); p.piper.setEnabled(false); }
     const c = await caches.open("audio-interface-engines"); for (const k of await c.keys()) await c.delete(k);
     return true;`).catch(() => undefined);

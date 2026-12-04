@@ -189,7 +189,7 @@ async function main(): Promise<void> {
       for (const p of ["_audio-interface-smoke.md", "_audio-interface-smoke.wav", "_audio-interface-smoke 2.wav", "_audio-interface-probe.webm", "_audio-interface-probe.md"]) { const f = app.vault.getAbstractFileByPath(p); if (f) await app.vault.delete(f); }
       const cache = await caches.open("audio-interface-engines"); for (const k of await cache.keys()) await cache.delete(k);
       app.saveLocalStorage(${JSON.stringify(ASSET_KEY)}, ${JSON.stringify(previousBase ?? null)});
-      const p = app.plugins.plugins[${JSON.stringify(PLUGIN_ID)}]; if (p) { p.settings.exportEnabled = false; p.settings.transcribeEnabled = false; p.settings.transcribeServiceUrl = "http://127.0.0.1:8765"; await p.saveSettings(); }
+      const p = app.plugins.plugins[${JSON.stringify(PLUGIN_ID)}]?.controller; if (p) { p.settings.exportEnabled = false; p.settings.transcribeEnabled = false; p.settings.transcribeServiceUrl = "http://127.0.0.1:8765"; await p.saveSettings(); }
       return true;`);
   };
   const neuLaden = beimAbbruch(async () => { if (!keep) await reloadPlugin(cdp); }, "Plugin neu laden");
@@ -256,7 +256,7 @@ async function main(): Promise<void> {
 
     // 2 Systemstimmen: mindestens eine deutsche
     const de = await cdp.evaluate<number>(`
-      const p = app.plugins.plugins[${JSON.stringify(PLUGIN_ID)}];
+      const p = app.plugins.plugins[${JSON.stringify(PLUGIN_ID)}]?.controller;
       await p.system.waitForVoices(3000);
       return p.system.listVoices("de").length;`);
     record(P.stimme, de > 0, `${de} de-Stimmen`);
@@ -298,7 +298,7 @@ async function main(): Promise<void> {
     record(P.statusSchalter, schalter.aus === 0 && schalter.an === 1 && schalter.letzter && schalter.text !== null, `aus=${schalter.aus} Element(e), an=${schalter.an}, letzter in der Leiste=${schalter.letzter}, Text beim Vorlesen „${schalter.text ?? "-"}“`);
 
     // 4 Export-Kommando vor Download NICHT in der Palette
-    await cdp.evaluate(`const p = app.plugins.plugins[${JSON.stringify(PLUGIN_ID)}]; p.settings.exportEnabled = false; await p.saveSettings(); p.piper.setEnabled(false); return true;`);
+    await cdp.evaluate(`const p = app.plugins.plugins[${JSON.stringify(PLUGIN_ID)}]?.controller; p.settings.exportEnabled = false; await p.saveSettings(); p.piper.setEnabled(false); return true;`);
     await reloadPlugin(cdp);
     await openNote(cdp, SMOKE_NOTE, SMOKE_BODY, "source");
     const before = await cdp.evaluate<boolean>(`const c = app.commands.commands["${PLUGIN_ID}:export-note-wav"]; return c.checkCallback(true) === true;`);
@@ -343,7 +343,7 @@ async function main(): Promise<void> {
 
     // NEU (Welle 13) 4c Anbieter-API v1: Form-Guard genau wie ein fremdes Plugin ihn saehe.
     const apiForm = await cdp.evaluate<{ version: unknown; transcribe: string; speak: string }>(`
-      const p = app.plugins.plugins[${JSON.stringify(PLUGIN_ID)}];
+      const p = app.plugins.plugins[${JSON.stringify(PLUGIN_ID)}]?.controller;
       return { version: p.api?.version, transcribe: typeof p.api?.transcribe, speak: typeof p.api?.speak };`);
     record(
       P.api,
@@ -354,7 +354,7 @@ async function main(): Promise<void> {
     // Aufraeumen: die beiden Opt-ins wieder auf den Ausgangszustand, bevor die Baseline-Punkte
     // weiterlaufen (sie erwarten transcribeEnabled/ttsShortcutEnabled aus, s. Punkt 11 unten).
     await cdp.evaluate(`
-      const p = app.plugins.plugins[${JSON.stringify(PLUGIN_ID)}];
+      const p = app.plugins.plugins[${JSON.stringify(PLUGIN_ID)}]?.controller;
       p.settings.transcribeEnabled = false; p.settings.ttsShortcutEnabled = false; await p.saveSettings(); return true;`);
 
     if (!assets) {
@@ -392,7 +392,7 @@ async function main(): Promise<void> {
       // 7 Export erzeugt WAV, 8000 Hz, > 1 s
       await openNote(cdp, SMOKE_NOTE, SMOKE_BODY, "source");
       await cdp.evaluate(`app.vault.getAbstractFileByPath("_audio-interface-smoke.wav") && await app.vault.delete(app.vault.getAbstractFileByPath("_audio-interface-smoke.wav")); return true;`);
-      const can = await cdp.evaluate<boolean>(`const p = app.plugins.plugins[${JSON.stringify(PLUGIN_ID)}]; await p.piper.readiness(); await new Promise((r)=>setTimeout(r,200)); const c = app.commands.commands["${PLUGIN_ID}:export-note-wav"]; return c.checkCallback(true) === true;`);
+      const can = await cdp.evaluate<boolean>(`const p = app.plugins.plugins[${JSON.stringify(PLUGIN_ID)}]?.controller; await p.piper.readiness(); await new Promise((r)=>setTimeout(r,200)); const c = app.commands.commands["${PLUGIN_ID}:export-note-wav"]; return c.checkCallback(true) === true;`);
       await clearNotices(cdp);
       await cdp.evaluate(`app.commands.executeCommandById("${PLUGIN_ID}:export-note-wav"); return true;`);
       // Entweder die Datei erscheint, oder ein Fehler-Notice — beides beendet das Warten (sonst 120 s Blindflug).
@@ -408,7 +408,7 @@ async function main(): Promise<void> {
 
       // 8 Stimmenwechsel auf die ANDERE Stimme: nur das Modell fehlt noch (Worker + WASM sind geteilt).
       // Welche das ist, haengt an der Oberflaechensprache — der Erststart waehlt danach vor.
-      const geladene = await cdp.evaluate<string>(`return app.plugins.plugins[${JSON.stringify(PLUGIN_ID)}].settings.exportEngineId;`);
+      const geladene = await cdp.evaluate<string>(`return app.plugins.plugins[${JSON.stringify(PLUGIN_ID)}].controller.settings.exportEngineId;`);
       const andere = geladene === EN_ENGINE_ID ? DE_ENGINE_ID : EN_ENGINE_ID;
       const enRow = await cdp.evaluate<string>(`
         app.setting.open(); app.setting.openTabById(${JSON.stringify(PLUGIN_ID)});
@@ -439,7 +439,7 @@ async function main(): Promise<void> {
 
       // 9 Export mit der zweiten Stimme (zweite Datei, weil die erste noch liegt) — Text in ihrer Sprache
       await openNote(cdp, SMOKE_NOTE, andere === EN_ENGINE_ID ? SMOKE_BODY_EN : SMOKE_BODY, "source");
-      await cdp.evaluate(`const p = app.plugins.plugins[${JSON.stringify(PLUGIN_ID)}]; await p.piper.readiness(); await new Promise((r)=>setTimeout(r,200)); return true;`);
+      await cdp.evaluate(`const p = app.plugins.plugins[${JSON.stringify(PLUGIN_ID)}]?.controller; await p.piper.readiness(); await new Promise((r)=>setTimeout(r,200)); return true;`);
       await clearNotices(cdp);
       await cdp.evaluate(`app.commands.executeCommandById("${PLUGIN_ID}:export-note-wav"); return true;`);
       const enOutcome = await pollUntil<{ wav?: { bytes: number; rate: number; seconds: number }; notice?: string } | null>(cdp, `
@@ -454,7 +454,7 @@ async function main(): Promise<void> {
 
       // 10 Entfernen → wieder „Herunterladen“
       const removed = await cdp.evaluate<string>(`
-        const p = app.plugins.plugins[${JSON.stringify(PLUGIN_ID)}];
+        const p = app.plugins.plugins[${JSON.stringify(PLUGIN_ID)}]?.controller;
         const cache = await caches.open("audio-interface-engines"); const keys = await cache.keys();
         for (const k of keys) await cache.delete(k);
         p.piper.dispose();
@@ -467,7 +467,7 @@ async function main(): Promise<void> {
 
       // Stimmenwahl zurücksetzen — der Smoke hinterlässt keinen fremden Zustand.
       await cdp.evaluate(`
-        const p = app.plugins.plugins[${JSON.stringify(PLUGIN_ID)}];
+        const p = app.plugins.plugins[${JSON.stringify(PLUGIN_ID)}]?.controller;
         p.settings.exportEngineId = ${JSON.stringify(geladene)}; await p.saveSettings(); return true;`).catch(() => undefined);
     }
     // ── Umschrift: Audiodatei → Text ───────────────────────────────────────
@@ -510,7 +510,7 @@ async function main(): Promise<void> {
     record(P.menueAus, !menuOff.some((x) => /Text umwandeln|Transcribe/i.test(x)), menuOff.join(" | ") || "(leer)");
 
     await cdp.evaluate(`
-      const p = app.plugins.plugins[${JSON.stringify(PLUGIN_ID)}];
+      const p = app.plugins.plugins[${JSON.stringify(PLUGIN_ID)}]?.controller;
       p.settings.transcribeEnabled = true;
       p.settings.transcribeServiceUrl = ${JSON.stringify(service || "http://127.0.0.1:8798")};
       await p.saveSettings(); return true;`);
@@ -528,7 +528,7 @@ async function main(): Promise<void> {
       // 13 Ohne Dienst: eine benannte Meldung, kein Absturz und keine halbe Notiz.
       await clearNotices(cdp);
       await cdp.evaluate(`
-        const p = app.plugins.plugins[${JSON.stringify(PLUGIN_ID)}];
+        const p = app.plugins.plugins[${JSON.stringify(PLUGIN_ID)}]?.controller;
         void p.transcribeAudio(app.vault.getAbstractFileByPath(${JSON.stringify(PROBE_AUDIO)}));
         return true;`);
       const offline = await pollUntil<string>(cdp, `
@@ -542,7 +542,7 @@ async function main(): Promise<void> {
       // 13 Der ganze Weg: WebM dekodieren, 16-kHz-Mono senden, Notiz anlegen.
       await clearNotices(cdp);
       await cdp.evaluate(`
-        const p = app.plugins.plugins[${JSON.stringify(PLUGIN_ID)}];
+        const p = app.plugins.plugins[${JSON.stringify(PLUGIN_ID)}]?.controller;
         void p.transcribeAudio(app.vault.getAbstractFileByPath(${JSON.stringify(PROBE_AUDIO)}));
         return true;`);
       const made = await pollUntil<{ body?: string; notice?: string } | null>(cdp, `
