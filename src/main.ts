@@ -6,6 +6,7 @@ import { abort, begin, fail, finish, IDLE, isBusy, progress, type RunState } fro
 import { normalizeSettings, type AudioInterfaceSettings } from "./core/settings-types";
 import { initI18n, t } from "./i18n/strings";
 import { AssetStore, realStoreDeps, type AssetStatus } from "./obsidian/asset-store";
+import { audioCliActions, cliState, type AudioCliHost } from "./obsidian/cli";
 import { PiperEngine, type WorkerLike } from "./obsidian/engines/piper-engine";
 import { SystemSpeechEngine, type SynthLike } from "./obsidian/engines/system-speech";
 import { ExportError, runExport, type VaultPort } from "./obsidian/exporter";
@@ -16,6 +17,7 @@ import { ShortcutsTranscriber } from "./obsidian/shortcuts-transcriber";
 import { Speaker, SpeakerError } from "./obsidian/speaker";
 import { StatusBar } from "./obsidian/status-bar";
 import { createStatusBarItem, statusBarEnabled, type StatusBarItemHandle } from "./vendor/kit-obsidian/status-bar-item";
+import { registerCliActions } from "./vendor/kit-obsidian/cli-actions";
 import { Transcriber } from "./obsidian/transcriber";
 import { createAudioProviderApi } from "./obsidian/plugin-api";
 import { realClock } from "./vendor/kit-obsidian/clock";
@@ -144,6 +146,9 @@ export default class AudioInterfacePlugin extends Plugin {
     });
     this.registerTranscribeMenu();
     this.api = this.makeAudioProviderApi();
+    // The commands at the Obsidian CLI (`audio-interface:status` and the actions of `obsidian/cli.ts`); nothing on an app without the API.
+    const cli = this.cliHost();
+    registerCliActions(this, audioCliActions(cli), { state: () => cliState(cli) });
     this.addRibbonIcon("audio-lines", t("cmd.speakNote"), () => void this.speakActive("note"));
     void this.system.waitForVoices();
     // Der native Settings-Renderer (≥1.13) cacht die Definitionen beim addSettingTab — sobald die
@@ -239,6 +244,22 @@ export default class AudioInterfacePlugin extends Plugin {
       },
     });
     return host;
+  }
+
+  private cliHost(): AudioCliHost {
+    return {
+      settings: () => this.settings,
+      playback: () => this.speaker.getState(),
+      exportRun: () => this.exportState,
+      downloadRun: () => this.download.state,
+      spokenWordRunning: () => this.ttsFileBusy,
+      voiceReadiness: () => this.readiness,
+      systemVoiceAvailable: () => this.systemSpeechAvailable,
+      togglePause: () => this.speaker.togglePause(),
+      stop: () => this.stopAll(),
+      transcribe: (vaultPath) => this.api.transcribe(vaultPath),
+      timers: realClock,
+    };
   }
 
   private async refreshReadiness(): Promise<EngineReadiness> {

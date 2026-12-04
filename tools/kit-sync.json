@@ -26,12 +26,19 @@
         "ensure-dir",
         "error-message",
         "rel-path",
-        "is-record",
+        {
+          "name": "is-record",
+          "ref": "0.103.0"
+        },
         "fold-case",
         "race-abort",
         "asset-bytes",
         "redact",
-        "regexp-escape"
+        "regexp-escape",
+        {
+          "name": "cli-contract",
+          "ref": "0.103.0"
+        }
       ]
     },
     {
@@ -91,7 +98,12 @@
         "model-row",
         "status-indicator",
         "fetch-via-request-url",
-        "request"
+        "request",
+        "plugin-language",
+        {
+          "name": "cli-actions",
+          "ref": "0.121.0"
+        }
       ],
       "rewrite": [
         [
@@ -113,7 +125,10 @@
       "source": "obsidian-kit",
       "from": "src/testing",
       "modules": [
-        "obsidian-mock"
+        {
+          "name": "obsidian-mock",
+          "ref": "0.121.0"
+        }
       ]
     }
   ]

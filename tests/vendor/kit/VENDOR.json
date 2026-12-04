@@ -1,7 +1,7 @@
 {
   "source": "obsidian-kit",
-  "version": "0.116.0",
-  "sha": "bca2434",
+  "version": "0.121.0",
+  "sha": "d8a20a1",
   "vendored": "obsidian-mock.ts",
   "license": "AGPL-3.0-or-later"
 }
