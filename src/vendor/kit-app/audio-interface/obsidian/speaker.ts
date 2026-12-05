@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.125.0, src/apps/audio-interface/obsidian/speaker.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.126.0, src/apps/audio-interface/obsidian/speaker.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // Ein aktiver Sprechvorgang pro Plugin: Systemstimme (spricht selbst) oder ladbare Engine
 // (rendert PCM, das ein injizierter Player abspielt). Zustand nach außen für Statusleiste/Kommandos.
 import type { PcmBuffer } from "../../../kit/pcm";

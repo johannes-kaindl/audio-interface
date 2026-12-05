@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.125.0, src/apps/audio-interface/obsidian/plugin-api.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.126.0, src/apps/audio-interface/obsidian/plugin-api.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // Anbieter-API v1 (Welle 13, Baustein 5) — Vertrag aus dem Kit (`vendor/kit/audio-provider.ts`).
 // REGISTRY-Muster „Anbieter-API v1": dünner Adapter vor den internen Backends, nie die Fassade
 // selbst; Fehler sind Werte, keine Ausnahmen (außer bei den injizierten Backend-Aufrufen selbst,

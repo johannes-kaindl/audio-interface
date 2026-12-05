@@ -3,8 +3,8 @@
   "version": "0.105.0",
   "sha": "4aa135b",
   "vendored": "i18n.ts, timeout.ts, run-state.ts, settings_schema.ts, num.ts, format-bytes.ts, local-stamp.ts, loopback.ts, filename-policy.ts, pcm.ts, ensure-dir.ts, error-message.ts, rel-path.ts, is-record.ts, fold-case.ts, race-abort.ts, asset-bytes.ts, redact.ts, regexp-escape.ts, cli-contract.ts, cache-download.ts, asset-store.ts, blob-worker.ts",
-  "obsidian_kit_version": "0.125.0",
-  "obsidian_kit_sha": "a7c48a0",
+  "obsidian_kit_version": "0.126.0",
+  "obsidian_kit_sha": "1ef4cda",
   "obsidian_kit_vendored": "vault-path.ts, audio-provider.ts, frontmatter.ts, filename-sanitizer-source.ts, link-target.ts",
   "license": "AGPL-3.0-or-later"
 }
