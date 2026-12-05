@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.126.0, src/apps/audio-interface/obsidian/settings-tab.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.127.0, src/apps/audio-interface/obsidian/settings-tab.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // Zweigleisige Settings — EINE Wahrheit für beide Renderpfade (REGISTRY „Zweigleisige deklarative
 // Settings — eine-Wahrheit-Walker"; Muster 3d-codeblocks/src/obsidian/settings.ts, Hatch-Muster
 // paperless-storage/src/obsidian/settings-tab.ts). Bedingte Zeilen werden WEGGELASSEN, nicht per
@@ -18,6 +18,7 @@ import { helpSettingDefinitionFor } from "../../../kit-obsidian/help-setting";
 import { settingBodyHost } from "../../../kit-obsidian/setting-body-host";
 import type { AssetStatus } from "./asset-store";
 import type { VoiceInfo } from "./engines/system-speech";
+import { voiceChoices } from "./workbench-model";
 
 /** Was der Tab vom Plugin braucht — als Interface, damit Tests eine Attrappe geben können. */
 export interface SettingsHost {
@@ -66,10 +67,7 @@ export class AudioInterfaceSettingTab extends PluginSettingTab {
   getSettingDefinitions(): SettingDefinitionItem<Key>[] {
     const s = this.host.settings;
     const voices = this.host.listVoices();
-    const de = voices.filter((v) => v.lang.toLowerCase().startsWith("de"));
-    const rest = voices.filter((v) => !v.lang.toLowerCase().startsWith("de"));
-    const voiceOptions: Record<string, string> = { "": t("settings.speakVoiceUri.auto") };
-    for (const v of [...de, ...rest]) voiceOptions[v.uri] = `${v.name} (${v.lang})`;
+    const voiceOptions: Record<string, string> = Object.fromEntries(voiceChoices(voices).map((c) => [c.value, c.label]));
 
     const speakItems: Def[] = [
       {

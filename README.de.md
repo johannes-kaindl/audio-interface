@@ -12,7 +12,8 @@ Vorlesen funktioniert sofort nach der Installation, mit den Stimmen, die auf dei
 
 ## Features
 
-- **Vorlesen** der aktuellen Notiz oder Auswahl mit den Systemstimmen — Start, Pause/Weiter und Stopp über die Befehlspalette, das Ribbon-Symbol oder die Statusleiste. Nichts einzurichten.
+- **Vorlesen** der aktuellen Notiz oder Auswahl mit den Systemstimmen — Start, Pause/Weiter und Stopp über die Werkbank in der Seitenleiste, die Befehlspalette oder die Statusleiste. Nichts einzurichten.
+- **Eine Werkbank in der Seitenleiste** (Ribbon-Symbol oder Befehl **Audio-Werkbank öffnen**): Wiedergabe mit Stimme und Tempo, WAV-Export mit Fortschritt und **Abbrechen** und eine Liste der in der aktuellen Notiz eingebetteten Audiodateien mit je einem Knopf **In Text umwandeln** (siehe [Die Werkbank](#die-werkbank)).
 - **Als WAV exportieren** mit einer ladbaren Stimme — **deutsch** (Piper, *Thorsten*) oder **englisch** (Piper, *LJSpeech*), mittlere Qualität, in den Einstellungen umschaltbar. Profil **Telefonanlage** (8 kHz mono 16 bit — das erwarten Mailboxen wie 3CX) oder die native Abtastrate der Stimme (22,05 kHz). Dateien landen neben der Notiz oder in einem Ordner deiner Wahl und werden nie überschrieben.
 - **Mit der geladenen Stimme vorlesen** statt mit der Systemstimme, sobald sie da ist.
 - **Sprechfertiger Text:** Frontmatter, Codeblöcke, Bilder/Embeds und Kommentare fallen weg; Links sprechen ihren Anzeigetext; Überschriften, Listen, Tabellen und Callouts werden mit natürlichen Pausen gelesen.
@@ -55,7 +56,7 @@ Quelle: [git.jkaindl.de/jkaindl/audio-interface](https://git.jkaindl.de/jkaindl/
 
 ## Verwendung
 
-1. Notiz öffnen und **Notiz vorlesen** ausführen (Befehlspalette oder Ribbon-Symbol). Für einen Teil zuerst Text markieren und **Auswahl vorlesen** nehmen.
+1. Notiz öffnen und **Notiz vorlesen** ausführen (Befehlspalette), oder über das Ribbon-Symbol die Werkbank öffnen und dort **Notiz vorlesen** drücken. Für einen Teil zuerst Text markieren und **Auswahl vorlesen** nehmen.
 2. **Vorlesen pausieren / fortsetzen** und **Vorlesen stoppen / Export abbrechen** sind ebenfalls Befehle — oder ein Klick auf den Statusleisten-Eintrag, der den Fortschritt anzeigt.
 3. Für den Export: WAV-Export in den Einstellungen einschalten und die Stimme laden (siehe unten). Die Befehle **Notiz als WAV vertonen** und **Auswahl als WAV vertonen** erscheinen in der Palette, sobald die Stimme bereit ist. Die Datei landet neben der Notiz (oder im Zielordner); ein Hinweis nennt den Pfad.
 
@@ -64,6 +65,14 @@ Quelle: [git.jkaindl.de/jkaindl/audio-interface](https://git.jkaindl.de/jkaindl/
 | | |
 |---|---|
 | <a href="https://raw.githubusercontent.com/johannes-kaindl/audio-interface/main/docs/images/status-bar.png"><img src="https://raw.githubusercontent.com/johannes-kaindl/audio-interface/main/docs/images/thumbs/status-bar.png" width="380" alt="Die Obsidian-Statusleiste unten rechts mit dem Eintrag Reading 1/5, während eine Notiz vorgelesen wird"></a> | Der Statusleisten-Eintrag zeigt, was gerade passiert — *Vorlesen 1/5*, *Rendern 2/9*, *Lade 12/78 MB* — und ein Klick stoppt es. Ausblenden kannst du ihn mit dem Schalter **Statusleiste** in den Einstellungen. |
+
+### Die Werkbank
+
+Das Ribbon-Symbol (Tonspur) und der Befehl **Audio-Werkbank öffnen** öffnen eine Ansicht in der Seitenleiste. Sie bezieht sich auf die Notiz im Hauptbereich und folgt dem Notizwechsel. Ist keine Notiz offen und läuft nichts, zeigt sie nur einen Hinweis und einen Knopf zu den Einstellungen.
+
+- **Wiedergabe** — **Notiz vorlesen** und **Auswahl vorlesen** (die Markierung im Editor oder in der Leseansicht bleibt beim Klick erhalten), Pause, Stopp und der aktuelle Zustand; mit einer Systemstimme auch *Abschnitt x von y*. **Stimme** und **Tempo** sind dieselben zwei Einstellungen wie im Einstellungs-Tab. **Stopp** beendet hier nur das Vorlesen.
+- **Als Audiodatei** — **Notiz als WAV** und **Auswahl als WAV** mit dem Fortschritt des laufenden Exports und einem eigenen Knopf **Abbrechen** (gesperrt, während die Datei geschrieben wird). Das letzte Ergebnis bleibt sichtbar. Ist der Export aus oder die Stimme nicht bereit, führt ein Knopf in die Einstellungen.
+- **Umschrift** — jede in der Notiz eingebettete Audiodatei mit einem Knopf **In Text umwandeln**, der dasselbe tut wie *Audio in Text umwandeln* im Dateimenü. Dafür muss die Umschrift eingeschaltet sein.
 
 ### Konfiguration
 

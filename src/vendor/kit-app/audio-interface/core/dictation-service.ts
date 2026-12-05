@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.126.0, src/apps/audio-interface/core/dictation-service.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.127.0, src/apps/audio-interface/core/dictation-service.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 /**
  * Client-seitige Auswertung des `audio-ui`-Diensts (localhost, Default-Port 8765).
  *

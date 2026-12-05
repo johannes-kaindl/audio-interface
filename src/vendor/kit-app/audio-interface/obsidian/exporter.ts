@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.126.0, src/apps/audio-interface/obsidian/exporter.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.127.0, src/apps/audio-interface/obsidian/exporter.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // Export-Ablauf: Markdown → Chunks → Engine → PCM → (Resampling, Pegel) → WAV → Vault-Datei.
 // Zustand über den Zustandsautomaten (core/run-state); die Vault-Schreibphase ist der Punkt ohne
 // Wiederkehr. Vault nur über einen schmalen Port — Node-testbar, kein `fs`.

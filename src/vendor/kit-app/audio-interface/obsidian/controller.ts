@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.126.0, src/apps/audio-interface/obsidian/controller.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.127.0, src/apps/audio-interface/obsidian/controller.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 /** Ablauf von Audio Interface: lädt die Einstellungen, verdrahtet Stimmen, Vorlesen, Export, Umschrift, Kurzbefehle, Anbieter-API v1, Befehle, Statusleiste, CLI und Einstellungs-Tab. `plugin` trägt nur Speicher und Registrierung. */
 import { getLanguage, MarkdownView, Notice, requestUrl, TFile, type App, type Editor, type Plugin } from "obsidian";
 import { defaultExportEngineId, engineById, loadableEngines, type EngineDescriptor } from "../core/engine-manifest";
@@ -21,6 +21,10 @@ import { StatusBar } from "./status-bar";
 import { createStatusBarItem, statusBarEnabled, type StatusBarItemHandle } from "../../../kit-obsidian/status-bar-item";
 import { registerCliActions } from "../../../kit-obsidian/cli-actions";
 import { Transcriber } from "./transcriber";
+import { noteAudioFiles } from "./note-audio";
+import { noteSelection } from "./note-selection";
+import { AudioWorkbenchView, openWorkbench, VIEW_TYPE_AUDIO_INTERFACE, type SpeakScope, type WorkbenchHost } from "./view";
+import { workbenchModel, type ExportOutcome, type WorkbenchModel } from "./workbench-model";
 import { createAudioProviderApi } from "./plugin-api";
 import { realClock } from "../../../kit-obsidian/clock";
 import { createShortcutsBridge, type ShortcutsBridge } from "../../../kit-obsidian/shortcuts-bridge";
@@ -31,6 +35,8 @@ import { errorMessage } from "../../../kit/error-message";
 import { ensureDir } from "../../../kit/ensure-dir";
 import { createNote } from "../../../kit-obsidian/create-note";
 import { createDeviceStore } from "../../../kit-obsidian/device-store";
+import { mainMarkdownView } from "../../../kit-obsidian/main-markdown-view";
+import { openPluginSettings } from "../../../kit-obsidian/plugin-settings";
 import { pathReserved, reservePath } from "../../../kit-obsidian/path-reservation";
 import { openNote } from "../../../kit-obsidian/open-note";
 import { makeBlobWorker } from "../../../kit/blob-worker";
@@ -90,6 +96,12 @@ export class AudioInterfaceController {
   private exportState: RunState = IDLE;
   private ttsFileBusy = false;
   private systemSpeechAvailable = false;
+  /** Werkbank-Ansichten, die neu zeichnen, wenn sich ein Zustand ändert. */
+  private readonly listeners = new Set<() => void>();
+  private playbackError: string | null = null;
+  private exportOutcome: ExportOutcome | null = null;
+  /** Vault-Pfade der Dateien, die gerade umgeschrieben werden. */
+  private readonly transcribing = new Set<string>();
 
   constructor(private readonly plugin: Plugin, releaseBaseUrl: string) {
     this.assetBaseUrl = releaseBaseUrl;
@@ -139,7 +151,10 @@ export class AudioInterfaceController {
       system: this.system,
       loadable: () => (this.readiness === "ready" ? this.piper : null),
       player: this.player,
-      onState: (s) => this.statusBar.setSpeaker(s),
+      onState: (s) => {
+        this.statusBar.setSpeaker(s);
+        this.emit();
+      },
     });
     this.settingTab = new AudioInterfaceSettingTab(this.app, this.plugin, this.settingsHost());
     this.plugin.addSettingTab(this.settingTab);
@@ -156,8 +171,9 @@ export class AudioInterfaceController {
     // The commands at the Obsidian CLI (`audio-interface:status` and the actions of `obsidian/cli.ts`); nothing on an app without the API.
     const cli = this.cliHost();
     registerCliActions(this.plugin, audioCliActions(cli), { state: () => cliState(cli) });
-    this.plugin.addRibbonIcon("audio-lines", t("cmd.speakNote"), () => void this.speakActive("note"));
-    void this.system.waitForVoices();
+    this.plugin.registerView(VIEW_TYPE_AUDIO_INTERFACE, (leaf) => new AudioWorkbenchView(leaf, this.workbenchHost()));
+    this.plugin.addRibbonIcon("audio-lines", t("cmd.openView"), () => void openWorkbench(this.app));
+    void this.system.waitForVoices().then(() => this.emit());
     // Der native Settings-Renderer (≥1.13) cacht die Definitionen beim addSettingTab — sobald die
     // Bereitschaft bekannt ist, einmal nachziehen.
     void this.refreshReadiness().then(() => this.settingTab.refresh());
@@ -240,6 +256,7 @@ export class AudioInterfaceController {
           this.applyEngineSelection();
           void this.refreshReadiness();
         }
+        this.emit();
       },
     };
     // `settings` lebt im Plugin (Kommandos lesen es dort); der Tab schreibt über den Host — beide
@@ -251,6 +268,65 @@ export class AudioInterfaceController {
       },
     });
     return host;
+  }
+
+  // ── Werkbank ─────────────────────────────────────────────────────────────
+  private emit(): void {
+    for (const listener of [...this.listeners]) listener();
+  }
+
+  private workbenchModel(): WorkbenchModel {
+    const main = mainMarkdownView(this.app);
+    const loadable = speakEngineFor(this.settings, { [this.settings.exportEngineId]: this.readiness }) === this.settings.exportEngineId;
+    return workbenchModel({
+      noteName: main?.file.basename ?? null,
+      playback: this.speaker.getState(),
+      playbackError: this.playbackError,
+      voices: this.system.listVoices(),
+      voiceUri: this.settings.speakVoiceUri,
+      rate: this.settings.speakRate,
+      loadableVoice: loadable ? this.selectedDescriptor().label : null,
+      canSpeak: loadable || this.systemSpeechAvailable,
+      exportEnabled: this.settings.exportEnabled,
+      exportReady: exportEngineFor(this.settings, { [this.settings.exportEngineId]: this.readiness }) !== null,
+      exportRun: this.exportState,
+      exportOutcome: this.exportOutcome,
+      transcribeEnabled: this.settings.transcribeEnabled,
+      audioFiles: main ? noteAudioFiles(this.app, main.file).map((f) => ({ path: f.path, name: f.name })) : [],
+      transcribing: this.transcribing,
+    });
+  }
+
+  private workbenchHost(): WorkbenchHost {
+    const setSetting = (key: "speakVoiceUri" | "speakRate", value: string | number): void => {
+      // Derselbe Weg wie im Einstellungs-Tab (Grenzen, Speichern, Meldung); der native Renderer merkt sich seine Zeilen und wird nachgezogen.
+      void this.settingTab.setControlValue(key, value).then(() => this.settingTab.refresh());
+    };
+    return {
+      model: () => this.workbenchModel(),
+      speak: (scope) => void this.speakActive(scope, "panel"),
+      togglePause: () => this.speaker.togglePause(),
+      stopReading: () => this.speaker.stop(),
+      setVoice: (uri) => setSetting("speakVoiceUri", uri),
+      setRate: (rate) => setSetting("speakRate", rate),
+      exportWav: (scope) => {
+        if (isBusy(this.exportState) || exportEngineFor(this.settings, { [this.settings.exportEngineId]: this.readiness }) === null) return;
+        void this.exportActive(scope, "panel");
+      },
+      cancelExport: () => this.exportController?.abort(),
+      transcribe: (path) => {
+        if (!this.settings.transcribeEnabled || this.transcribing.has(path)) return;
+        const file = this.app.vault.getFileByPath(path);
+        if (file !== null) void this.transcribeAudio(file);
+      },
+      openSettings: () => {
+        if (!openPluginSettings(this.app, this.plugin.manifest.id)) new Notice(t("view.settingsUnavailable"));
+      },
+      onChange: (cb) => {
+        this.listeners.add(cb);
+        return () => this.listeners.delete(cb);
+      },
+    };
   }
 
   private cliHost(): AudioCliHost {
@@ -270,7 +346,11 @@ export class AudioInterfaceController {
   }
 
   private async refreshReadiness(): Promise<EngineReadiness> {
-    this.readiness = await this.piper.readiness();
+    const next = await this.piper.readiness();
+    if (next !== this.readiness) {
+      this.readiness = next;
+      this.emit();
+    }
     return this.readiness;
   }
 
@@ -352,7 +432,19 @@ export class AudioInterfaceController {
     );
   }
 
+  /** Datei umschreiben und dabei als beschäftigt führen: Dateimenü und Werkbank gehen denselben Weg. */
   private async transcribeAudio(file: TFile): Promise<void> {
+    this.transcribing.add(file.path);
+    this.emit();
+    try {
+      await this.runTranscription(file);
+    } finally {
+      this.transcribing.delete(file.path);
+      this.emit();
+    }
+  }
+
+  private async runTranscription(file: TFile): Promise<void> {
     // Der Kurzbefehl-Weg hat keine persistente Bereitschaftsabfrage wie der Dienst
     // (kein `health`) — er läuft one-shot und meldet Nichterreichbarkeit erst im Ergebnis.
     if (this.settings.transcribeBackend === "localhost") {
@@ -393,6 +485,7 @@ export class AudioInterfaceController {
 
   // ── Kommandos ────────────────────────────────────────────────────────────
   private registerCommands(): void {
+    this.plugin.addCommand({ id: "open-view", name: t("cmd.openView"), callback: () => void openWorkbench(this.app) });
     this.plugin.addCommand({ id: "speak-note", name: t("cmd.speakNote"), callback: () => void this.speakActive("note") });
     this.plugin.addCommand({ id: "speak-selection", name: t("cmd.speakSelection"), callback: () => void this.speakActive("selection") });
     this.plugin.addCommand({ id: "speak-toggle-pause", name: t("cmd.togglePause"), callback: () => this.speaker.togglePause() });
@@ -427,7 +520,7 @@ export class AudioInterfaceController {
   }
 
   private async ttsFileActive(scope: "note" | "selection"): Promise<void> {
-    const src = this.activeSource(scope);
+    const src = this.activeSource(scope, "command");
     if (!src) return;
     this.ttsFileBusy = true;
     new Notice(t("notice.ttsFileRunning"));
@@ -467,15 +560,16 @@ export class AudioInterfaceController {
     this.download.controller?.abort();
   }
 
-  private activeSource(scope: "note" | "selection"): { view: MarkdownView; file: TFile; editor: Editor; text: string } | null {
-    const view = this.app.workspace.getActiveViewOfType(MarkdownView);
+  /** `command`: die aktive Notiz. `panel`: die Notiz, in der der Nutzer zuletzt war (die Seitenleiste hat den Fokus, `getActiveViewOfType` ist dort `null`). */
+  private activeSource(scope: SpeakScope, from: "command" | "panel"): { view: MarkdownView; file: TFile; editor: Editor; text: string } | null {
+    const view = from === "panel" ? (mainMarkdownView(this.app)?.view ?? null) : this.app.workspace.getActiveViewOfType(MarkdownView);
     if (!view || !view.file) {
       new Notice(t("notice.noMarkdownView"));
       return null;
     }
     const editor = view.editor;
     if (scope === "selection") {
-      const sel = editor.getSelection();
+      const sel = from === "panel" ? noteSelection(view) : editor.getSelection();
       if (sel.trim() === "") {
         new Notice(t("notice.noSelection"));
         return null;
@@ -485,27 +579,36 @@ export class AudioInterfaceController {
     return { view, file: view.file, editor, text: editor.getValue() };
   }
 
-  private async speakActive(scope: "note" | "selection"): Promise<void> {
-    const src = this.activeSource(scope);
+  private async speakActive(scope: SpeakScope, from: "command" | "panel" = "command"): Promise<void> {
+    const src = this.activeSource(scope, from);
     if (!src) return;
     const useLoadable = speakEngineFor(this.settings, { [this.settings.exportEngineId]: this.readiness }) === this.settings.exportEngineId;
     // Ohne diesen Guard würde ein Versuch, mit der Systemstimme zu sprechen, auf einer Plattform
     // ohne `speechSynthesis` lautlos hängen (NULL_SYNTH.speak() ist ein No-op, das nie `onend`
     // ruft) — der bestehende SpeakerError("engine-unavailable")-Pfad meldet es stattdessen sofort.
     if (!useLoadable && !this.systemSpeechAvailable) {
-      new Notice(t("notice.engineUnavailable"));
+      this.failPlayback(t("notice.engineUnavailable"));
       return;
     }
+    this.playbackError = null;
     try {
       await this.speaker.speak(src.text, this.settings, useLoadable);
     } catch (err) {
       if (err instanceof SpeakerError) {
-        new Notice(err.code === "empty" ? t("notice.empty") : t("notice.engineUnavailable"));
+        if (err.code === "empty") new Notice(t("notice.empty"));
+        else this.failPlayback(t("notice.engineUnavailable"));
         return;
       }
-      new Notice(t("notice.speakFailed", errorMessage(err)));
+      this.failPlayback(t("notice.speakFailed", errorMessage(err)));
       void this.refreshReadiness();
     }
+  }
+
+  /** Meldet den Fehler als Hinweis und lässt ihn in der Werkbank stehen, bis wieder vorgelesen wird. */
+  private failPlayback(message: string): void {
+    new Notice(message);
+    this.playbackError = message;
+    this.emit();
   }
 
   private vaultPort(): VaultPort {
@@ -570,12 +673,13 @@ export class AudioInterfaceController {
     });
   }
 
-  private async exportActive(scope: "note" | "selection"): Promise<void> {
-    const src = this.activeSource(scope);
+  private async exportActive(scope: SpeakScope, from: "command" | "panel" = "command"): Promise<void> {
+    const src = this.activeSource(scope, from);
     if (!src) return;
     const controller = new AbortController();
     this.exportController = controller;
     const today = localDate(new Date());
+    this.exportOutcome = null;
     try {
       const result = await runExport(
         { markdown: src.text, noteBasename: src.file.basename, noteFolder: src.file.parent?.path === "/" ? "" : (src.file.parent?.path ?? ""), today },
@@ -586,24 +690,37 @@ export class AudioInterfaceController {
           onState: (s) => {
             this.exportState = s;
             this.statusBar.setRun(s);
+            this.emit();
           },
         },
         controller.signal,
       );
+      this.exportOutcome = { kind: "done", path: result.path };
       new Notice(t("notice.exported", result.path, result.seconds.toFixed(1), String(result.sampleRate)));
       if (this.settings.exportInsertLink) {
-        const cursor = src.editor.getCursor("to");
-        src.editor.replaceRange(`\n![[${result.path}]]\n`, cursor);
+        // Derselbe Editor trägt nach einem Notizwechsel im selben Tab eine andere Datei: dort gehört der Link nicht hin.
+        if (src.view.file === src.file) {
+          const cursor = src.editor.getCursor("to");
+          src.editor.replaceRange(`\n![[${result.path}]]\n`, cursor);
+        } else {
+          new Notice(t("notice.linkNotInserted"));
+        }
       }
     } catch (err) {
-      if (err instanceof ExportError && err.code === "aborted") new Notice(t("notice.exportAborted"));
-      else if (err instanceof ExportError && err.code === "empty") new Notice(t("notice.empty"));
-      else new Notice(t("notice.exportFailed", errorMessage(err)));
+      if (err instanceof ExportError && err.code === "aborted") {
+        this.exportOutcome = { kind: "aborted" };
+        new Notice(t("notice.exportAborted"));
+      } else if (err instanceof ExportError && err.code === "empty") new Notice(t("notice.empty"));
+      else {
+        this.exportOutcome = { kind: "failed", message: errorMessage(err) };
+        new Notice(t("notice.exportFailed", errorMessage(err)));
+      }
       void this.refreshReadiness();
     } finally {
       this.exportController = null;
       this.exportState = IDLE;
       this.statusBar.setRun(IDLE);
+      this.emit();
     }
   }
 }

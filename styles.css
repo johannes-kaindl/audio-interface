@@ -1,4 +1,4 @@
-/* Erzeugt aus dem obsidian-kit: AUDIO_INTERFACE_CSS (apps/audio-interface), STATUS_INDICATOR_CSS (obsidian/status-indicator) und MODEL_ROW_CSS (obsidian/model-row), wortgleich. Nicht von Hand ändern; Änderungen im Kit, dann neu vendoren. */
+/* Erzeugt aus dem obsidian-kit: AUDIO_INTERFACE_CSS (apps/audio-interface), STATUS_INDICATOR_CSS (obsidian/status-indicator), PLAYBACK_PANEL_CSS (obsidian/playback-panel) und MODEL_ROW_CSS (obsidian/model-row), wortgleich. Nicht von Hand ändern; Änderungen im Kit, dann neu vendoren. */
 
 /* audio-interface — nur Theme-Variablen (UI-STANDARD). */
 .audio-interface-status.is-hidden {
@@ -6,6 +6,111 @@
 }
 .audio-interface-status {
   cursor: pointer;
+}
+.audio-interface-view {
+  display: flex;
+  flex-direction: column;
+  gap: var(--size-4-3);
+}
+.audio-interface-view .audio-interface-hidden {
+  display: none;
+}
+.audio-interface-body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--size-4-3);
+}
+.audio-interface-note {
+  color: var(--text-muted);
+  font-size: var(--font-ui-smaller);
+  overflow-wrap: anywhere;
+}
+.audio-interface-section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--size-4-2);
+  border-top: 1px solid var(--background-modifier-border);
+  padding-top: var(--size-4-3);
+}
+.audio-interface-heading {
+  margin: 0;
+  font-size: var(--font-ui-medium);
+}
+.audio-interface-hint {
+  color: var(--text-muted);
+  font-size: var(--font-ui-small);
+  overflow-wrap: anywhere;
+}
+.audio-interface-export-hint,
+.audio-interface-transcribe-hint,
+.audio-interface-empty,
+.audio-interface-run {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--size-4-2);
+}
+.audio-interface-empty-heading {
+  font-weight: var(--font-semibold);
+}
+.audio-interface-starts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--size-4-2);
+}
+.audio-interface-starts button {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.audio-interface-run-head {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  align-self: stretch;
+  gap: var(--size-4-1) var(--size-4-2);
+}
+.audio-interface-count {
+  color: var(--text-muted);
+  font-size: var(--font-ui-smaller);
+  font-variant-numeric: tabular-nums;
+}
+.audio-interface-progress {
+  width: 100%;
+  height: var(--size-4-1);
+  accent-color: var(--interactive-accent);
+}
+.audio-interface-outcome {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.audio-interface-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--size-4-2);
+}
+.audio-interface-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--size-4-2);
+}
+.audio-interface-file {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.audio-interface-row button {
+  flex: 0 0 auto;
+}
+.audio-interface-row button[aria-disabled="true"] {
+  opacity: 0.6;
+  cursor: default;
+}
+.is-mobile .audio-interface-view button {
+  min-height: calc(var(--size-4-10) + var(--size-4-1));
 }
 
 .okit-status { display: flex; gap: var(--size-2-2); align-items: center; font-size: var(--font-ui-small); color: var(--text-muted); }
@@ -17,6 +122,27 @@
 .okit-status.is-checking .okit-status-icon svg { animation: okit-status-spin 1.2s linear infinite; }
 @keyframes okit-status-spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
 @media (prefers-reduced-motion: reduce) { .okit-status.is-checking .okit-status-icon svg { animation: none; } }
+
+.okit-playback { display: flex; flex-direction: column; gap: var(--size-4-2); }
+.okit-playback-starts, .okit-playback-controls { display: flex; flex-wrap: wrap; gap: var(--size-4-2); }
+.okit-playback-starts button, .okit-playback-controls button { flex: 1 1 auto; min-width: 0; }
+.okit-playback-btn { gap: var(--size-4-1); }
+.okit-playback-icon { display: inline-flex; align-items: center; }
+.okit-playback-icon svg { width: 14px; height: 14px; }
+/* Der gedrückte Zustand trägt Symbol, Text und Rand, nie die Farbe allein. */
+.okit-playback-pause[aria-pressed="true"] { border: 1px solid var(--interactive-accent); }
+.okit-playback-statusrow { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--size-4-1) var(--size-4-2); }
+.okit-playback-status { min-width: 0; overflow-wrap: anywhere; }
+.okit-playback-section { color: var(--text-muted); font-size: var(--font-ui-smaller); }
+.okit-playback-progress { width: 100%; height: var(--size-4-1); accent-color: var(--interactive-accent); }
+.okit-playback-hidden { display: none; }
+.okit-playback-field { display: flex; flex-wrap: wrap; align-items: center; gap: var(--size-4-1) var(--size-4-2); font-size: var(--font-ui-small); }
+.okit-playback-fieldname { flex: 0 0 auto; min-width: var(--size-4-12); color: var(--text-muted); }
+.okit-playback-voice { flex: 1 1 8em; min-width: 0; max-width: 100%; }
+.okit-playback-rate { flex: 1 1 8em; min-width: 0; }
+.okit-playback-value { flex: 0 0 auto; font-variant-numeric: tabular-nums; }
+.is-mobile .okit-playback button.okit-playback-btn { min-height: calc(var(--size-4-10) + var(--size-4-1)); }
+.is-mobile .okit-playback select.okit-playback-voice { min-height: calc(var(--size-4-10) + var(--size-4-1)); }
 
 .okit-model-row .setting-item-control { flex-wrap: wrap; justify-content: flex-end; gap: var(--size-4-2); }
 .okit-model-row-info { display: flex; flex-wrap: wrap; align-items: center; gap: var(--size-4-2); min-width: 0; }

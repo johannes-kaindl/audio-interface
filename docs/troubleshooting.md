@@ -42,6 +42,14 @@ Each entry starts with what you see — the wording is the plugin's own English 
 
 **Fix:** try another system voice under **Voice**. If it persists, restart Obsidian and include the message when you [ask for help](#getting-help).
 
+## The link was not inserted
+
+> The WAV file is saved, but the link was not inserted: the note is no longer open.
+
+**Cause:** **Insert link into note** is on, and while the export was running you switched to another note in the same tab. The link would have landed in the wrong note.
+
+**Fix:** open the original note and add `![[file.wav]]` yourself; the file name is in the **WAV saved** notice.
+
 ## The export commands are missing
 
 **Cause:** **Export note as WAV** and **Export selection as WAV** appear in the command palette only when export is enabled, the voice is downloaded and ready, a Markdown note is open and no export is running already. The voice condition is on purpose: a listed command that always fails would be worse.

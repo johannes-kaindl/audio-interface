@@ -1,10 +1,10 @@
 {
   "sources": {
     "obsidian-kit": {
-      "ref": "58e07d5"
+      "ref": "0c98a866"
     },
     "code-kit": {
-      "ref": "0.105.0"
+      "ref": "0.106.0"
     }
   },
   "targets": [
@@ -94,7 +94,11 @@
         "fetch-via-request-url",
         "request",
         "plugin-language",
-        "cli-actions"
+        "cli-actions",
+        "sidebar-view",
+        "playback-panel",
+        "main-markdown-view",
+        "plugin-settings"
       ],
       "rewrite": [
         [
@@ -198,7 +202,11 @@
         "shortcuts-transcriber",
         "speaker",
         "status-bar",
-        "transcriber"
+        "transcriber",
+        "note-audio",
+        "note-selection",
+        "view",
+        "workbench-model"
       ],
       "rewrite": [
         [

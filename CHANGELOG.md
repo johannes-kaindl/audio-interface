@@ -6,13 +6,19 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ### Changed
 
+- **The ribbon icon now opens the audio workbench** instead of reading the note aloud at once; *Read note aloud* is one click inside it and remains a command.
 - The plugin's code now lives in the shared library (obsidian-kit, app `audio-interface`); this repository keeps the entry point, the engine manifest, the build and the docs. Settings, commands, the provider API and the command-line actions are unchanged.
 - The speech worker is rebuilt from the new place (same pipeline); the runtime files are published with each release as before.
 - Shared libraries updated (obsidian-kit 0.126.0, code-kit 0.105.0): the spinner of the voice row no longer restarts on every progress step; error answers on the command line always follow the command-line contract.
 
 ### Added
 
+- **Audio workbench in the sidebar:** playback with voice and rate, WAV export with progress and cancel, and a list of the audio files embedded in the current note with a *Transcribe* button each. New command *Open audio workbench*.
 - **Commands for Obsidian's command line:** `audio-interface:status`, `audio-interface:stop`, `audio-interface:toggle-pause` (both with `dry-run`) and `audio-interface:transcribe-text`, which returns the transcript of an audio file from the local service without writing a note. It needs *Turn audio files into text* switched on and the local service as backend, and fails after 240 seconds. See the README, section *Command line*.
+
+### Fixed
+
+- *Insert link into note* no longer writes the link into another note when you switched notes in the same tab while the export was running; a notice says that the link was not inserted.
 
 ## [0.10.0] — 2026-12-02
 

@@ -12,7 +12,8 @@ Reading aloud works the moment you install the plugin, with the voices already o
 
 ## Features
 
-- **Read aloud** the current note or selection with your system voices — start, pause/resume and stop from the command palette, the ribbon icon or the status bar. Nothing to set up.
+- **Read aloud** the current note or selection with your system voices — start, pause/resume and stop from the sidebar workbench, the command palette or the status bar. Nothing to set up.
+- **A workbench in the sidebar** (ribbon icon, or the command **Open audio workbench**): playback with voice and rate, WAV export with progress and **Cancel**, and a list of the audio files embedded in the current note with a **Transcribe** button each (see [The workbench](#the-workbench)).
 - **Export as WAV** with a downloadable voice — **English** (Piper, *LJSpeech*) or **German** (Piper, *Thorsten*), medium quality, switchable in the settings. Choose the **phone-system profile** (8 kHz mono 16 bit — what PBX mailboxes such as 3CX expect) or the voice's native 22.05 kHz. Files land next to the note or in a folder of your choice and are never overwritten.
 - **Read aloud with the downloaded voice** instead of the system voice, once it is there.
 - **Speech-ready text:** frontmatter, code blocks, images/embeds and comments are skipped; links speak their display text; headings, lists, tables and callouts are read with natural pauses.
@@ -55,7 +56,7 @@ Source: [git.jkaindl.de/jkaindl/audio-interface](https://git.jkaindl.de/jkaindl/
 
 ## Usage
 
-1. Open a note and run **Read note aloud** (command palette, or the ribbon icon). Select some text first and use **Read selection aloud** for just that part.
+1. Open a note and run **Read note aloud** (command palette), or click the ribbon icon to open the workbench and press **Read note aloud** there. Select some text first and use **Read selection aloud** for just that part.
 2. **Pause / resume reading** and **Stop reading / cancel export** are commands too — or click the status bar item, which shows the progress while the plugin speaks.
 3. To export: enable WAV export in the settings and download the voice (see below). The commands **Export note as WAV** and **Export selection as WAV** appear in the palette as soon as the voice is ready. The file is written next to the note (or into your target folder), and a notice tells you where.
 
@@ -64,6 +65,14 @@ Source: [git.jkaindl.de/jkaindl/audio-interface](https://git.jkaindl.de/jkaindl/
 | | |
 |---|---|
 | <a href="https://raw.githubusercontent.com/johannes-kaindl/audio-interface/main/docs/images/status-bar.png"><img src="https://raw.githubusercontent.com/johannes-kaindl/audio-interface/main/docs/images/thumbs/status-bar.png" width="380" alt="The Obsidian status bar in the lower right corner showing the entry Reading 1/5 while a note is read aloud"></a> | The status bar item shows what is happening — *Reading 1/5*, *Rendering 2/9*, *Downloading 12/78 MB* — and a click stops it. You can hide it with the **Status bar** switch in the settings. |
+
+### The workbench
+
+The ribbon icon (audio lines) and the command **Open audio workbench** open a view in the sidebar. It acts on the note in the main area and follows when you switch notes. Without an open note, and with nothing running, it shows only a hint and a button to the settings.
+
+- **Playback** — **Read note aloud** and **Read selection aloud** (the selection in the editor or in reading view stays in place when you click), pause, stop, and the current state; with a system voice also *Section x of y*. **Voice** and **Rate** are the same two settings as in the settings tab. **Stop** here ends the reading only.
+- **As audio file** — **Note as WAV** and **Selection as WAV** with the progress of the running export and its own **Cancel** button (disabled while the file is being written). The last result stays visible. If export is switched off or the voice is not ready, a button leads to the settings.
+- **Transcribe** — every audio file embedded in the note, each with a **Transcribe** button that does the same as *Transcribe audio* in the file menu. It needs *Turn audio files into text* switched on.
 
 ### Configuration
 
@@ -78,7 +87,7 @@ Source: [git.jkaindl.de/jkaindl/audio-interface](https://git.jkaindl.de/jkaindl/
 | Output profile | *Phone system — 8 kHz mono* or *Native (voice sample rate)* | Phone system |
 | Target folder | Vault folder for the WAV files; empty = next to the note | empty |
 | File name pattern | `{{note}}` and `{{date}}` are replaced; existing files get `-2`, `-3`, … | `{{note}}` |
-| Insert link into note | Append `![[file.wav]]` at the cursor after a successful export | off |
+| Insert link into note | Append `![[file.wav]]` at the cursor after a successful export; skipped, with a notice, if you have switched to another note in the meantime | off |
 
 <img src="https://raw.githubusercontent.com/johannes-kaindl/audio-interface/main/docs/images/settings.png" width="820" alt="The plugin settings tab with three groups: Read aloud (voice, rate, read aloud with the downloaded voice), Voice-over and export (enable WAV export, the selector Voice for export showing Piper LJSpeech marked downloaded, below it the LJSpeech voice row marked Ready with a Remove button, output profile, target folder, file name pattern, insert link into note) and Local service">
 

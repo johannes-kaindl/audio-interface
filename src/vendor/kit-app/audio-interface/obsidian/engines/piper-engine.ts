@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.126.0, src/apps/audio-interface/obsidian/engines/piper-engine.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.127.0, src/apps/audio-interface/obsidian/engines/piper-engine.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // Ladbare Engine: hält den Piper-Worker (aus dem Cache als Blob gestartet), prüft die Assets vor dem
 // ersten Start gegen SHA-256 und übersetzt Worker-Nachrichten in Promise/Fortschritt (Spec §5, §6).
 // Worker/Store/Clock injiziert → Node-testbar.
