@@ -162,6 +162,8 @@ const aktiveNotiz = (cdp: Cdp, path: string, body: string, mode: "source" | "pre
 const oeffneWerkbank = async (cdp: Cdp) => {
   await cdp.evaluate(`app.commands.executeCommandById("${PLUGIN_ID}:open-view"); return true;`);
   await pollUntil<boolean>(cdp, `return (${WB})?.querySelector(".audio-interface-view") ? true : null;`, 5000, 100);
+  // Eine ausfahrende Seitenleiste verfehlt das Klick-Ziel: erst weiter, wenn die Lage zweimal gleich ist.
+  await pollUntil<boolean>(cdp, `const w = ${WB}; const a = w.getBoundingClientRect(); await new Promise((r) => setTimeout(r, 250)); const b = w.getBoundingClientRect(); return a.width > 0 && a.x === b.x && a.width === b.width ? true : null;`, 6000, 100);
 };
 
 /** Ribbon und Befehl, Wiedergabe, Auswahl, Stimme/Tempo, Export aus. Braucht weder Assets noch Dienst. */
@@ -194,7 +196,7 @@ async function pruefeWerkbank(cdp: Cdp): Promise<void> {
   await aktiveNotiz(cdp, WB_NOTE, AUSWAHL_BODY, "source");
   await cdp.evaluate(`
     const v = app.workspace.getMostRecentLeaf(app.workspace.rootSplit).view;
-    const zeile = v.editor.getValue().split("\n").findIndex((z) => z === ${JSON.stringify(AUSWAHL_SATZ)});
+    const zeile = v.editor.getValue().split("\\n").findIndex((z) => z === ${JSON.stringify(AUSWAHL_SATZ)});
     v.editor.focus(); v.editor.setSelection({ line: zeile, ch: 0 }, { line: zeile, ch: ${AUSWAHL_SATZ.length} }); return true;`);
   const k4 = await klicke(cdp, start(1));
   const teil = await warteAufSprechen(cdp);
@@ -259,11 +261,11 @@ async function pruefeWerkbankExport(cdp: Cdp, body: string): Promise<void> {
     window.__aiBeob.observe(w, { subtree: true, childList: true, characterData: true, attributes: true });
     return true;`);
   const k = await klicke(cdp, sicht(".audio-interface-export-start"));
-  const fertig = await pollUntil<{ klasse: string; text: string }>(cdp, `const o = ${sicht(".audio-interface-outcome")}; return o ? { klasse: o.className, text: o.textContent } : null;`, 120_000, 300);
+  const fertig = await pollUntil<{ klasse: string; text: string }>(cdp, `const o = ${sicht(".audio-interface-outcome")}; return o && o.textContent.includes("_audio-interface-view") ? { klasse: o.className, text: o.textContent } : null;`, 120_000, 300);
   const spur = await cdp.evaluate<string[]>(`window.__aiBeob.disconnect(); return [...window.__aiLauf];`);
   const datei = await cdp.evaluate<number>(`const f = app.vault.getAbstractFileByPath("_audio-interface-view.wav"); return f ? f.stat.size : 0;`);
   record(P.wbExport, k.ok && !!fertig && /is-ok/.test(fertig.klasse) && fertig.text.includes("_audio-interface-view.wav") && datei > 1000 && spur.length > 0,
-    `„${fertig?.text ?? "kein Ergebnis"}“, ${datei} B, Lauf-Zeile: ${spur.slice(0, 4).join(" · ") || "(nie sichtbar)"}`);
+    `Klick ${k.art}, „${fertig?.text ?? "kein Ergebnis"}“, ${datei} B, Lauf-Zeile: ${spur.slice(0, 4).join(" · ") || "(nie sichtbar)"}`);
 
   const lang = Array.from({ length: 60 }, (_, i) => `Satz ${i + 1}: Guten Tag, Sie erreichen die Mailbox der Beispiel GmbH, bitte hinterlassen Sie eine Nachricht.`).join("\n\n");
   await aktiveNotiz(cdp, WB_LANG, lang, "source");
@@ -284,9 +286,9 @@ async function pruefeWerkbankUmschrift(cdp: Cdp, stubPort: number | null): Promi
   await oeffneWerkbank(cdp);
   const knoepfe = `[...(${WB}).querySelectorAll(".audio-interface-transcribe-btn")].map((b) => b.getAttribute("aria-label"))`;
   const eins = await pollUntil<string[]>(cdp, `const l = ${knoepfe}; return l.length === 1 ? l : null;`, 6000, 200);
-  await cdp.evaluate(`const f = app.vault.getAbstractFileByPath(${JSON.stringify(WB_AUDIO_NOTE)}); await app.vault.modify(f, "# Aufnahme\n\nkeine mehr\n"); return true;`);
+  await cdp.evaluate(`const f = app.vault.getAbstractFileByPath(${JSON.stringify(WB_AUDIO_NOTE)}); await app.vault.modify(f, "# Aufnahme\\n\\nkeine mehr\\n"); return true;`);
   const keiner = await pollUntil<string>(cdp, `const h = ${sicht(".audio-interface-transcribe-hint")}; return (${knoepfe}).length === 0 && h ? h.textContent : null;`, 6000, 200);
-  await cdp.evaluate(`const f = app.vault.getAbstractFileByPath(${JSON.stringify(WB_AUDIO_NOTE)}); await app.vault.modify(f, "# Aufnahme\n\n![[" + ${JSON.stringify(PROBE_AUDIO)} + "]]\n"); return true;`);
+  await cdp.evaluate(`const f = app.vault.getAbstractFileByPath(${JSON.stringify(WB_AUDIO_NOTE)}); await app.vault.modify(f, "# Aufnahme\\n\\n![[" + ${JSON.stringify(PROBE_AUDIO)} + "]]\\n"); return true;`);
   const wieder = await pollUntil<boolean>(cdp, `return (${knoepfe}).length === 1 ? true : null;`, 6000, 200);
   await aktiveNotiz(cdp, WB_NOTE, SMOKE_BODY, "source");
   const andere = await pollUntil<string>(cdp, `return (${knoepfe}).length === 0 ? (${WB}).querySelector(".audio-interface-note").textContent : null;`, 6000, 200);
