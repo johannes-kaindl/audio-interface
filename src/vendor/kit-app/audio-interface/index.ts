@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.128.0, src/apps/audio-interface/index.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.131.0, src/apps/audio-interface/index.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 /** Audio Interface als App im Kit: liest Notizen mit Systemstimmen vor (auch aus der Seitenleisten-Werkbank, `obsidian/view`), exportiert sie mit einer nachladbaren Piper-Stimme als WAV, schreibt Audiodateien um (lokaler Dienst oder Kurzbefehl) und trägt die Anbieter-API v1.
  *  Das Plugin im Repo trägt Manifest, `main.ts` (Klasse `extends Plugin`, ruft `mountAudioInterface` mit dem generierten Engine-Manifest, legt `api` aus dem Controller an), den Asset-Build samt Manifest (Größe + SHA-256 des Piper-Workers, den er aus `./worker/` baut)
  *  und `styles.css` (`AUDIO_INTERFACE_CSS` aus `./styles`, `STATUS_INDICATOR_CSS`, `PLAYBACK_PANEL_CSS`, `MODEL_ROW_CSS`; der Index exportiert das CSS nicht, sonst läge es auch in `main.js`).

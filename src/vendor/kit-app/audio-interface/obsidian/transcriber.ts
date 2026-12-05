@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.128.0, src/apps/audio-interface/obsidian/transcriber.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.131.0, src/apps/audio-interface/obsidian/transcriber.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 import { encodeWav, mixToMono, resample } from "../../../kit/pcm";
 import { serviceStatus, transcribeOutcome, type ServiceStatus, type TranscribeOutcome } from "../core/dictation-service";
 

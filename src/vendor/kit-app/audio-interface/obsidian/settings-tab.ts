@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.128.0, src/apps/audio-interface/obsidian/settings-tab.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.131.0, src/apps/audio-interface/obsidian/settings-tab.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // Zweigleisige Settings — EINE Wahrheit für beide Renderpfade (REGISTRY „Zweigleisige deklarative
 // Settings — eine-Wahrheit-Walker"; Muster 3d-codeblocks/src/obsidian/settings.ts, Hatch-Muster
 // paperless-storage/src/obsidian/settings-tab.ts). Bedingte Zeilen werden WEGGELASSEN, nicht per
