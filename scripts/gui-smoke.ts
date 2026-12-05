@@ -20,9 +20,12 @@
  *
  * ## Bilanz
  *
- * Vier Zustände nach CORE-TEST-19: grün · rot · übersprungen · nichts gemessen. Nenner ist `PUNKTE` (20 Punkte).
+ * Vier Zustände nach CORE-TEST-19: grün · rot · übersprungen · nichts gemessen. Nenner ist `PUNKTE` (31 Punkte).
  * Exit 1 bei rot oder nichts gemessen, Exit 2 bei Abbruch. Bewusst abgewählt (übersprungen) sind nur:
- * die sieben Download-/Export-Punkte ohne `--assets` und die echte Umschrift ohne `--service`. Fehlt dem Treiber
+ * die neun Download-/Export-Punkte ohne `--assets`, die echte Umschrift ohne `--service` und der Umschrift-Knopf der
+ * Werkbank ohne `--stub-port` (der Treiber startet dort selbst einen Ersatzdienst; er misst den Weg, nicht die Erkennung).
+ * `--nach-neustart` ist ein eigener Modus mit eigener Soll-Liste (1 Punkt): nach einem Lauf mit `--keep-view` die Instanz
+ * neu starten und prüfen, dass die offene Werkbank wiederkommt. Fehlt dem Treiber
  * in einem Punkt der Gegenstand (kein Herunterladen-Knopf, Download bleibt aus), ist der Punkt „nichts gemessen“
  * oder rot, nie still grün.
  *
@@ -35,6 +38,7 @@
  * Der Treiber setzt dafür app.saveLocalStorage("audio-interface-asset-base", <url>) und lädt das
  * Plugin neu; am Ende räumt er den Schlüssel, die Cache-Einträge und die Smoke-Notiz wieder weg.
  */
+import { createServer } from "node:http";
 import { join } from "node:path";
 
 import { createBilanz, parseArgs, runDriver } from "../../tools/obsidian-cdp/bilanz.js";
@@ -45,6 +49,7 @@ import {
   bereiteInstanzVor,
   clearNotices,
   istAbgebrochen,
+  klicke,
   notices,
   openNote,
   pollUntil,
@@ -92,7 +97,7 @@ const EN_ENGINE_ID = "piper-en-ljspeech-medium";
  *  zählt als „nichts gemessen“, nie als grün. */
 const P = {
   leftover: "Keine liegen gebliebenen Smoke-Dateien aus einem abgebrochenen frueheren Lauf",
-  geladen: "Plugin geladen, 8 Kommandos",
+  geladen: "Plugin geladen, 9 Kommandos",
   stimme: "Deutsche Systemstimme vorhanden",
   vorlesen: "Vorlesen startet (Statusleiste) und stoppt",
   statusSchalter: "Schalter Status bar: aus = Eintrag nicht im DOM, an = Eintrag zurück am Ende der Leiste und zeigt beim Vorlesen den Text",
@@ -111,13 +116,234 @@ const P = {
   menueAn: "Umschrift an: Eintrag an der Audiodatei, nicht an der Notiz",
   ohneDienst: "Ohne Dienst: benannte Meldung, keine Notiz",
   umschrift: "Echte Umschrift einer WebM-Datei legt eine Notiz mit Embed an",
+  wbOeffnen: "Werkbank: Ribbon und Befehl open-view öffnen sie in der rechten Seitenleiste, genau einmal",
+  wbWiedergabe: "Werkbank: Notiz vorlesen, Pause und Stopp aus der Ansicht; Statusleiste folgt",
+  wbAuswahl: "Werkbank: Auswahl vorlesen nach Klick in die Seitenleiste (Editor)",
+  wbLesemodus: "Werkbank: Auswahl vorlesen nach Klick in die Seitenleiste (Leseansicht)",
+  wbWerte: "Werkbank: Stimme und Tempo wirken beidseitig (Ansicht ↔ Einstellungen)",
+  wbExportAus: "Werkbank: Export aus = Hinweis mit Knopf, der die Einstellungen des Plugins öffnet",
+  wbExport: "Werkbank: Notiz als WAV mit Fortschritt und Ergebnis",
+  wbAbbrechen: "Werkbank: laufenden Export abbrechen = keine Datei",
+  wbListe: "Werkbank: Transkribier-Liste zeigt die Einbettungen und folgt Änderung und Notizwechsel",
+  wbUmschrift: "Werkbank: Knopf an der Datei schickt WAV an einen Ersatzdienst und legt die Notiz an",
+  wbLeer: "Werkbank: ohne offene Notiz Leerzustand mit Knopf zu den Einstellungen",
 } as const;
-/** Die sieben Punkte, die einen Asset-Server brauchen (`--assets`). */
-const ASSET_PUNKTE = [P.engineZeile, P.download, P.exportWav, P.stimmenwechsel, P.zweiteBereit, P.exportWav2, P.entfernen] as const;
+/** Die neun Punkte, die einen Asset-Server brauchen (`--assets`). */
+const ASSET_PUNKTE = [P.engineZeile, P.download, P.exportWav, P.stimmenwechsel, P.zweiteBereit, P.exportWav2, P.wbExport, P.wbAbbrechen, P.entfernen] as const;
 const PUNKTE = Object.values(P);
+const NEUSTART = "Werkbank: nach einem Neustart der App steht die offene Ansicht wieder da und zeigt die aktive Notiz";
 
-const bilanz = createBilanz({ punkte: PUNKTE });
+// Eigener Modus, eigene Soll-Liste: der Neustart selbst liegt außerhalb des Treibers.
+const nachNeustart = parseArgs(process.argv.slice(2)).has("nach-neustart");
+const bilanz = createBilanz({ punkte: nachNeustart ? [NEUSTART] : PUNKTE });
 const record = bilanz.record;
+
+const VIEW_TYPE = "audio-interface-view";
+/** Die Werkbank im DOM, als Renderer-Ausdruck. */
+const WB = `app.workspace.getLeavesOfType(${JSON.stringify(VIEW_TYPE)})[0]?.view.contentEl`;
+const WB_NOTE = "_audio-interface-view.md";
+const WB_LANG = "_audio-interface-lang.md";
+const WB_AUDIO_NOTE = "_audio-interface-embed.md";
+const AUSWAHL_SATZ = "Bitte hinterlassen Sie eine Nachricht.";
+const AUSWAHL_BODY = `# Ansage\n\nGuten Tag, Sie erreichen die Mailbox. Wir rufen zurueck.\n\n${AUSWAHL_SATZ}\n`;
+
+interface Wiedergabe { kind: string; paused?: boolean; total?: number }
+
+const wiedergabe = (cdp: Cdp) =>
+  cdp.evaluate<Wiedergabe>(`return app.plugins.plugins[${JSON.stringify(PLUGIN_ID)}].controller.speaker.getState();`);
+const stoppe = (cdp: Cdp) =>
+  cdp.evaluate(`app.commands.executeCommandById("${PLUGIN_ID}:speak-stop"); return true;`);
+const warteAufSprechen = (cdp: Cdp) =>
+  pollUntil<Wiedergabe>(cdp, `const s = app.plugins.plugins[${JSON.stringify(PLUGIN_ID)}].controller.speaker.getState(); return s.kind === "speaking" ? s : null;`, 8000, 100);
+const sicht = (selector: string) =>
+  `[...(${WB})?.querySelectorAll(${JSON.stringify(selector)}) ?? []].find((e) => e.offsetParent !== null) ?? null`;
+const start = (i: number) => `(${WB})?.querySelectorAll(".okit-playback-start")[${i}] ?? null`;
+const aktiveNotiz = (cdp: Cdp, path: string, body: string, mode: "source" | "preview") => openNote(cdp, path, body, mode);
+const oeffneWerkbank = async (cdp: Cdp) => {
+  await cdp.evaluate(`app.commands.executeCommandById("${PLUGIN_ID}:open-view"); return true;`);
+  await pollUntil<boolean>(cdp, `return (${WB})?.querySelector(".audio-interface-view") ? true : null;`, 5000, 100);
+};
+
+/** Ribbon und Befehl, Wiedergabe, Auswahl, Stimme/Tempo, Export aus. Braucht weder Assets noch Dienst. */
+async function pruefeWerkbank(cdp: Cdp): Promise<void> {
+  await cdp.evaluate(`app.workspace.detachLeavesOfType(${JSON.stringify(VIEW_TYPE)}); return true;`);
+  await aktiveNotiz(cdp, WB_NOTE, SMOKE_BODY, "source");
+  const ribbon = await klicke(cdp, `[...document.querySelectorAll(".side-dock-ribbon-action")].find((e) => /audio workbench|Audio-Werkbank/i.test(e.getAttribute("aria-label") ?? "")) ?? null`);
+  const perRibbon = await pollUntil<boolean>(cdp, `const l = app.workspace.getLeavesOfType(${JSON.stringify(VIEW_TYPE)}); return l.length === 1 && l[0].getRoot() === app.workspace.rightSplit && l[0].view.contentEl.offsetParent !== null ? true : null;`, 5000, 100);
+  await cdp.evaluate(`app.workspace.detachLeavesOfType(${JSON.stringify(VIEW_TYPE)}); app.workspace.rightSplit.collapse(); return true;`);
+  await oeffneWerkbank(cdp);
+  await oeffneWerkbank(cdp);
+  const perBefehl = await cdp.evaluate<{ blaetter: number; sichtbar: boolean }>(`const l = app.workspace.getLeavesOfType(${JSON.stringify(VIEW_TYPE)}); return { blaetter: l.length, sichtbar: l[0]?.view.contentEl.offsetParent !== null };`);
+  record(P.wbOeffnen, ribbon.ok && !!perRibbon && perBefehl.blaetter === 1 && perBefehl.sichtbar, `Ribbon: ${ribbon.art}, offen=${!!perRibbon}; Befehl zweimal: ${perBefehl.blaetter} Blatt, sichtbar=${perBefehl.sichtbar}`);
+
+  // Wiedergabe aus der Ansicht, mit echten Klicks.
+  await aktiveNotiz(cdp, WB_NOTE, SMOKE_BODY, "source");
+  const k1 = await klicke(cdp, start(0));
+  const laeuft = await warteAufSprechen(cdp);
+  const anzeige = await cdp.evaluate<{ status: string; abschnitt: string; leiste: string }>(`
+    const w = ${WB};
+    return { status: w.querySelector(".okit-playback-status")?.textContent ?? "", abschnitt: w.querySelector(".okit-playback-section")?.textContent ?? "", leiste: document.querySelector(".audio-interface-status:not(.is-hidden)")?.textContent ?? "" };`);
+  const k2 = await klicke(cdp, sicht(".okit-playback-pause"));
+  const pausiert = await pollUntil<string>(cdp, `const b = (${WB}).querySelector(".okit-playback-pause"); return b.getAttribute("aria-pressed") === "true" ? (${WB}).querySelector(".okit-playback-status").textContent : null;`, 4000, 100);
+  const k3 = await klicke(cdp, sicht(".okit-playback-stop"));
+  const ruhe = await pollUntil<string>(cdp, `const s = app.plugins.plugins[${JSON.stringify(PLUGIN_ID)}].controller.speaker.getState(); return s.kind === "idle" && (${WB}).querySelector(".okit-playback-stop").disabled ? (${WB}).querySelector(".okit-playback-status").textContent : null;`, 4000, 100);
+  record(P.wbWiedergabe, k1.ok && !!laeuft && /\d/.test(anzeige.abschnitt) && anzeige.leiste !== "" && k2.ok && !!pausiert && k3.ok && !!ruhe,
+    `läuft „${anzeige.status}“ „${anzeige.abschnitt}“ (Leiste „${anzeige.leiste}“, ${laeuft?.total ?? "-"} Teile) → „${pausiert ?? "-"}“ → „${ruhe ?? "-"}“`);
+
+  // Auswahl: der Klick landet in der Seitenleiste, gelesen werden soll die Markierung der Notiz.
+  await aktiveNotiz(cdp, WB_NOTE, AUSWAHL_BODY, "source");
+  await cdp.evaluate(`
+    const v = app.workspace.getMostRecentLeaf(app.workspace.rootSplit).view;
+    const zeile = v.editor.getValue().split("\n").findIndex((z) => z === ${JSON.stringify(AUSWAHL_SATZ)});
+    v.editor.focus(); v.editor.setSelection({ line: zeile, ch: 0 }, { line: zeile, ch: ${AUSWAHL_SATZ.length} }); return true;`);
+  const k4 = await klicke(cdp, start(1));
+  const teil = await warteAufSprechen(cdp);
+  await stoppe(cdp);
+  record(P.wbAuswahl, k4.ok && teil?.total === 1, `Klick ${k4.art}, ${teil?.total ?? "-"} Teil(e); die ganze Notiz hat mehr`);
+
+  await aktiveNotiz(cdp, WB_NOTE, AUSWAHL_BODY, "preview");
+  const markiert = await pollUntil<string>(cdp, `
+    const v = app.workspace.getMostRecentLeaf(app.workspace.rootSplit).view;
+    const p = [...v.contentEl.querySelectorAll(".markdown-preview-view p")].find((e) => e.textContent.trim() === ${JSON.stringify(AUSWAHL_SATZ)});
+    if (!p) return null;
+    const r = document.createRange(); r.selectNodeContents(p); const s = document.getSelection(); s.removeAllRanges(); s.addRange(r);
+    return v.getMode() === "preview" ? s.toString() : null;`, 6000, 200);
+  const k5 = await klicke(cdp, start(1));
+  const teil2 = await warteAufSprechen(cdp);
+  await stoppe(cdp);
+  record(P.wbLesemodus, !!markiert && k5.ok && teil2?.total === 1, `markiert „${markiert ?? "-"}“, Klick ${k5.art}, ${teil2?.total ?? "-"} Teil(e)`);
+
+  // Stimme und Tempo: Ansicht → Einstellungen und zurück.
+  await aktiveNotiz(cdp, WB_NOTE, SMOKE_BODY, "source");
+  const werte = await cdp.evaluate<{ gewaehlt: string; stimme: string; tempo: number; ansichtTempo: string; ansichtStimme: string; stimmen: number }>(`
+    const p = app.plugins.plugins[${JSON.stringify(PLUGIN_ID)}].controller;
+    const warte = () => new Promise((r) => setTimeout(r, 500));
+    const vorher = { uri: p.settings.speakVoiceUri, rate: p.settings.speakRate };
+    const select = (${WB}).querySelector(".okit-playback-voice");
+    const range = (${WB}).querySelector(".okit-playback-rate");
+    const gewaehlt = select.options[1]?.value ?? "";
+    select.value = gewaehlt; select.dispatchEvent(new Event("change"));
+    range.value = "1.5"; range.dispatchEvent(new Event("change"));
+    await warte();
+    const stimme = p.settings.speakVoiceUri, tempo = p.settings.speakRate;
+    app.setting.open(); app.setting.openTabById(${JSON.stringify(PLUGIN_ID)}); await warte();
+    const tab = app.setting.activeTab;
+    await tab.setControlValue("speakRate", 0.8); await tab.setControlValue("speakVoiceUri", ""); await warte();
+    const ergebnis = { gewaehlt, stimme, tempo, ansichtTempo: (${WB}).querySelector(".okit-playback-rate").value, ansichtStimme: (${WB}).querySelector(".okit-playback-voice").value, stimmen: select.options.length };
+    await tab.setControlValue("speakRate", vorher.rate); await tab.setControlValue("speakVoiceUri", vorher.uri);
+    return ergebnis;`);
+  await schliesseEinstellungen(cdp);
+  record(P.wbWerte, werte.gewaehlt !== "" && werte.stimme === werte.gewaehlt && werte.tempo === 1.5 && werte.ansichtTempo === "0.8" && werte.ansichtStimme === "",
+    `${werte.stimmen} Einträge; Ansicht → Einstellung: Stimme übernommen=${werte.stimme === werte.gewaehlt}, Tempo ${werte.tempo}; Einstellung → Ansicht: Tempo ${werte.ansichtTempo}, Stimme „${werte.ansichtStimme}“`);
+
+  // Export aus (Ausgangszustand): Hinweis und Weg in die Einstellungen.
+  await aktiveNotiz(cdp, WB_NOTE, SMOKE_BODY, "source");
+  const hinweis = await cdp.evaluate<string>(`return (${sicht(".audio-interface-export-hint")})?.textContent ?? "";`);
+  const startsWeg = await cdp.evaluate<boolean>(`return (${sicht(".audio-interface-export-start")}) === null;`);
+  const k6 = await klicke(cdp, sicht(".audio-interface-export-hint button"));
+  const tabId = await pollUntil<string>(cdp, `return app.setting.activeTab?.id ?? null;`, 5000, 200);
+  await schliesseEinstellungen(cdp);
+  record(P.wbExportAus, hinweis !== "" && startsWeg && k6.ok && tabId === PLUGIN_ID, `Hinweis „${hinweis}“, Starts verborgen=${startsWeg}, Klick ${k6.art} → Tab „${tabId ?? "-"}“`);
+}
+
+/** Export aus der Ansicht, fertig und abgebrochen. Setzt eine bereite Stimme voraus. */
+async function pruefeWerkbankExport(cdp: Cdp, body: string): Promise<void> {
+  await aktiveNotiz(cdp, WB_NOTE, body, "source");
+  await oeffneWerkbank(cdp);
+  await clearNotices(cdp);
+  // Jeder Zustand der Lauf-Zeile wird mitgeschrieben: ein kurzer Export ist zwischen zwei Abfragen vorbei.
+  await cdp.evaluate(`
+    const w = ${WB}; window.__aiLauf = new Set();
+    window.__aiBeob?.disconnect();
+    window.__aiBeob = new MutationObserver(() => { const r = w.querySelector(".audio-interface-run"); if (r && r.offsetParent !== null) window.__aiLauf.add(r.querySelector(".audio-interface-run-status").textContent + "|" + r.querySelector(".audio-interface-count").textContent); });
+    window.__aiBeob.observe(w, { subtree: true, childList: true, characterData: true, attributes: true });
+    return true;`);
+  const k = await klicke(cdp, sicht(".audio-interface-export-start"));
+  const fertig = await pollUntil<{ klasse: string; text: string }>(cdp, `const o = ${sicht(".audio-interface-outcome")}; return o ? { klasse: o.className, text: o.textContent } : null;`, 120_000, 300);
+  const spur = await cdp.evaluate<string[]>(`window.__aiBeob.disconnect(); return [...window.__aiLauf];`);
+  const datei = await cdp.evaluate<number>(`const f = app.vault.getAbstractFileByPath("_audio-interface-view.wav"); return f ? f.stat.size : 0;`);
+  record(P.wbExport, k.ok && !!fertig && /is-ok/.test(fertig.klasse) && fertig.text.includes("_audio-interface-view.wav") && datei > 1000 && spur.length > 0,
+    `„${fertig?.text ?? "kein Ergebnis"}“, ${datei} B, Lauf-Zeile: ${spur.slice(0, 4).join(" · ") || "(nie sichtbar)"}`);
+
+  const lang = Array.from({ length: 60 }, (_, i) => `Satz ${i + 1}: Guten Tag, Sie erreichen die Mailbox der Beispiel GmbH, bitte hinterlassen Sie eine Nachricht.`).join("\n\n");
+  await aktiveNotiz(cdp, WB_LANG, lang, "source");
+  await clearNotices(cdp);
+  const k1 = await klicke(cdp, sicht(".audio-interface-export-start"));
+  const stand = await pollUntil<string>(cdp, `const r = ${sicht(".audio-interface-run")}; if (!r) return null; const z = r.querySelector(".audio-interface-count").textContent; return /^[1-9]/.test(z) && !r.querySelector(".audio-interface-cancel").disabled ? z : null;`, 60_000, 100);
+  const k2 = await klicke(cdp, sicht(".audio-interface-cancel"));
+  const abbruch = await pollUntil<{ klasse: string; text: string }>(cdp, `const o = ${sicht(".audio-interface-outcome")}; return o && (${sicht(".audio-interface-run")}) === null ? { klasse: o.className, text: o.textContent } : null;`, 30_000, 200);
+  const rest = await cdp.evaluate<boolean>(`return app.vault.getAbstractFileByPath("_audio-interface-lang.wav") !== null;`);
+  record(P.wbAbbrechen, k1.ok && !!stand && k2.ok && !!abbruch && /is-warning/.test(abbruch.klasse) && !rest, `bei „${stand ?? "-"}“ abgebrochen → „${abbruch?.text ?? "-"}“, Datei da=${rest}`);
+}
+
+/** Transkribier-Liste, Knopf gegen einen Ersatzdienst, Leerzustand. */
+async function pruefeWerkbankUmschrift(cdp: Cdp, stubPort: number | null): Promise<void> {
+  await cdp.evaluate(`const p = app.plugins.plugins[${JSON.stringify(PLUGIN_ID)}].controller; p.settings.transcribeEnabled = true; p.settings.transcribeBackend = "local"; await p.saveSettings(); return true;`);
+  await reloadPlugin(cdp);
+  await aktiveNotiz(cdp, WB_AUDIO_NOTE, `# Aufnahme\n\n![[${PROBE_AUDIO}]]\n`, "source");
+  await oeffneWerkbank(cdp);
+  const knoepfe = `[...(${WB}).querySelectorAll(".audio-interface-transcribe-btn")].map((b) => b.getAttribute("aria-label"))`;
+  const eins = await pollUntil<string[]>(cdp, `const l = ${knoepfe}; return l.length === 1 ? l : null;`, 6000, 200);
+  await cdp.evaluate(`const f = app.vault.getAbstractFileByPath(${JSON.stringify(WB_AUDIO_NOTE)}); await app.vault.modify(f, "# Aufnahme\n\nkeine mehr\n"); return true;`);
+  const keiner = await pollUntil<string>(cdp, `const h = ${sicht(".audio-interface-transcribe-hint")}; return (${knoepfe}).length === 0 && h ? h.textContent : null;`, 6000, 200);
+  await cdp.evaluate(`const f = app.vault.getAbstractFileByPath(${JSON.stringify(WB_AUDIO_NOTE)}); await app.vault.modify(f, "# Aufnahme\n\n![[" + ${JSON.stringify(PROBE_AUDIO)} + "]]\n"); return true;`);
+  const wieder = await pollUntil<boolean>(cdp, `return (${knoepfe}).length === 1 ? true : null;`, 6000, 200);
+  await aktiveNotiz(cdp, WB_NOTE, SMOKE_BODY, "source");
+  const andere = await pollUntil<string>(cdp, `return (${knoepfe}).length === 0 ? (${WB}).querySelector(".audio-interface-note").textContent : null;`, 6000, 200);
+  record(P.wbListe, !!eins && !!keiner && !!wieder && !!andere, `1 Einbettung: ${eins?.join(", ") ?? "-"}; entfernt: „${keiner ?? "-"}“; wieder da=${!!wieder}; anderer Notizwechsel: „${andere ?? "-"}“`);
+
+  if (stubPort === null) {
+    bilanz.skipped(P.wbUmschrift, "kein --stub-port (Port für den Ersatzdienst, den der Treiber selbst startet)");
+  } else {
+    const empfangen: string[] = [];
+    const stub = createServer((req, res) => {
+      const teile: Buffer[] = [];
+      req.on("data", (d: Buffer) => teile.push(d));
+      req.on("end", () => {
+        res.setHeader("Content-Type", "application/json");
+        if (req.url === "/health") return void res.end(JSON.stringify({ zustand: "bereit", engines_geladen: ["ersatz"] }));
+        const b = Buffer.concat(teile);
+        empfangen.push(`${req.method} ${req.url} ${b.subarray(0, 4).toString("ascii")} ${b.length > 28 ? b.readUInt32LE(24) : 0} Hz ${b.length} B`);
+        // Eine Sekunde Rechenzeit, damit der beschäftigte Knopf messbar ist.
+        setTimeout(() => res.end(JSON.stringify({ text: "erfundene Zeile vom Ersatzdienst", audio_s: 1, dauer_s: 1, rtf: 1 })), 1000);
+      });
+    });
+    await new Promise<void>((ok, nein) => { stub.once("error", nein); stub.listen(stubPort, "127.0.0.1", () => ok()); });
+    try {
+      await cdp.evaluate(`const p = app.plugins.plugins[${JSON.stringify(PLUGIN_ID)}].controller; p.settings.transcribeServiceUrl = ${JSON.stringify(`http://127.0.0.1:${stubPort}`)}; await p.saveSettings(); return true;`);
+      await aktiveNotiz(cdp, WB_AUDIO_NOTE, `# Aufnahme\n\n![[${PROBE_AUDIO}]]\n`, "source");
+      await pollUntil<boolean>(cdp, `return (${knoepfe}).length === 1 ? true : null;`, 6000, 200);
+      await clearNotices(cdp);
+      const k = await klicke(cdp, sicht(".audio-interface-transcribe-btn"));
+      const busy = await pollUntil<string>(cdp, `const b = (${WB}).querySelector(".audio-interface-transcribe-btn"); return b?.getAttribute("aria-disabled") === "true" ? b.textContent : null;`, 3000, 50);
+      const notiz = await pollUntil<string>(cdp, `const f = app.vault.getAbstractFileByPath(${JSON.stringify(PROBE_NOTE)}); return f ? await app.vault.read(f) : null;`, 20_000, 300);
+      const frei = await pollUntil<boolean>(cdp, `const b = (${WB}).querySelector(".audio-interface-transcribe-btn"); return !b || b.getAttribute("aria-disabled") === "false" ? true : null;`, 5000, 200);
+      record(P.wbUmschrift, k.ok && !!busy && !!notiz && notiz.includes(`![[${PROBE_AUDIO}]]`) && notiz.includes("erfundene Zeile") && empfangen.length === 1 && /POST \/transcribe RIFF 16000 Hz/.test(empfangen[0] ?? "") && !!frei,
+        `Dienst bekam: ${empfangen.join("; ") || "(nichts)"}; Knopf währenddessen „${busy ?? "-"}“; Notiz „${(notiz ?? "keine").replace(/\n/g, " ").slice(0, 80)}“`);
+    } finally {
+      stub.closeAllConnections();
+      stub.close();
+    }
+  }
+
+  await cdp.evaluate(`app.workspace.iterateRootLeaves((l) => { setTimeout(() => l.detach(), 0); }); return true;`);
+  const leer = await pollUntil<{ text: string; ctas: number }>(cdp, `const e = ${sicht(".audio-interface-empty")}; return e && (${sicht(".audio-interface-body")}) === null ? { text: e.textContent, ctas: e.querySelectorAll(".mod-cta").length } : null;`, 6000, 200);
+  const k = await klicke(cdp, sicht(".audio-interface-empty .mod-cta"));
+  const tabId = await pollUntil<string>(cdp, `return app.setting.activeTab?.id ?? null;`, 5000, 200);
+  await schliesseEinstellungen(cdp);
+  record(P.wbLeer, !!leer && leer.ctas === 1 && k.ok && tabId === PLUGIN_ID, `„${leer?.text ?? "-"}“, ${leer?.ctas ?? 0} Primärknopf, Klick ${k.art} → Tab „${tabId ?? "-"}“`);
+}
+
+/** `--nach-neustart`: nichts anlegen, nur lesen, was nach dem Start da ist. */
+async function pruefeNeustart(cdp: Cdp): Promise<void> {
+  const da = await pollUntil<{ blaetter: number; notiz: string; fehlt: number }>(cdp, `
+    const l = app.workspace.getLeavesOfType(${JSON.stringify(VIEW_TYPE)});
+    const w = l[0]?.view.contentEl; if (!w) return null;
+    if (l[0].isDeferred) { await app.workspace.revealLeaf(l[0]); return null; }
+    const n = w.querySelector(".audio-interface-note")?.textContent ?? "";
+    return n ? { blaetter: l.length, notiz: n, fehlt: [".audio-interface-playback", ".audio-interface-starts", ".audio-interface-list"].filter((s) => !w.querySelector(s)).length } : null;`, 15_000, 300);
+  record(NEUSTART, !!da && da.blaetter === 1 && da.fehlt === 0, da ? `${da.blaetter} Blatt, „${da.notiz}“, fehlende Bereiche ${da.fehlt}` : "keine Ansicht nach dem Start");
+}
 
 /** Alle sichtbaren Notice-Texte als Renderer-Ausdruck — `document` UND `activeDocument`: nach `app.setting.open()` liegt
  *  eine Notice im Dokument des Einstellungs-Fensters, und `document.querySelectorAll(".notice")` bliebe leer
@@ -170,11 +396,24 @@ async function main(): Promise<void> {
   const vault = args.value("vault") ?? REPO_NAME;
   const assets = args.value("assets") ?? "";
   const keep = args.has("keep");
+  const keepView = args.has("keep-view");
+  const stubArg = args.value("stub-port");
+  const stubPort = stubArg ? Number(stubArg) : null;
   const cdp = await attachTo("workspace", port, vault);
   if (!cdp) {
     throw new Error(
       `Kein Obsidian-Workspace-Fenster auf Port ${port} für Vault „${vault}“. Läuft die Zweitinstanz mit --remote-debugging-port=${port} und ist der Vault in ihrer obsidian.json eingetragen (Rezept im Kopf dieser Datei)?`,
     );
+  }
+  if (nachNeustart) {
+    try {
+      await requireVisible(cdp);
+      await pruefeNeustart(cdp);
+    } finally {
+      cdp.close();
+    }
+    bilanz.abschluss();
+    return;
   }
   let previousBase: unknown = null;
 
@@ -186,7 +425,8 @@ async function main(): Promise<void> {
   const zustandZurueck = async (): Promise<void> => {
     if (keep) return;
     await cdp.evaluate(`
-      for (const p of ["_audio-interface-smoke.md", "_audio-interface-smoke.wav", "_audio-interface-smoke 2.wav", "_audio-interface-probe.webm", "_audio-interface-probe.md"]) { const f = app.vault.getAbstractFileByPath(p); if (f) await app.vault.delete(f); }
+      for (const f of app.vault.getFiles().filter((f) => f.path.startsWith("_audio-interface-"))) await app.vault.delete(f);
+      ${keepView ? "" : `app.workspace.detachLeavesOfType(${JSON.stringify(VIEW_TYPE)});`}
       const cache = await caches.open("audio-interface-engines"); for (const k of await cache.keys()) await cache.delete(k);
       app.saveLocalStorage(${JSON.stringify(ASSET_KEY)}, ${JSON.stringify(previousBase ?? null)});
       const p = app.plugins.plugins[${JSON.stringify(PLUGIN_ID)}]?.controller; if (p) { p.settings.exportEnabled = false; p.settings.transcribeEnabled = false; p.settings.transcribeServiceUrl = "http://127.0.0.1:8765"; await p.saveSettings(); }
@@ -250,9 +490,9 @@ async function main(): Promise<void> {
     await cdp.evaluate(`const c = await caches.open("audio-interface-engines"); for (const k of await c.keys()) await c.delete(k); return true;`);
     await reloadPlugin(cdp);
 
-    // 1 Plugin geladen, acht Kommandos (Welle 13: +2 TTS-als-Datei-Kommandos)
+    // 1 Plugin geladen, neun Kommandos (Welle 13: +2 TTS-als-Datei, Welle 42: +open-view)
     const cmds = await cdp.evaluate<string[]>(`return Object.keys(app.commands.commands).filter((k) => k.startsWith("${PLUGIN_ID}:")).sort();`);
-    record(P.geladen, cmds.length === 8, cmds.length === 8 ? cmds.join(", ") : `${cmds.join(", ") || "(keine)"} — ${vorbereitet.hinweis}`);
+    record(P.geladen, cmds.length === 9, cmds.length === 9 ? cmds.join(", ") : `${cmds.join(", ") || "(keine)"} — ${vorbereitet.hinweis}`);
 
     // 2 Systemstimmen: mindestens eine deutsche
     const de = await cdp.evaluate<number>(`
@@ -452,6 +692,9 @@ async function main(): Promise<void> {
       const enWav = enOutcome?.wav ?? null;
       record(P.exportWav2, !!enWav && enWav.rate === 8000 && enWav.seconds > 1, enWav ? `${enWav.bytes} B, ${enWav.rate} Hz, ${enWav.seconds.toFixed(1)} s` : `keine Datei — ${enOutcome?.notice ?? `Notices: ${await notices(cdp)}`}`);
 
+      // Werkbank: Export aus der Ansicht, solange die zweite Stimme bereit ist.
+      await pruefeWerkbankExport(cdp, andere === EN_ENGINE_ID ? SMOKE_BODY_EN : SMOKE_BODY);
+
       // 10 Entfernen → wieder „Herunterladen“
       const removed = await cdp.evaluate<string>(`
         const p = app.plugins.plugins[${JSON.stringify(PLUGIN_ID)}]?.controller;
@@ -556,6 +799,18 @@ async function main(): Promise<void> {
         !!made?.body && made.body.includes(`![[${PROBE_AUDIO}]]`),
         made?.notice ?? (made?.body ? made.body.slice(0, 80).replace(/\n/g, " ") : "keine Notiz"),
       );
+    }
+
+
+    // ── Werkbank (Welle 42) ────────────────────────────────────────────────
+    await cdp.evaluate(`const p = app.plugins.plugins[${JSON.stringify(PLUGIN_ID)}].controller; p.settings.exportEnabled = false; p.settings.transcribeEnabled = false; await p.saveSettings(); return true;`);
+    await reloadPlugin(cdp);
+    await pruefeWerkbank(cdp);
+    await pruefeWerkbankUmschrift(cdp, stubPort);
+    if (keepView) {
+      await aktiveNotiz(cdp, "Neustart.md", "# Neustart\n\nDiese Notiz bleibt fuer den Neustart offen.\n", "source");
+      await oeffneWerkbank(cdp);
+      await cdp.evaluate(`await app.workspace.requestSaveLayout.run?.(); await app.workspace.saveLayout?.(); return true;`);
     }
 
   } finally {

@@ -19,7 +19,7 @@ python3 ~/.claude/hooks/obsidian-cdp-lock.py acquire --label audio-interface \
 
 Vertrauensdialog und Restricted Mode des frischen Profils bestätigt der Treiber selbst (`bereiteInstanzVor`). Der erste Lauf nach der Profilanlage ist ein Aufwärmlauf und zählt nicht; je Messlauf startet ein frischer Prozess.
 
-Die Bilanz hat vier Zustände (CORE-TEST-19): grün, rot, übersprungen, nichts gemessen. Nenner ist die Soll-Liste `PUNKTE` im Treiber (20 Punkte). Bewusst abgewählt (übersprungen) sind nur die sieben Download-/Export-Punkte ohne `--assets` und die echte Umschrift ohne `--service`. Fehlt der Gegenstand (kein Herunterladen-Knopf), ist der Punkt „nichts gemessen“ und der Treiber läuft weiter. Exit 1 bei rot oder nichts gemessen, Exit 2 bei Abbruch. Notices werden in `document` und `activeDocument` gelesen (nach `app.setting.open()` liegen sie im Fenster der Einstellungen).
+Die Bilanz hat vier Zustände (CORE-TEST-19): grün, rot, übersprungen, nichts gemessen. Nenner ist die Soll-Liste `PUNKTE` im Treiber (31 Punkte). Bewusst abgewählt (übersprungen) sind nur die neun Download-/Export-Punkte ohne `--assets`, die echte Umschrift ohne `--service` und der Umschrift-Knopf der Werkbank ohne `--stub-port`. Fehlt der Gegenstand (kein Herunterladen-Knopf), ist der Punkt „nichts gemessen“ und der Treiber läuft weiter. Exit 1 bei rot oder nichts gemessen, Exit 2 bei Abbruch. Notices werden in `document` und `activeDocument` gelesen (nach `app.setting.open()` liegen sie im Fenster der Einstellungen).
 
 Plugin im Test-Vault einmal aktivieren (Community-Plugins). Assets kommen im Smoke von einem lokalen Server statt von GitHub — so braucht der Smoke kein Release:
 
@@ -64,8 +64,20 @@ Der Treiber setzt `app.saveLocalStorage("audio-interface-asset-base", <url>)` (d
 | 12 | Umschrift **an**: Eintrag an der Audiodatei, **nicht** an der Notiz | derselbe Trigger für `.webm` und `.md` |
 | 13a | *ohne* `--service`: benannte Meldung, **keine** Notiz | Adresse zeigt auf Port 8798, wo garantiert nichts lauscht |
 | 13b | *mit* `--service`: echte Umschrift einer **WebM**-Datei legt eine Notiz mit Embed an | der ganze Weg: Renderer dekodiert, 16-kHz-Mono-WAV an den echten Dienst, Notiz im Vault |
+| W1 | Werkbank: Ribbon und Befehl `open-view` öffnen sie rechts, genau einmal | echter Klick aufs Ribbon, Blatt-Zahl und Ort |
+| W2 | Werkbank: Vorlesen, Pause, Stopp aus der Ansicht; Statusleiste folgt | echte Klicks, Sprecher-Zustand und DOM |
+| W3 | Werkbank: Auswahl vorlesen nach Klick in die Seitenleiste, im Editor | Markierung im Editor, ein Teil statt der ganzen Notiz |
+| W4 | dasselbe in der Leseansicht | DOM-Markierung im gerenderten Absatz |
+| W5 | Werkbank: Stimme und Tempo beidseitig | Regler der Ansicht → Einstellung, `setControlValue` → Regler der Ansicht |
+| W6 | Werkbank: Export aus = Hinweis mit Knopf zu den Einstellungen | echter Klick, `app.setting.activeTab.id` |
+| W7 | Werkbank: Notiz als WAV mit Fortschritt und Ergebnis (`--assets`) | echter Klick, mitgeschriebene Lauf-Zeile, Datei im Vault |
+| W8 | Werkbank: Export abbrechen = keine Datei (`--assets`) | lange Notiz, Klick auf Abbrechen während des Rechnens |
+| W9 | Werkbank: Transkribier-Liste folgt Änderung und Notizwechsel | Einbettung entfernen, wieder einfügen, Notiz wechseln |
+| W10 | Werkbank: Knopf an der Datei → WAV an einen Dienst → Notiz (`--stub-port <port>`) | der Treiber startet einen **Ersatzdienst**; gemessen ist der Weg (RIFF, 16 kHz, Notiz), nicht die Erkennung |
+| W11 | Werkbank: ohne offene Notiz Leerzustand mit Knopf zu den Einstellungen | alle Blätter im Hauptbereich geschlossen |
+| N | `--nach-neustart` (eigener Modus, 1 Punkt): nach `--keep-view` die Instanz neu starten; die offene Werkbank ist wieder da | Blatt, aktive Notiz, drei Bereiche |
 
-Punkt 8 meldet zwei Zeilen (Wechsel, dann „Bereit"), der Lauf zählt deshalb 11 Prüfungen. Welche Stimme die „andere" ist, hängt an der Oberflächensprache — der Treiber liest die geladene und wechselt auf die verbleibende. Ohne `--assets` laufen nur 1–4; 5–10 werden als übersprungen gemeldet (ausdrücklicher Zustand „übersprungen“, nicht grün). Punkt 8 ist der Prüfpunkt für die geteilte Laufzeit: er fällt rot aus, sobald die zweite Stimme wieder alles herunterladen will.
+Punkt 8 meldet zwei Zeilen (Wechsel, dann „Bereit"), der Lauf zählt deshalb 11 Prüfungen. Welche Stimme die „andere" ist, hängt an der Oberflächensprache — der Treiber liest die geladene und wechselt auf die verbleibende. Ohne `--assets` werden 5–10, W7 und W8 als übersprungen gemeldet (ausdrücklicher Zustand „übersprungen“, nicht grün). Punkt 8 ist der Prüfpunkt für die geteilte Laufzeit: er fällt rot aus, sobald die zweite Stimme wieder alles herunterladen will.
 
 ## Durchläufe
 

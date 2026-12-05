@@ -252,7 +252,10 @@ export const PLAYBACK_PANEL_CSS = `
 .okit-playback-statusrow { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--size-4-1) var(--size-4-2); }
 .okit-playback-status { min-width: 0; overflow-wrap: anywhere; }
 .okit-playback-section { color: var(--text-muted); font-size: var(--font-ui-smaller); }
-.okit-playback-progress { width: 100%; height: var(--size-4-1); accent-color: var(--interactive-accent); }
+/* Spur und Füllung selbst gezeichnet: die native Darstellung zeigte im hellen Thema keine Füllung. */
+.okit-playback-progress { appearance: none; width: 100%; height: var(--size-4-1); border: none; border-radius: var(--radius-s); overflow: hidden; background: var(--background-modifier-border); }
+.okit-playback-progress::-webkit-progress-bar { background: var(--background-modifier-border); }
+.okit-playback-progress::-webkit-progress-value { background: var(--interactive-accent); }
 .okit-playback-hidden { display: none; }
 .okit-playback-field { display: flex; flex-wrap: wrap; align-items: center; gap: var(--size-4-1) var(--size-4-2); font-size: var(--font-ui-small); }
 .okit-playback-fieldname { flex: 0 0 auto; min-width: var(--size-4-12); color: var(--text-muted); }

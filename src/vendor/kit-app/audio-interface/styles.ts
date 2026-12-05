@@ -75,10 +75,21 @@ export const AUDIO_INTERFACE_CSS = `/* audio-interface — nur Theme-Variablen (
   font-size: var(--font-ui-smaller);
   font-variant-numeric: tabular-nums;
 }
+/* Spur und Füllung selbst gezeichnet wie in obsidian/playback-panel: die native Darstellung zeigte im hellen Thema keine Füllung. */
 .audio-interface-progress {
+  appearance: none;
   width: 100%;
   height: var(--size-4-1);
-  accent-color: var(--interactive-accent);
+  border: none;
+  border-radius: var(--radius-s);
+  overflow: hidden;
+  background: var(--background-modifier-border);
+}
+.audio-interface-progress::-webkit-progress-bar {
+  background: var(--background-modifier-border);
+}
+.audio-interface-progress::-webkit-progress-value {
+  background: var(--interactive-accent);
 }
 .audio-interface-outcome {
   min-width: 0;
