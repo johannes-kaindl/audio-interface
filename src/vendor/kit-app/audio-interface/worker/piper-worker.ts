@@ -6,6 +6,7 @@ import * as ort from "onnxruntime-web/wasm";
 import createEphone, { type ephoneModule } from "ephone";
 import { loadData as loadGmw } from "ephone/lang/gmw.js";
 import { loadData as loadEnAll } from "ephone/lang/en-all.js";
+import { errorMessage } from "../../../kit/error-message";
 import { concatWithSilence, type PcmBuffer } from "../../../kit/pcm";
 import { ipaToIds, langPackFor, type PiperConfig } from "../core/piper-phonemes";
 import type { WorkerRequest, WorkerResponse } from "../core/worker-protocol";
@@ -82,7 +83,7 @@ scope.onmessage = (e: MessageEvent<WorkerRequest>) => {
         scope.close();
       }
     } catch (err) {
-      post({ type: "error", id: msg.type === "synthesize" ? msg.id : null, message: err instanceof Error ? err.message : String(err) });
+      post({ type: "error", id: msg.type === "synthesize" ? msg.id : null, message: errorMessage(err) });
     }
   })();
 };
