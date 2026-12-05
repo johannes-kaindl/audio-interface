@@ -4,6 +4,12 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Changed
+
+- The plugin's code now lives in the shared library (obsidian-kit, app `audio-interface`); this repository keeps the entry point, the engine manifest, the build and the docs. Settings, commands, the provider API and the command-line actions are unchanged.
+- The speech worker is rebuilt from the new place (same pipeline); the runtime files are published with each release as before.
+- Shared libraries updated: the spinner of the voice row no longer restarts on every progress step.
+
 ### Added
 
 - **Commands for Obsidian's command line:** `audio-interface:status`, `audio-interface:stop`, `audio-interface:toggle-pause` (both with `dry-run`) and `audio-interface:transcribe-text`, which returns the transcript of an audio file from the local service without writing a note. It needs *Turn audio files into text* switched on and the local service as backend, and fails after 240 seconds. See the README, section *Command line*.

@@ -85,7 +85,7 @@ Punkt 8 meldet zwei Zeilen (Wechsel, dann „Bereit"), der Lauf zählt deshalb 1
 
 Zwei Befunde aus dem ersten Lauf, beide im Code festgehalten:
 
-- **Obsidian 1.13 rendert den Settings-Tab aus einem beim `addSettingTab` gecachten `settingItems`** und ruft beim Öffnen weder `display()` noch `getSettingDefinitions()` — nur `hide()`. Bedingte Zeilen brauchen ein aktives `update()`: nach dem Ladezustand im `onload`, bei Zustandsänderungen, und beim Öffnen über den `hide()`-Hook (`settings-tab.ts`).
+- **Obsidian 1.13 rendert den Settings-Tab aus einem beim `addSettingTab` gecachten `settingItems`** und ruft beim Öffnen weder `display()` noch `getSettingDefinitions()` — nur `hide()`. Bedingte Zeilen brauchen ein aktives `update()`: nach dem Ladezustand im `onload`, bei Zustandsänderungen, und beim Öffnen über den `hide()`-Hook (`obsidian/settings-tab.ts` der App im Kit, vendort unter `src/vendor/kit-app/audio-interface/`).
 - **Ein Web Worker im Obsidian-Renderer hat ein `process`-Objekt** (Electron). ephone hält sich dann für Node und lädt `node:module`. Im Worker-Bundle wird `globalThis.process` zur Build-Zeit auf `undefined` definiert (`esbuild.config.mjs`).
 
 **Regel seit dem zweiten Lauf:** nach jedem Release den Smoke einmal mit dem **echten** Release als Quelle fahren (`--assets https://github.com/johannes-kaindl/audio-interface/releases/download`). Der lokale Server beweist die Pipeline, nicht den Bezugsweg — und genau der schlug fehl.
