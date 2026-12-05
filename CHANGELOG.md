@@ -9,7 +9,7 @@ All notable changes to this project are documented here. The format follows [Kee
 - **The ribbon icon now opens the audio workbench** instead of reading the note aloud at once; *Read note aloud* is one click inside it and remains a command.
 - The plugin's code now lives in the shared library (obsidian-kit, app `audio-interface`); this repository keeps the entry point, the engine manifest, the build and the docs. Settings, commands, the provider API and the command-line actions are unchanged.
 - The speech worker is rebuilt from the new place (same pipeline); the runtime files are published with each release as before.
-- Shared libraries updated (obsidian-kit 0.126.0, code-kit 0.105.0): the spinner of the voice row no longer restarts on every progress step; error answers on the command line always follow the command-line contract.
+- Shared libraries updated (obsidian-kit 0.128.0, code-kit 0.106.1): the spinner of the voice row no longer restarts on every progress step; error answers on the command line always follow the command-line contract.
 
 ### Added
 

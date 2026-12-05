@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.127.0, src/apps/audio-interface/obsidian/cli.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.128.0, src/apps/audio-interface/obsidian/cli.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // The plugin's actions at the Obsidian CLI (`audio-interface:<name>`), under the contract of the kit (`cli-actions`).
 // Each action translates parameters into the call the surface makes and the result into an answer; the work itself stays in
 // the plugin (`main.ts`, `speaker.ts`, `plugin-api.ts`). The answers are English and do not go through the plugin's i18n.

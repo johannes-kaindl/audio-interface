@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.127.0, src/apps/audio-interface/core/speech-text.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.128.0, src/apps/audio-interface/core/speech-text.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 import { splitFrontmatter } from "../../../kit/frontmatter";
 // Markdown → Sprech-Chunks. Pur.
 // Regeln orientiert an voicelab/markdown.py (40_Tools/TTS, `strip_markdown`/`chunk`) — dort als

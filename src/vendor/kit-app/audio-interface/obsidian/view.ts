@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.127.0, src/apps/audio-interface/obsidian/view.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.128.0, src/apps/audio-interface/obsidian/view.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 /** Die Werkbank: die eine Seitenleisten-Ansicht von Audio Interface (UI-STANDARD §1). Drei Bereiche (Wiedergabe, Als Audiodatei, Transkribieren) und ein Leerzustand.
  *  Die Ansicht kennt weder Plugin noch Engine: das Modell kommt fertig aus dem Host, Aktionen gehen als Rückrufe hinaus. Das Gerüst wird einmal gebaut und dann an Ort und Stelle
  *  gezeichnet, damit Fokus, Regler und die Knöpfe unter dem Mauszeiger beim Wechsel der Notiz bestehen bleiben. */

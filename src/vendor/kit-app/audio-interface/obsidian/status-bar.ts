@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.127.0, src/apps/audio-interface/obsidian/status-bar.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.128.0, src/apps/audio-interface/obsidian/status-bar.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // Statusleiste: ein Eintrag, Text je Zustand, Klick = Stopp/Abbruch. Reine Übersetzung Zustand → Text,
 // damit main.ts sie nur füttern muss.
 import { IDLE, type RunState } from "../core/run-state";

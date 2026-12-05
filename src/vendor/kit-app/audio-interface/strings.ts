@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.127.0, src/apps/audio-interface/strings.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.128.0, src/apps/audio-interface/strings.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 /** Texte von Audio Interface (UI-STANDARD §10, PROF-OBS-07): EN kanonisch, DE vollständig. Schlüssel alphabetisch je Bereich; die Sprache setzt `mountAudioInterface` (`initPluginLanguage`). */
 import { t, type Lang } from "../../kit/i18n";
 

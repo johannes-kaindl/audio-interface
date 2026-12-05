@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.127.0, src/apps/audio-interface/core/engines.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.128.0, src/apps/audio-interface/core/engines.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // Engine-Auswahl aus Settings + Bereitschaft. Pur, keine I/O.
 import { BUILTIN_ENGINE_ID } from "./engine-manifest";
 import type { AudioInterfaceSettings } from "./settings-types";
