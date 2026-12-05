@@ -512,9 +512,18 @@ export class AudioInterfaceController {
     });
   }
 
+  /** Die Notiz eines Befehls: die aktive Markdown-Ansicht. Hat die Werkbank den Fokus (frisch geöffnet oder eben bedient), gilt wie in ihr selbst die Notiz im Hauptbereich;
+   *  sonst nähme das Öffnen der Werkbank den Befehlen die Notiz. Jede andere Ansicht mit Fokus bleibt wie bisher „keine Notiz“. */
+  private commandView(): { view: MarkdownView; fromWorkbench: boolean } | null {
+    const active = this.app.workspace.getActiveViewOfType(MarkdownView);
+    if (active !== null) return { view: active, fromWorkbench: false };
+    if (this.app.workspace.getActiveViewOfType(AudioWorkbenchView) === null) return null;
+    const main = mainMarkdownView(this.app)?.view ?? null;
+    return main === null ? null : { view: main, fromWorkbench: true };
+  }
+
   private ttsFileCommand(checking: boolean, scope: "note" | "selection"): boolean {
-    const view = this.app.workspace.getActiveViewOfType(MarkdownView);
-    const can = this.settings.ttsShortcutEnabled && view !== null && !this.ttsFileBusy;
+    const can = this.settings.ttsShortcutEnabled && this.commandView() !== null && !this.ttsFileBusy;
     if (!checking && can) void this.ttsFileActive(scope);
     return can;
   }
@@ -547,9 +556,8 @@ export class AudioInterfaceController {
   }
 
   private exportCommand(checking: boolean, scope: "note" | "selection"): boolean {
-    const view = this.app.workspace.getActiveViewOfType(MarkdownView);
     const engineId = exportEngineFor(this.settings, { [this.settings.exportEngineId]: this.readiness });
-    const can = view !== null && engineId !== null && !isBusy(this.exportState);
+    const can = this.commandView() !== null && engineId !== null && !isBusy(this.exportState);
     if (!checking && can) void this.exportActive(scope);
     return can;
   }
@@ -560,16 +568,18 @@ export class AudioInterfaceController {
     this.download.controller?.abort();
   }
 
-  /** `command`: die aktive Notiz. `panel`: die Notiz, in der der Nutzer zuletzt war (die Seitenleiste hat den Fokus, `getActiveViewOfType` ist dort `null`). */
+  /** `command`: die Notiz des Befehls ({@link commandView}). `panel`: die Notiz, in der der Nutzer zuletzt war (die Seitenleiste hat den Fokus, `getActiveViewOfType` ist dort `null`). */
   private activeSource(scope: SpeakScope, from: "command" | "panel"): { view: MarkdownView; file: TFile; editor: Editor; text: string } | null {
-    const view = from === "panel" ? (mainMarkdownView(this.app)?.view ?? null) : this.app.workspace.getActiveViewOfType(MarkdownView);
+    const command = from === "command" ? this.commandView() : null;
+    const view = from === "panel" ? (mainMarkdownView(this.app)?.view ?? null) : (command?.view ?? null);
+    const besideNote = from === "panel" || command?.fromWorkbench === true;
     if (!view || !view.file) {
       new Notice(t("notice.noMarkdownView"));
       return null;
     }
     const editor = view.editor;
     if (scope === "selection") {
-      const sel = from === "panel" ? noteSelection(view) : editor.getSelection();
+      const sel = besideNote ? noteSelection(view) : editor.getSelection();
       if (sel.trim() === "") {
         new Notice(t("notice.noSelection"));
         return null;

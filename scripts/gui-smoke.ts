@@ -20,7 +20,7 @@
  *
  * ## Bilanz
  *
- * Vier Zustände nach CORE-TEST-19: grün · rot · übersprungen · nichts gemessen. Nenner ist `PUNKTE` (31 Punkte).
+ * Vier Zustände nach CORE-TEST-19: grün · rot · übersprungen · nichts gemessen. Nenner ist `PUNKTE` (32 Punkte).
  * Exit 1 bei rot oder nichts gemessen, Exit 2 bei Abbruch. Bewusst abgewählt (übersprungen) sind nur:
  * die neun Download-/Export-Punkte ohne `--assets`, die echte Umschrift ohne `--service` und der Umschrift-Knopf der
  * Werkbank ohne `--stub-port` (der Treiber startet dort selbst einen Ersatzdienst; er misst den Weg, nicht die Erkennung).
@@ -117,6 +117,7 @@ const P = {
   ohneDienst: "Ohne Dienst: benannte Meldung, keine Notiz",
   umschrift: "Echte Umschrift einer WebM-Datei legt eine Notiz mit Embed an",
   wbOeffnen: "Werkbank: Ribbon und Befehl open-view öffnen sie in der rechten Seitenleiste, genau einmal",
+  wbBefehle: "Werkbank: frisch geöffnet und damit aktiv, nehmen die Befehle die Notiz im Hauptbereich",
   wbWiedergabe: "Werkbank: Notiz vorlesen, Pause und Stopp aus der Ansicht; Statusleiste folgt",
   wbAuswahl: "Werkbank: Auswahl vorlesen nach Klick in die Seitenleiste (Editor)",
   wbLesemodus: "Werkbank: Auswahl vorlesen nach Klick in die Seitenleiste (Leseansicht)",
@@ -177,6 +178,16 @@ async function pruefeWerkbank(cdp: Cdp): Promise<void> {
   await oeffneWerkbank(cdp);
   const perBefehl = await cdp.evaluate<{ blaetter: number; sichtbar: boolean }>(`const l = app.workspace.getLeavesOfType(${JSON.stringify(VIEW_TYPE)}); return { blaetter: l.length, sichtbar: l[0]?.view.contentEl.offsetParent !== null };`);
   record(P.wbOeffnen, ribbon.ok && !!perRibbon && perBefehl.blaetter === 1 && perBefehl.sichtbar, `Ribbon: ${ribbon.art}, offen=${!!perRibbon}; Befehl zweimal: ${perBefehl.blaetter} Blatt, sichtbar=${perBefehl.sichtbar}`);
+
+  // Das frische Blatt ist das aktive: der Befehl muss die Notiz daneben trotzdem finden.
+  await cdp.evaluate(`app.workspace.detachLeavesOfType(${JSON.stringify(VIEW_TYPE)}); return true;`);
+  await aktiveNotiz(cdp, WB_NOTE, SMOKE_BODY, "source");
+  await oeffneWerkbank(cdp);
+  const aktiv = await cdp.evaluate<string>(`return app.workspace.activeLeaf?.view.getViewType() ?? "";`);
+  await cdp.evaluate(`app.commands.executeCommandById("${PLUGIN_ID}:speak-note"); return true;`);
+  const perCmd = await warteAufSprechen(cdp);
+  await stoppe(cdp);
+  record(P.wbBefehle, aktiv === VIEW_TYPE && !!perCmd, `aktive Ansicht „${aktiv}“, Befehl „Notiz vorlesen“: ${perCmd ? `${perCmd.total} Teile` : "es spricht nichts"}`);
 
   // Wiedergabe aus der Ansicht, mit echten Klicks.
   await aktiveNotiz(cdp, WB_NOTE, SMOKE_BODY, "source");

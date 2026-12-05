@@ -19,7 +19,7 @@ python3 ~/.claude/hooks/obsidian-cdp-lock.py acquire --label audio-interface \
 
 Vertrauensdialog und Restricted Mode des frischen Profils bestätigt der Treiber selbst (`bereiteInstanzVor`). Der erste Lauf nach der Profilanlage ist ein Aufwärmlauf und zählt nicht; je Messlauf startet ein frischer Prozess.
 
-Die Bilanz hat vier Zustände (CORE-TEST-19): grün, rot, übersprungen, nichts gemessen. Nenner ist die Soll-Liste `PUNKTE` im Treiber (31 Punkte). Bewusst abgewählt (übersprungen) sind nur die neun Download-/Export-Punkte ohne `--assets`, die echte Umschrift ohne `--service` und der Umschrift-Knopf der Werkbank ohne `--stub-port`. Fehlt der Gegenstand (kein Herunterladen-Knopf), ist der Punkt „nichts gemessen“ und der Treiber läuft weiter. Exit 1 bei rot oder nichts gemessen, Exit 2 bei Abbruch. Notices werden in `document` und `activeDocument` gelesen (nach `app.setting.open()` liegen sie im Fenster der Einstellungen).
+Die Bilanz hat vier Zustände (CORE-TEST-19): grün, rot, übersprungen, nichts gemessen. Nenner ist die Soll-Liste `PUNKTE` im Treiber (32 Punkte). Bewusst abgewählt (übersprungen) sind nur die neun Download-/Export-Punkte ohne `--assets`, die echte Umschrift ohne `--service` und der Umschrift-Knopf der Werkbank ohne `--stub-port`. Fehlt der Gegenstand (kein Herunterladen-Knopf), ist der Punkt „nichts gemessen“ und der Treiber läuft weiter. Exit 1 bei rot oder nichts gemessen, Exit 2 bei Abbruch. Notices werden in `document` und `activeDocument` gelesen (nach `app.setting.open()` liegen sie im Fenster der Einstellungen).
 
 Plugin im Test-Vault einmal aktivieren (Community-Plugins). Assets kommen im Smoke von einem lokalen Server statt von GitHub — so braucht der Smoke kein Release:
 
@@ -65,6 +65,7 @@ Der Treiber setzt `app.saveLocalStorage("audio-interface-asset-base", <url>)` (d
 | 13a | *ohne* `--service`: benannte Meldung, **keine** Notiz | Adresse zeigt auf Port 8798, wo garantiert nichts lauscht |
 | 13b | *mit* `--service`: echte Umschrift einer **WebM**-Datei legt eine Notiz mit Embed an | der ganze Weg: Renderer dekodiert, 16-kHz-Mono-WAV an den echten Dienst, Notiz im Vault |
 | W1 | Werkbank: Ribbon und Befehl `open-view` öffnen sie rechts, genau einmal | echter Klick aufs Ribbon, Blatt-Zahl und Ort |
+| W1b | Werkbank frisch geöffnet (aktive Ansicht): der Befehl *Read note aloud* liest die Notiz daneben | `activeLeaf`, `executeCommandById` |
 | W2 | Werkbank: Vorlesen, Pause, Stopp aus der Ansicht; Statusleiste folgt | echte Klicks, Sprecher-Zustand und DOM |
 | W3 | Werkbank: Auswahl vorlesen nach Klick in die Seitenleiste, im Editor | Markierung im Editor, ein Teil statt der ganzen Notiz |
 | W4 | dasselbe in der Leseansicht | DOM-Markierung im gerenderten Absatz |
