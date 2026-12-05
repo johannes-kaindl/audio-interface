@@ -2,6 +2,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { makeFakeApp } from "./vendor/kit/obsidian-mock";
 import AudioInterfacePlugin from "../src/main";
+import { RELEASE_BASE_URL } from "../src/core/engine-manifest";
 import { PIPER_SHARED_ASSETS, PIPER_VOICES } from "../src/core/engine-manifest.generated";
 import { ENGINES } from "../src/vendor/kit-app/audio-interface/core/engine-manifest";
 import type { AudioProviderApi } from "../src/vendor/kit/audio-provider";
@@ -26,6 +27,8 @@ describe("main.ts", () => {
     const api: AudioProviderApi = plugin.api;
     expect(api.version).toBe(1);
     expect(plugin.api).toBe(plugin.controller.api);
+    // ohne gespeicherten Wert gilt die Release-Basis dieses Repos
+    expect((plugin.controller as unknown as { assetBaseUrl: string }).assetBaseUrl).toBe(RELEASE_BASE_URL);
     const mock = plugin as unknown as { commands: unknown[]; settingTabs: unknown[]; cliHandlers: Record<string, unknown> };
     expect(mock.commands).toHaveLength(8);
     expect(mock.settingTabs).toHaveLength(1);
@@ -41,5 +44,19 @@ describe("main.ts", () => {
       expect(engine.assets.slice(0, 2)).toEqual(PIPER_SHARED_ASSETS);
       for (const asset of engine.assets) expect(asset.sha256).toMatch(/^[0-9a-f]{64}$/);
     }
+  });
+});
+
+describe("RELEASE_BASE_URL", () => {
+  it("zeigt NICHT auf github.com — das Konto ist geflaggt und die Assets waren dort fuer Nutzer tot", () => {
+    // Gemessen 2026-09-03: das Repo antwortete anonym mit 404, die Modelle mit 404,
+    // waehrend dieselben Dateien MIT Token vorhanden waren. Ergebnis: die ladbaren
+    // Stimmen und der WAV-Export waren fuer jeden Nutzer funktionslos. Dieser Test
+    // haelt fest, dass die Abhaengigkeit nicht zurueckkommt.
+    expect(RELEASE_BASE_URL).not.toContain("github.com");
+  });
+  it("zeigt auf die Forgejo-Instanz, ueber https und ohne Schraegstrich am Ende", () => {
+    expect(RELEASE_BASE_URL.startsWith("https://git.jkaindl.de/")).toBe(true);
+    expect(RELEASE_BASE_URL.endsWith("/")).toBe(false);
   });
 });

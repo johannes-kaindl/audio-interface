@@ -46,6 +46,6 @@ npm run shots:check
 
 Der Vault entsteht unter `$STAGING_VAULTS_DIR/audio-interface`; sein Inhalt kommt vollständig aus `fixture/` (Notizen, Vault-Konfiguration mit nur diesem Plugin, `make-audio.mjs` erzeugt die eingebettete WAV — eine kurze Sinus-Sequenz im 8-kHz-Mono-Format des Exports; im Bild ist nur der Player zu sehen, das Fixture bleibt so klein). `settings.png` und `download.png` entstehen im Einstellungen-Fenster (eigenes Fenster in Obsidian ≥ 1.13); der Treiber leert dafür den Engine-Cache, schaltet Export ein, lädt die Assets vom lokalen Server und stellt danach den Auslieferungszustand wieder her.
 
-## UI-Strings (verbatim aus `src/i18n/strings.ts`, EN)
+## UI-Strings (verbatim aus `strings.ts` der App im Kit (vendort unter `src/vendor/kit-app/audio-interface/`), EN)
 
 Kommandos: `Read note aloud` · `Read selection aloud` · `Pause / resume reading` · `Stop reading / cancel export` · `Export note as WAV` · `Export selection as WAV`. Settings-Gruppen: `Read aloud` · `Voice-over & export` · `Local service`. Stimmenwahl: `Voice for export`, Einträge `Piper · LJSpeech (en_US, medium) · …` / `Piper · Thorsten (de_DE, medium) · …` (Größe oder `downloaded`). Engine-Zeile: `Download ({0})` · `Ready (version {0}, {1})` · `Remove`. Statusleiste: `Reading {0}/{1}`.

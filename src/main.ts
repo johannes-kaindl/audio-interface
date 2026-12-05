@@ -1,4 +1,5 @@
 import { Plugin } from "obsidian";
+import { RELEASE_BASE_URL } from "./core/engine-manifest";
 import { PIPER_SHARED_ASSETS, PIPER_VOICES } from "./core/engine-manifest.generated";
 import { mountAudioInterface, type AudioInterfaceController } from "./vendor/kit-app/audio-interface";
 import type { AudioProviderApi } from "./vendor/kit/audio-provider";
@@ -11,7 +12,7 @@ export default class AudioInterfacePlugin extends Plugin {
   controller!: AudioInterfaceController;
 
   async onload(): Promise<void> {
-    this.controller = await mountAudioInterface(this, { shared: PIPER_SHARED_ASSETS, voices: PIPER_VOICES });
+    this.controller = await mountAudioInterface(this, { releaseBaseUrl: RELEASE_BASE_URL, shared: PIPER_SHARED_ASSETS, voices: PIPER_VOICES });
     this.api = this.controller.api;
   }
 }

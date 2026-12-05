@@ -19,7 +19,7 @@ export async function mountAudioInterface(plugin: Plugin, assets: EngineAssets):
   // Die Sprache vor jedem sichtbaren Text: Obsidian liest Befehlsnamen nur beim Registrieren.
   initPluginLanguage({ strings: AUDIO_INTERFACE_STRINGS });
   setEngineAssets(assets);
-  const controller = new AudioInterfaceController(plugin);
+  const controller = new AudioInterfaceController(plugin, assets.releaseBaseUrl);
   await controller.load();
   plugin.register(() => { controller.unload(); });
   return controller;

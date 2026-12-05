@@ -1,7 +1,7 @@
 // vendored from obsidian-kit@0.126.0, src/apps/audio-interface/obsidian/controller.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 /** Ablauf von Audio Interface: lädt die Einstellungen, verdrahtet Stimmen, Vorlesen, Export, Umschrift, Kurzbefehle, Anbieter-API v1, Befehle, Statusleiste, CLI und Einstellungs-Tab. `plugin` trägt nur Speicher und Registrierung. */
 import { getLanguage, MarkdownView, Notice, requestUrl, TFile, type App, type Editor, type Plugin } from "obsidian";
-import { defaultExportEngineId, engineById, loadableEngines, RELEASE_BASE_URL, type EngineDescriptor } from "../core/engine-manifest";
+import { defaultExportEngineId, engineById, loadableEngines, type EngineDescriptor } from "../core/engine-manifest";
 import { exportEngineFor, speakEngineFor, type EngineReadiness } from "../core/engines";
 import { isTranscribableAudio, transcriptNote } from "../core/dictation-service";
 import { abort, begin, fail, finish, IDLE, isBusy, progress, type RunState } from "../core/run-state";
@@ -83,7 +83,7 @@ export class AudioInterfaceController {
   private shortcutsTranscriber!: ShortcutsTranscriber;
   private shortcutsBridge!: ShortcutsBridge;
   private settingTab!: AudioInterfaceSettingTab;
-  private assetBaseUrl = RELEASE_BASE_URL;
+  private assetBaseUrl: string;
   private readiness: EngineReadiness = "off";
   private download: { state: RunState; controller: AbortController | null } = { state: IDLE, controller: null };
   private exportController: AbortController | null = null;
@@ -91,7 +91,8 @@ export class AudioInterfaceController {
   private ttsFileBusy = false;
   private systemSpeechAvailable = false;
 
-  constructor(private readonly plugin: Plugin) {
+  constructor(private readonly plugin: Plugin, releaseBaseUrl: string) {
+    this.assetBaseUrl = releaseBaseUrl;
     this.app = plugin.app;
   }
 
