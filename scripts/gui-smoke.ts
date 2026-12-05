@@ -13,7 +13,7 @@
  * und räumt auf; das Rezept steht nur dort. Für diesen Treiber: `REPO=audio-interface SMOKE_ARGS="--assets http://127.0.0.1:8765/assets"`.
  *
  * Besonderheiten dieses Treibers (aus dem früheren Rezept übernommen):
- *   Setup (`--setup`): Staging-Vault aus docs/images/fixture
+ *   Setup (`--setup`): Staging-Vault aus docs/images/fixture; `--vault <name>` wählt beim Setup und beim Lauf denselben abweichenden Vault (Arbeitsbaum)
  *
  * Vertrauensdialog und Restricted Mode des frischen Profils bestätigt der Treiber selbst (`bereiteInstanzVor`).
  * Der erste Lauf nach der Profilanlage ist ein Aufwärmlauf und zählt nicht; je Messlauf startet ein frischer Prozess.
@@ -366,9 +366,9 @@ async function reloadPlugin(cdp: Cdp): Promise<void> {
 
 /** Staging-Vault aus dem getrackten Fixture herstellen (`docs/images/fixture`, wie `shots.ts`). Eigener Modus, weil Obsidian
  *  den Vault danach neu öffnen muss: `buildVault` setzt `workspace.json` und `data.json` zurück. */
-function setupVault(): void {
+function setupVault(name: string): void {
   const repoRoot = process.cwd();
-  const vaultDir = stagingVaultDir(REPO_NAME);
+  const vaultDir = stagingVaultDir(name);
   const log = buildVault({
     repoRoot,
     vaultDir,
@@ -383,7 +383,7 @@ function setupVault(): void {
 async function main(): Promise<void> {
   const args = parseArgs(process.argv.slice(2));
   if (args.has("setup")) {
-    setupVault();
+    setupVault(args.value("vault") ?? REPO_NAME);
     return;
   }
   const portArg = args.value("port");
@@ -454,7 +454,7 @@ async function main(): Promise<void> {
       (meldung) => { console.log(meldung); },
     );
     // Frisches Profil: Vertrauensdialog bestätigen, Restricted Mode aufheben, Plugin laden. Der Hinweis gehört in den Punkt „Plugin geladen“.
-    const vorbereitet = await bereiteInstanzVor(cdp, { pluginIds: [PLUGIN_ID], nurVault: REPO_NAME, sprache: "en" });
+    const vorbereitet = await bereiteInstanzVor(cdp, { pluginIds: [PLUGIN_ID], nurVault: vault, sprache: "en" });
     console.log(`Instanz: ${vorbereitet.hinweis}`);
 
     // Vorbereitung: Asset-Basis setzen (nur wenn übergeben), Plugin frisch laden.
