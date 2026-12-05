@@ -324,6 +324,8 @@ async function pruefeWerkbankUmschrift(cdp: Cdp, stubPort: number | null): Promi
     await new Promise<void>((ok, nein) => { stub.once("error", nein); stub.listen(stubPort, "127.0.0.1", () => ok()); });
     try {
       await cdp.evaluate(`const p = app.plugins.plugins[${JSON.stringify(PLUGIN_ID)}].controller; p.settings.transcribeServiceUrl = ${JSON.stringify(`http://127.0.0.1:${stubPort}`)}; await p.saveSettings(); return true;`);
+      // Mit --service hat der Punkt „Echte Umschrift“ die Notiz schon angelegt; stehen gelassen liest dieser Punkt sie statt der neuen.
+      await cdp.evaluate(`const alt = app.vault.getAbstractFileByPath(${JSON.stringify(PROBE_NOTE)}); if (alt) await app.vault.delete(alt); return true;`);
       await aktiveNotiz(cdp, WB_AUDIO_NOTE, `# Aufnahme\n\n![[${PROBE_AUDIO}]]\n`, "source");
       await pollUntil<boolean>(cdp, `return (${knoepfe}).length === 1 ? true : null;`, 6000, 200);
       await clearNotices(cdp);
