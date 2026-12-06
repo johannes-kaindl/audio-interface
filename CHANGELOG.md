@@ -4,6 +4,8 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+## [0.11.0] — 2026-12-06
+
 ### Changed
 
 - **The ribbon icon now opens the audio workbench** instead of reading the note aloud at once; *Read note aloud* is one click inside it and remains a command.
