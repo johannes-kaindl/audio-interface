@@ -4,7 +4,7 @@ Dieser Ordner hält die Bilder, die `README.md` und `README.de.md` einbetten. Di
 
 ## Status
 
-Stand 2026-08-16: siehe Tabelle unten (Spalte *Stand*). Aufgenommen mit `npm run shots` gegen Obsidian 1.13.7, englische Oberfläche, helles Theme. **Alle fünf Bilder sind auf dem Stand von 0.3.0** (2026-08-16): der Export-Bereich hat die Zeile *Voice for export*, und bei englischer Oberfläche ist *Piper · LJSpeech (en_US, medium)* vorgewählt.
+Stand 2026-12-08: siehe Tabelle unten (Spalte *Stand*). Aufgenommen mit `npm run shots` gegen Obsidian 1.15.1, englische Oberfläche, helles Theme; die Einstellungsseite ist die Übersicht mit Unterseiten, `download.png` und `settings.png` entstehen auf **Voice-over & export**.
 
 `settings.png` wird seit 0.3.0 mit **doppelter Pixeldichte** aufgenommen: der Inhaltsbereich des Einstellungen-Fensters ist nur ~950 CSS-px breit, bei 1× lief das Bild unter die Anzeigebreite (`readme_lint`-Befund *image-scale*).
 
@@ -19,8 +19,8 @@ Verbindlich ist der workspace-weite Bild-Standard (`_docs/readme/readme-spec.jso
 | Datei | Klasse | Referenziert von | Muss zeigen | Stand |
 |---|---|---|---|---|
 | `hero.png` | hero | `README.md`, `README.de.md` (Kopf) | Die Notiz **Mailbox greeting** in der Lesefläche: Überschrift, ein generischer englischer Ansagetext (Beispielfirma, keine echten Namen) mit einer Hervorhebung, darunter der eingebettete Audio-Player der Datei **Mailbox greeting.wav** — vorlesen und vertonen an einem Gegenstand. Ruhiges Bild, keine Seitenleisten, keine Palette. | ✅ |
-| `command-palette.png` | feature | `README.md` (Usage) | Die Befehlspalette, gefiltert auf **Audio Interface**, mit allen sechs Kommandos lesbar: **Read note aloud**, **Read selection aloud**, **Pause / resume reading**, **Stop reading / cancel export**, **Export note as WAV**, **Export selection as WAV**. | ✅ |
-| `settings.png` | feature | `README.md` (Configuration) | Der Einstellungen-Tab mit den drei Gruppen **Read aloud**, **Voice-over & export**, **Local service**; Export eingeschaltet, die Zeile **Voice for export** mit der Auswahl beider Stimmen und darunter die Engine-Zeile der gewählten Stimme im Zustand **Ready (version …)** mit **Remove**. | ✅ |
+| `command-palette.png` | feature | `README.md` (Usage) | Die Befehlspalette, gefiltert auf **Audio Interface**, mit allen sieben Kommandos lesbar: **Read note aloud**, **Read selection aloud**, **Pause / resume reading**, **Stop reading / cancel export**, **Export note as WAV**, **Export selection as WAV**, **Open audio workbench**. | ✅ |
+| `settings.png` | feature | `README.md` (Configuration) | Die Unterseite **Voice-over & export** der Einstellungen: Export eingeschaltet, die Zeile **Voice for export** mit der Auswahl beider Stimmen, darunter die Modellzeile der gewählten Stimme im Zustand **Ready** mit Version und **Remove**, **Output profile** und **Insert link into note**. | ✅ |
 | `download.png` | detail | `README.md` (WAV export is an opt-in) | Nur die Engine-Zeile der gewählten Stimme (englische Oberfläche → **Piper · LJSpeech (en_US, medium)**) vor dem Download: Beschreibung mit Größe, Quelle und Lizenzen, Knopf **Download (…)**. Zeigt, dass nichts ohne Klick geladen wird. | ✅ |
 | `status-bar.png` | detail | `README.md` (Usage) | Nur die Statusleisten-Pille unten rechts mit schmalem Rand (links 12 px, oben 4 px, rechts und unten endet sie an der Fensterkante) während des Vorlesens, mit dem Eintrag **Reading 1/5** (Klick = Stopp). Ein breiterer Ausschnitt wäre zu zwei Dritteln Weißraum (`readme_lint` `image-whitespace`, gemessen 2026-10-25). | ✅ |
 
@@ -48,4 +48,4 @@ Der Vault entsteht unter `$STAGING_VAULTS_DIR/audio-interface`; sein Inhalt komm
 
 ## UI-Strings (verbatim aus `strings.ts` der App im Kit (vendort unter `src/vendor/kit-app/audio-interface/`), EN)
 
-Kommandos: `Read note aloud` · `Read selection aloud` · `Pause / resume reading` · `Stop reading / cancel export` · `Export note as WAV` · `Export selection as WAV`. Settings-Gruppen: `Read aloud` · `Voice-over & export` · `Local service`. Stimmenwahl: `Voice for export`, Einträge `Piper · LJSpeech (en_US, medium) · …` / `Piper · Thorsten (de_DE, medium) · …` (Größe oder `downloaded`). Engine-Zeile: `Download ({0})` · `Ready (version {0}, {1})` · `Remove`. Statusleiste: `Reading {0}/{1}`.
+Kommandos: `Read note aloud` · `Read selection aloud` · `Pause / resume reading` · `Stop reading / cancel export` · `Export note as WAV` · `Export selection as WAV` · `Open audio workbench`. Unterseite: `Voice-over & export`. Stimmenwahl: `Voice for export`, Einträge `Piper · LJSpeech (en_US, medium) · …` / `Piper · Thorsten (de_DE, medium) · …` (Größe oder `downloaded`). Modellzeile: `Not downloaded` · `Download ({0})` · `Ready` · `Remove`. Statusleiste: `Reading {0}/{1}`.

@@ -166,6 +166,16 @@ const SHOTS: Shot[] = [
   },
 ];
 
+/** Die Zeilen der Einstellungsseite liegen seit der Kit-Übersicht auf Unterseiten: die Zeile mit diesem Namen anklicken. */
+async function oeffneUnterseite(fenster: Cdp, name: string): Promise<void> {
+  const ok = await pollUntil<boolean>(fenster, `
+    const z = [...document.querySelectorAll(".vertical-tab-content .setting-item")].find((e) => e.querySelector(".setting-item-name")?.textContent === ${JSON.stringify(name)});
+    if (!z) return null; z.click(); return true;`, 5_000, 250);
+  if (!ok) throw new Error(`Unterseite „${name}“ nicht gefunden`);
+  await wait(600);
+}
+const SEITE_EXPORT = "Voice-over & export";
+
 /** Einstellungen sind in Obsidian ≥ 1.13 ein eigenes Fenster (about:blank). Zwei Bilder in einem
  *  Zug: `download.png` (Zeile vor dem Download) und `settings.png` (Tab mit bereiter Stimme). */
 async function settingsBilder(cdp: Cdp, port: number, opts: ShotOptions, assets: string | undefined, nur: string | undefined): Promise<string[]> {
@@ -191,6 +201,7 @@ async function settingsBilder(cdp: Cdp, port: number, opts: ShotOptions, assets:
   try {
     await fenster.send("Page.bringToFront");
     await wait(600);
+    await oeffneUnterseite(fenster, SEITE_EXPORT);
     if (willDownload) {
       const row = await boxWhere(fenster, `
         return [...document.querySelectorAll(".setting-item")].find((e) => /Download \\(/.test(e.textContent) && e.getBoundingClientRect().width > 1);`, 6);
@@ -227,6 +238,7 @@ async function settingsBilder(cdp: Cdp, port: number, opts: ShotOptions, assets:
         try {
           await fenster2.send("Page.bringToFront");
           await wait(600);
+          await oeffneUnterseite(fenster2, SEITE_EXPORT);
           const bereit = await pollUntil<boolean>(fenster2, `
             const st = document.querySelector(".okit-model-row .okit-model-row-info"); return st && /Ready|Bereit/.test(st.textContent) ? true : null;`, 15_000, 500);
           if (!bereit) out.push("settings.png — Zustand „Ready“ kam nicht zustande");

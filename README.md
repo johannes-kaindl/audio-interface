@@ -76,6 +76,8 @@ The ribbon icon (audio lines) and the command **Open audio workbench** open a vi
 
 ### Configuration
 
+The settings tab lists areas; each opens its own subpage. *Storage* appears once WAV export or the spoken-word file is switched on.
+
 | Setting | What it does | Default |
 |---|---|---|
 | Voice | Which system voice reads aloud; *Automatic* picks the first German one | Automatic |
@@ -85,11 +87,11 @@ The ribbon icon (audio lines) and the command **Open audio workbench** open a vi
 | Voice for export | Which downloadable voice speaks: *Piper · LJSpeech (en_US)* or *Piper · Thorsten (de_DE)*. Each entry shows what it still costs to download, or *downloaded* | follows Obsidian's display language |
 | Piper · … (the selected voice) | The voice row: size, source and licenses, with **Download** / **Cancel** / **Remove** | not downloaded |
 | Output profile | *Phone system — 8 kHz mono* or *Native (voice sample rate)* | Phone system |
-| Target folder | Vault folder for the WAV files; empty = next to the note | empty |
-| File name pattern | `{{note}}` and `{{date}}` are replaced; existing files get `-2`, `-3`, … | `{{note}}` |
+| Export folder (subpage *Storage*) | Vault folder for the WAV files; empty = next to the note | empty |
+| Filename template (subpage *Storage*) | `{note}` and `{date}` are replaced, with a preview below the field; the older form `{{note}}` still works; existing files get `-2`, `-3`, … | `{note}` |
 | Insert link into note | Append `![[file.wav]]` at the cursor after a successful export; skipped, with a notice, if you have switched to another note in the meantime | off |
 
-<img src="https://raw.githubusercontent.com/johannes-kaindl/audio-interface/main/docs/images/settings.png" width="820" alt="The plugin settings tab with three groups: Read aloud (voice, rate, read aloud with the downloaded voice), Voice-over and export (enable WAV export, the selector Voice for export showing Piper LJSpeech marked downloaded, below it the LJSpeech voice row marked Ready with a Remove button, output profile, target folder, file name pattern, insert link into note) and Local service">
+<img src="https://raw.githubusercontent.com/johannes-kaindl/audio-interface/main/docs/images/settings.png" width="820" alt="The subpage Voice-over and export of the settings: WAV export enabled, the selector Voice for export showing Piper LJSpeech marked downloaded, below it the LJSpeech voice row marked Ready with a Remove button, output profile and insert link into note">
 
 ## How it works
 

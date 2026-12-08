@@ -4,6 +4,15 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Changed
+
+- The settings page is laid out in areas with subpages, in the same overview as the other plugins of this family. Folders and the file name template are on the subpage *Storage* (*Target folder* is now *Export folder*, *File name pattern* is now *Filename template*). The two Apple Shortcut time limits are entered in seconds (stored as before), and the file name pattern for exports shows a preview. Nothing to migrate.
+- Shared libraries updated (obsidian-kit 0.136.0, code-kit 0.115.0).
+
+### Fixed
+
+- An empty file name pattern falls back to `{note}` in the preview as it already did when exporting.
+
 ## [0.11.0] — 2026-12-06
 
 ### Changed
