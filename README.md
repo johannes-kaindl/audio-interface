@@ -70,6 +70,10 @@ Source: [git.jkaindl.de/jkaindl/audio-interface](https://git.jkaindl.de/jkaindl/
 
 The ribbon icon (audio lines) and the command **Open audio workbench** open a view in the sidebar. It acts on the note in the main area and follows when you switch notes. Without an open note, and with nothing running, it shows only a hint and a button to the settings.
 
+<a href="https://raw.githubusercontent.com/johannes-kaindl/audio-interface/main/docs/images/workbench.png"><img src="https://raw.githubusercontent.com/johannes-kaindl/audio-interface/main/docs/images/thumbs/workbench.png" width="380" alt="The audio workbench in the sidebar for the note Mailbox greeting: under Playback the buttons Read note aloud and Read selection aloud, the state Ready, Pause and Stop, voice and rate; under As audio file the buttons Note as WAV and Selection as WAV; under Transcribe the embedded file Mailbox greeting.wav with a Transcribe button"></a>
+
+<sub>Click the preview for the full image.</sub>
+
 - **Playback** — **Read note aloud** and **Read selection aloud** (the selection in the editor or in reading view stays in place when you click), pause, stop, and the current state; with a system voice also *Section x of y*. **Voice** and **Rate** are the same two settings as in the settings tab. **Stop** here ends the reading only.
 - **As audio file** — **Note as WAV** and **Selection as WAV** with the progress of the running export and its own **Cancel** button (disabled while the file is being written). The last result stays visible. If export is switched off or the voice is not ready, a button leads to the settings.
 - **Transcribe** — every audio file embedded in the note, each with a **Transcribe** button that does the same as *Transcribe audio* in the file menu. It needs *Turn audio files into text* switched on.

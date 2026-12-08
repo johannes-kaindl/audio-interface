@@ -70,6 +70,10 @@ Quelle: [git.jkaindl.de/jkaindl/audio-interface](https://git.jkaindl.de/jkaindl/
 
 Das Ribbon-Symbol (Tonspur) und der Befehl **Audio-Werkbank öffnen** öffnen eine Ansicht in der Seitenleiste. Sie bezieht sich auf die Notiz im Hauptbereich und folgt dem Notizwechsel. Ist keine Notiz offen und läuft nichts, zeigt sie nur einen Hinweis und einen Knopf zu den Einstellungen.
 
+<a href="https://raw.githubusercontent.com/johannes-kaindl/audio-interface/main/docs/images/workbench.png"><img src="https://raw.githubusercontent.com/johannes-kaindl/audio-interface/main/docs/images/thumbs/workbench.png" width="380" alt="Die Audio-Werkbank in der Seitenleiste (englische Oberfläche) zur Notiz Mailbox greeting: unter Playback die Knöpfe Read note aloud und Read selection aloud, der Zustand Ready, Pause und Stop, Stimme und Tempo; unter As audio file die Knöpfe Note as WAV und Selection as WAV; unter Transcribe die eingebettete Datei Mailbox greeting.wav mit dem Knopf Transcribe"></a>
+
+<sub>Ein Klick auf die Vorschau zeigt das ganze Bild.</sub>
+
 - **Wiedergabe** — **Notiz vorlesen** und **Auswahl vorlesen** (die Markierung im Editor oder in der Leseansicht bleibt beim Klick erhalten), Pause, Stopp und der aktuelle Zustand; mit einer Systemstimme auch *Abschnitt x von y*. **Stimme** und **Tempo** sind dieselben zwei Einstellungen wie im Einstellungs-Tab. **Stopp** beendet hier nur das Vorlesen.
 - **Als Audiodatei** — **Notiz als WAV** und **Auswahl als WAV** mit dem Fortschritt des laufenden Exports und einem eigenen Knopf **Abbrechen** (gesperrt, während die Datei geschrieben wird). Das letzte Ergebnis bleibt sichtbar. Ist der Export aus oder die Stimme nicht bereit, führt ein Knopf in die Einstellungen.
 - **Umschrift** — jede in der Notiz eingebettete Audiodatei mit einem Knopf **In Text umwandeln**, der dasselbe tut wie *Audio in Text umwandeln* im Dateimenü. Dafür muss die Umschrift eingeschaltet sein.

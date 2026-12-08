@@ -132,11 +132,33 @@ const SHOTS: Shot[] = [
         return items.length >= 6 ? true : null;
       `, 6_000, 200);
       if (!ok) {
-        console.log("      · Palette zeigt nicht alle sechs Kommandos (Export-Kommandos erscheinen erst mit bereiter Stimme — settings.png zuerst)");
+        console.log("      · Palette zeigt nicht alle Kommandos (Export-Kommandos erscheinen erst mit bereiter Stimme — settings.png zuerst)");
         await paletteSchliessen(cdp);
         return null;
       }
       return boxOf(cdp, ".prompt", PADDING);
+    },
+  },
+  {
+    name: "workbench.png",
+    klasse: "detail",
+    async run(cdp) {
+      if (!(await notizBereit(cdp))) return null;
+      // Export (Stimme aus dem settings-Schritt) und Umschrift eingeschaltet, damit alle drei Bereiche ihre Knöpfe zeigen.
+      await cdp.evaluate(`
+        const q = app.plugins.plugins[${JSON.stringify(PLUGIN_ID)}]?.controller;
+        q.settings.exportEnabled = true; q.settings.transcribeEnabled = true; await q.saveSettings(); q.piper.setEnabled(true); await q.refreshReadiness();
+        app.commands.executeCommandById("${PLUGIN_ID}:open-view"); return true;`);
+      const ok = await pollUntil<boolean>(cdp, `
+        const v = document.querySelector('.workspace-leaf-content[data-type="audio-interface-view"] .view-content');
+        return v && v.getBoundingClientRect().width > 1 && /Mailbox greeting\.wav/.test(v.textContent) ? true : null;`, 8_000, 250);
+      if (!ok) return null;
+      await wait(500);
+      const view = await boxOf(cdp, '.workspace-leaf-content[data-type="audio-interface-view"] .view-content', 0);
+      const letzte = await boxOf(cdp, '.workspace-leaf-content[data-type="audio-interface-view"] .view-content > * > *:last-child', 0)
+        ?? await boxOf(cdp, '.workspace-leaf-content[data-type="audio-interface-view"] .view-content > *:last-child', 0);
+      if (!view) return null;
+      return { x: view.x, y: view.y, width: view.width, height: letzte ? Math.min(view.height, letzte.y + letzte.height + 16 - view.y) : view.height };
     },
   },
   {
