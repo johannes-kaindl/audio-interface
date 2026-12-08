@@ -4,6 +4,8 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+## [0.12.0] — 2026-12-08
+
 ### Changed
 
 - The settings page is laid out in areas with subpages, in the same overview as the other plugins of this family. Folders and the file name template are on the subpage *Storage* (*Target folder* is now *Export folder*, *File name pattern* is now *Filename template*). The two Apple Shortcut time limits are entered in seconds (stored as before), and the file name pattern for exports shows a preview. Nothing to migrate.
