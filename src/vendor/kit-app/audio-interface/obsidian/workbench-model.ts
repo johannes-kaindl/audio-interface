@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.131.0, src/apps/audio-interface/obsidian/workbench-model.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.136.0, src/apps/audio-interface/obsidian/workbench-model.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 /** Das Modell der Werkbank-Ansicht: aus Sprecher-Zustand, Export-Lauf, Einstellungen und aktiver Notiz wird, was die Ansicht zeigt. Pur (kein `obsidian`, kein DOM), die Ansicht trifft keine Entscheidung selbst. */
 import type { PlaybackModel, PlaybackState, PlaybackVoice } from "../../../kit-obsidian/playback-panel";
 import type { RunState } from "../core/run-state";

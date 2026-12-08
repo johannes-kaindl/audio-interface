@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.131.0, src/apps/audio-interface/obsidian/asset-store.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.136.0, src/apps/audio-interface/obsidian/asset-store.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // Dünne Hülle um den Kit-Baustein `asset-store` (code-kit 0.49.0, aus dieser Datei gehoben, Stand Tag 0.7.4).
 // Die Cache-Ablage (Cache API im Electron-Profil AUSSERHALB des Vaults, nie gesynct, Datei-Granularität beim
 // Retry), Abbruchkanten und die SHA-256-Prüfung liegen im Kit. Hier bleibt, was audio-interface eigen ist:

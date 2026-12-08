@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.131.0, src/apps/audio-interface/core/settings-types.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.136.0, src/apps/audio-interface/core/settings-types.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // Settings-Wahrheit + Schema. Pur.
 // Die generische Feldschleife dieser Datei IST der Kern des Kit-Moduls `pure/settings_schema`
 // (obsidian-kit 0.27.0 nennt sie in seinem Modulkopf als kanonische Quelle, zusammengefuehrt mit vier
@@ -27,7 +27,7 @@ export interface AudioInterfaceSettings {
   exportProfile: ExportProfile;
   /** Zielordner im Vault; "" = neben der Notiz. */
   exportFolder: string;
-  /** Dateiname ohne Endung, Platzhalter {{note}} und {{date}}. */
+  /** Dateiname ohne Endung, Platzhalter {note} und {date}; gespeicherte `{{note}}` gelten weiter (code-kit `buildFilename`, `AUDIO_FILENAME_OPTIONS`). */
   exportFilePattern: string;
   exportInsertLink: boolean;
   /** Opt-in fuer die Transkription (schaltet die Dienst-Zeile frei; spricht selbst nichts an). */
@@ -73,7 +73,7 @@ export const DEFAULT_SETTINGS: AudioInterfaceSettings = {
   exportEngineId: PIPER_DE_ENGINE_ID,
   exportProfile: "phone-8k",
   exportFolder: "",
-  exportFilePattern: "{{note}}",
+  exportFilePattern: "{note}",
   exportInsertLink: false,
   transcribeEnabled: false,
   transcribeServiceUrl: "http://127.0.0.1:8765",

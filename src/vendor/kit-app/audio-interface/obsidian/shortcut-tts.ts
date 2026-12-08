@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.131.0, src/apps/audio-interface/obsidian/shortcut-tts.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.136.0, src/apps/audio-interface/obsidian/shortcut-tts.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // TTS als Datei über die Kurzbefehl-Brücke: Text → Kurzbefehl → fertige Vault-Datei. Anders als
 // engines/{piper-engine,system-speech}.ts (liefern PCM zum sofortigen Abspielen) und exporter.ts
 // (Piper-spezifisch: chunks → engine.synthesize → encodeWav → Vault-Schreiben) — die Brücke liefert

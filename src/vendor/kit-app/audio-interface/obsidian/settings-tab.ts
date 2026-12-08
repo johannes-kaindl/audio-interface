@@ -1,20 +1,22 @@
-// vendored from obsidian-kit@0.131.0, src/apps/audio-interface/obsidian/settings-tab.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
-// Zweigleisige Settings — EINE Wahrheit für beide Renderpfade (REGISTRY „Zweigleisige deklarative
-// Settings — eine-Wahrheit-Walker"; Muster 3d-codeblocks/src/obsidian/settings.ts, Hatch-Muster
-// paperless-storage/src/obsidian/settings-tab.ts). Bedingte Zeilen werden WEGGELASSEN, nicht per
-// `visible` versteckt — der native 1.13-Renderer wertet `visible` an Gruppen-Items nicht aus.
+// vendored from obsidian-kit@0.136.0, src/apps/audio-interface/obsidian/settings-tab.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// Einstellungsseite aus der Kit-Übersicht (Einstellungs-Angleichung Runde 2): `getSettingDefinitions()` gibt nur `settingsOverviewDefinitions` aus `areas()` zurück (Hilfe-Zeile oben, ab 20 Zeilen eine
+// Unterseite je Bereich). Bedingte Zeilen tragen `visible` (nicht mehr weggelassen): die Zählregel der Übersicht zählt alle deklarierten Zeilen, damit die Gestalt nicht beim Umschalten kippt.
+// Zeitlimits zeigt der Tab in Sekunden und speichert Millisekunden unter dem alten Schlüssel (D8, `timeoutUnits`).
 import { PluginSettingTab, Setting, type App, type Plugin, type SettingDefinitionItem, type SettingGroupItem } from "obsidian";
 import { missingBytes, totalBytes, type EngineDescriptor } from "../core/engine-manifest";
 import { formatBytes } from "../../../kit/format-bytes";
 import type { EngineReadiness } from "../core/engines";
 import type { RunState } from "../core/run-state";
-import { normalizeSettings, SPEAK_RATE, type AudioInterfaceSettings } from "../core/settings-types";
+import { DEFAULT_SETTINGS, normalizeSettings, SHORTCUT_TIMEOUT_MS, SPEAK_RATE, type AudioInterfaceSettings } from "../core/settings-types";
 import { t } from "../strings";
 import { getLang } from "../../../kit/i18n";
 import { buildModelRow, type ModelRowState } from "../../../kit-obsidian/model-row";
 import { FolderSuggest } from "../../../kit-obsidian/folder-suggest";
 import { statusBarEnabled, statusBarSettingDefinition } from "../../../kit-obsidian/status-bar-item";
-import { helpSettingDefinitionFor } from "../../../kit-obsidian/help-setting";
+import { settingsOverviewDefinitions, installSettingsOverviewRefresh, type SettingsArea } from "../../../kit-obsidian/settings-overview";
+import { shortcutNameDefinition, shortcutTimeoutDefinition, timeoutUnits } from "../../../kit-obsidian/shortcut-settings";
+import { filenameTemplateSettingDefinition } from "../../../kit-obsidian/filename-template-setting";
+import { AUDIO_FILENAME_OPTIONS } from "../core/file-naming";
 import { settingBodyHost } from "../../../kit-obsidian/setting-body-host";
 import type { AssetStatus } from "./asset-store";
 import type { VoiceInfo } from "./engines/system-speech";
@@ -54,6 +56,8 @@ export class AudioInterfaceSettingTab extends PluginSettingTab {
   private statuses: Record<string, AssetStatus> = {};
   private cachedFiles = new Set<string>();
   private readiness: EngineReadiness = "off";
+  /** D8: Zeitlimits in Sekunden anzeigen, in Millisekunden unter dem alten Schlüssel speichern (keine Migration). */
+  private readonly units = timeoutUnits({ transcribeShortcutTimeoutMs: "ms", ttsShortcutTimeoutMs: "ms" });
 
   constructor(
     app: App,
@@ -61,118 +65,147 @@ export class AudioInterfaceSettingTab extends PluginSettingTab {
     private readonly host: SettingsHost,
   ) {
     super(app, plugin);
+    installSettingsOverviewRefresh(this, () => this.areas());
   }
 
   // ── Die eine Wahrheit ────────────────────────────────────────────────────
   getSettingDefinitions(): SettingDefinitionItem<Key>[] {
-    const s = this.host.settings;
+    return settingsOverviewDefinitions({ help: { repo: "audio-interface" }, areas: this.areas(), lang: this.lang() }) as SettingDefinitionItem<Key>[];
+  }
+
+  private lang(): "en" | "de" { return getLang() === "de" ? "de" : "en"; }
+
+  /** Die Bereiche der Seite: vier Fachbereiche, dann Ablage und Darstellung. Bedingte Zeilen tragen `visible`, die Zeilenmenge bleibt gleich. */
+  private areas(): SettingsArea[] {
+    // Immer frisch lesen: `setControlValue` ersetzt `host.settings` bei jedem Speichern; ein hier gehaltenes Objekt wäre beim erneuten Zeichnen einer Unterseite veraltet.
+    const cur = (): SettingsHost["settings"] => this.host.settings;
+    const lang = this.lang();
     const voices = this.host.listVoices();
     const voiceOptions: Record<string, string> = Object.fromEntries(voiceChoices(voices).map((c) => [c.value, c.label]));
-
-    const speakItems: Def[] = [
-      {
-        name: t("settings.speakVoiceUri.name"),
-        desc: voices.length === 0 ? t("settings.speakVoiceUri.none") : t("settings.speakVoiceUri.desc"),
-        control: { type: "dropdown", key: "speakVoiceUri", options: voiceOptions },
-      },
-      {
-        name: t("settings.speakRate.name"),
-        desc: t("settings.speakRate.desc"),
-        control: { type: "slider", key: "speakRate", min: SPEAK_RATE.min, max: SPEAK_RATE.max, step: SPEAK_RATE.step, displayFormat: (v: number) => `${v.toFixed(1)}×` },
-      },
-    ];
-    if (s.exportEnabled && this.readiness === "ready") {
-      speakItems.push({
-        name: t("settings.speakWithLoadable.name"),
-        desc: t("settings.speakWithLoadable.desc"),
-        control: { type: "toggle", key: "speakWithLoadable" },
-      });
-    }
-    speakItems.push(statusBarSettingDefinition({
-      value: statusBarEnabled(s.showStatusBar),
-      onChange: (v) => this.setControlValue("showStatusBar", v),
-      strings: { lang: getLang() === "de" ? "de" : "en" },
-    }));
-
-    const exportItems: Def[] = [
-      { name: t("settings.exportEnabled.name"), desc: t("settings.exportEnabled.desc"), control: { type: "toggle", key: "exportEnabled" } },
-    ];
-    if (s.exportEnabled) {
-      const voiceOptionsForExport: Record<string, string> = {};
-      for (const e of this.host.loadableEngines) voiceOptionsForExport[e.id] = this.voiceOptionLabel(e);
-      exportItems.push(
-        {
-          name: t("settings.exportEngineId.name"),
-          desc: t("settings.exportEngineId.desc"),
-          control: { type: "dropdown", key: "exportEngineId", options: voiceOptionsForExport },
-        },
-        { name: this.host.selectedEngine().label, desc: this.engineDesc(), render: (setting) => this.renderEngineRow(setting) },
-        {
-          name: t("settings.exportProfile.name"),
-          desc: t("settings.exportProfile.desc"),
-          control: { type: "dropdown", key: "exportProfile", options: { "phone-8k": t("settings.exportProfile.phone8k"), native: t("settings.exportProfile.native") } },
-        },
-        { name: t("settings.exportFolder.name"), desc: t("settings.exportFolder.desc"), render: (setting) => this.renderFolder(setting) },
-        { name: t("settings.exportFilePattern.name"), desc: t("settings.exportFilePattern.desc"), control: { type: "text", key: "exportFilePattern" } },
-        { name: t("settings.exportInsertLink.name"), desc: t("settings.exportInsertLink.desc"), control: { type: "toggle", key: "exportInsertLink" } },
-      );
-    }
-
-    // Opt-in wie beim Export: ohne Haken erscheint kein Kontextmenue-Eintrag und
-    // es wird nichts angesprochen. Die Adresszeile kommt erst mit dem Haken —
-    // bedingte Zeilen weglassen statt `visible:false` (AGENTS.md).
-    const transcribeItems: Def[] = [
-      { name: t("settings.transcribeEnabled.name"), desc: t("settings.transcribeEnabled.desc"), control: { type: "toggle", key: "transcribeEnabled" } },
-    ];
-    if (s.transcribeEnabled) {
-      transcribeItems.push({
-        name: t("settings.transcribeBackend.name"),
-        desc: t("settings.transcribeBackend.desc"),
-        control: {
-          type: "dropdown",
-          key: "transcribeBackend",
-          options: { localhost: t("settings.transcribeBackend.localhost"), shortcuts: t("settings.transcribeBackend.shortcuts") },
-        },
-      });
-      if (s.transcribeBackend === "localhost") {
-        transcribeItems.push({
-          name: t("settings.transcribeServiceUrl.name"),
-          desc: t("settings.transcribeServiceUrl.desc"),
-          control: { type: "text", key: "transcribeServiceUrl" },
-        });
-      } else {
-        transcribeItems.push(
-          { name: t("settings.transcribeShortcutName.name"), desc: t("settings.transcribeShortcutName.desc"), control: { type: "text", key: "transcribeShortcutName" } },
-          {
-            name: t("settings.transcribeShortcutTimeoutMs.name"),
-            desc: t("settings.transcribeShortcutTimeoutMs.desc"),
-            control: { type: "number", key: "transcribeShortcutTimeoutMs" },
-          },
-        );
-      }
-    }
-
-    // Drittes Opt-in, unabhängig von Export und Umschrift: TTS als Datei über den Kurzbefehl —
-    // macht das Vorlesen erstmals mobil nutzbar (bedingte Zeilen weglassen, nicht `visible:false`).
-    const ttsItems: Def[] = [
-      { name: t("settings.ttsShortcutEnabled.name"), desc: t("settings.ttsShortcutEnabled.desc"), control: { type: "toggle", key: "ttsShortcutEnabled" } },
-    ];
-    if (s.ttsShortcutEnabled) {
-      ttsItems.push(
-        { name: t("settings.ttsShortcutName.name"), desc: t("settings.ttsShortcutName.desc"), control: { type: "text", key: "ttsShortcutName" } },
-        { name: t("settings.ttsShortcutFolder.name"), desc: t("settings.ttsShortcutFolder.desc"), control: { type: "folder", key: "ttsShortcutFolder" } },
-        { name: t("settings.ttsShortcutTimeoutMs.name"), desc: t("settings.ttsShortcutTimeoutMs.desc"), control: { type: "number", key: "ttsShortcutTimeoutMs" } },
-      );
-    }
-
+    const exportOn = (): boolean => cur().exportEnabled;
+    const transcribeOn = (): boolean => cur().transcribeEnabled;
+    const transcribeShortcut = (): boolean => cur().transcribeEnabled && cur().transcribeBackend === "shortcuts";
+    const ttsOn = (): boolean => cur().ttsShortcutEnabled;
+    const timeout = (key: "transcribeShortcutTimeoutMs" | "ttsShortcutTimeoutMs", descKey: string, visible: () => boolean): Def => ({
+      ...shortcutTimeoutDefinition<Key>({
+        key, defaultSeconds: DEFAULT_SETTINGS[key] / 1000, minSeconds: SHORTCUT_TIMEOUT_MS.min / 1000, maxSeconds: SHORTCUT_TIMEOUT_MS.max / 1000, desc: t(descKey), lang,
+      }),
+      visible,
+    });
     return [
-      // UI-STANDARD §8 help row: always the first element, before every group.
-      helpSettingDefinitionFor({ repo: "audio-interface", lang: getLang() }),
-      { type: "group", heading: t("settings.speak.heading"), items: speakItems },
-      { type: "group", heading: t("settings.export.heading"), items: exportItems },
-      { type: "group", heading: t("settings.transcribe.heading"), items: transcribeItems },
-      { type: "group", heading: t("settings.tts.heading"), items: ttsItems },
+      {
+        kind: "fach", name: t("settings.speak.heading"), desc: t("settings.area.speak.desc"),
+        items: [
+          {
+            name: t("settings.speakVoiceUri.name"),
+            desc: voices.length === 0 ? t("settings.speakVoiceUri.none") : t("settings.speakVoiceUri.desc"),
+            control: { type: "dropdown", key: "speakVoiceUri", options: voiceOptions },
+          },
+          {
+            name: t("settings.speakRate.name"),
+            desc: t("settings.speakRate.desc"),
+            control: { type: "slider", key: "speakRate", min: SPEAK_RATE.min, max: SPEAK_RATE.max, step: SPEAK_RATE.step, displayFormat: (v: number) => `${v.toFixed(1)}×` },
+          },
+          {
+            name: t("settings.speakWithLoadable.name"),
+            desc: t("settings.speakWithLoadable.desc"),
+            control: { type: "toggle", key: "speakWithLoadable" },
+            visible: () => cur().exportEnabled && this.readiness === "ready",
+          },
+        ],
+      },
+      {
+        kind: "fach", name: t("settings.export.heading"), desc: t("settings.area.export.desc"),
+        items: [
+          { name: t("settings.exportEnabled.name"), desc: t("settings.exportEnabled.desc"), control: { type: "toggle", key: "exportEnabled" } },
+          {
+            name: t("settings.exportEngineId.name"),
+            desc: t("settings.exportEngineId.desc"),
+            control: { type: "dropdown", key: "exportEngineId", options: this.exportVoiceOptions() },
+            visible: exportOn,
+          },
+          { name: this.host.selectedEngine().label, desc: this.engineDesc(), render: (setting) => this.renderEngineRow(setting), visible: exportOn },
+          {
+            name: t("settings.exportProfile.name"),
+            desc: t("settings.exportProfile.desc"),
+            control: { type: "dropdown", key: "exportProfile", options: { "phone-8k": t("settings.exportProfile.phone8k"), native: t("settings.exportProfile.native") } },
+            visible: exportOn,
+          },
+          { name: t("settings.exportInsertLink.name"), desc: t("settings.exportInsertLink.desc"), control: { type: "toggle", key: "exportInsertLink" }, visible: exportOn },
+        ],
+      },
+      {
+        // Opt-in wie beim Export: ohne Haken erscheint kein Kontextmenü-Eintrag und es wird nichts angesprochen.
+        kind: "fach", name: t("settings.transcribe.heading"), desc: t("settings.area.transcribe.desc"),
+        items: [
+          { name: t("settings.transcribeEnabled.name"), desc: t("settings.transcribeEnabled.desc"), control: { type: "toggle", key: "transcribeEnabled" } },
+          {
+            name: t("settings.transcribeBackend.name"),
+            desc: t("settings.transcribeBackend.desc"),
+            control: {
+              type: "dropdown",
+              key: "transcribeBackend",
+              options: { localhost: t("settings.transcribeBackend.localhost"), shortcuts: t("settings.transcribeBackend.shortcuts") },
+            },
+            visible: transcribeOn,
+          },
+          {
+            name: t("settings.transcribeServiceUrl.name"),
+            desc: t("settings.transcribeServiceUrl.desc"),
+            control: { type: "text", key: "transcribeServiceUrl" },
+            visible: () => cur().transcribeEnabled && cur().transcribeBackend === "localhost",
+          },
+          { ...shortcutNameDefinition<Key>({ key: "transcribeShortcutName", defaultName: DEFAULT_SETTINGS.transcribeShortcutName, desc: t("settings.transcribeShortcutName.desc"), lang }), visible: transcribeShortcut },
+          timeout("transcribeShortcutTimeoutMs", "settings.transcribeShortcutTimeoutMs.desc", transcribeShortcut),
+        ],
+      },
+      {
+        // Drittes Opt-in, unabhängig von Export und Umschrift: TTS als Datei über den Kurzbefehl, macht das Vorlesen erstmals mobil nutzbar.
+        kind: "fach", name: t("settings.tts.heading"), desc: t("settings.area.tts.desc"),
+        items: [
+          { name: t("settings.ttsShortcutEnabled.name"), desc: t("settings.ttsShortcutEnabled.desc"), control: { type: "toggle", key: "ttsShortcutEnabled" } },
+          { ...shortcutNameDefinition<Key>({ key: "ttsShortcutName", defaultName: DEFAULT_SETTINGS.ttsShortcutName, desc: t("settings.ttsShortcutName.desc"), lang }), visible: ttsOn },
+          timeout("ttsShortcutTimeoutMs", "settings.ttsShortcutTimeoutMs.desc", ttsOn),
+        ],
+      },
+      {
+        kind: "storage",
+        items: [
+          { name: t("settings.exportFolder.name"), desc: t("settings.exportFolder.desc"), render: (setting) => this.renderFolder(setting), visible: exportOn },
+          // D5: Schema mit Vorschau. Dieselben Optionen wie der Export (`AUDIO_FILENAME_OPTIONS`), sonst zeigte die Vorschau etwas anderes, als entsteht.
+          {
+            ...filenameTemplateSettingDefinition({
+              value: () => cur().exportFilePattern,
+              onChange: (v) => this.setControlValue("exportFilePattern", v),
+              sample: () => ({ note: t("settings.exportFilePattern.sampleNote"), date: "2026-12-06" }),
+              filename: AUDIO_FILENAME_OPTIONS,
+              extension: ".wav",
+              placeholder: DEFAULT_SETTINGS.exportFilePattern,
+              lang,
+            }),
+            visible: exportOn,
+          },
+          { name: t("settings.ttsShortcutFolder.name"), desc: t("settings.ttsShortcutFolder.desc"), control: { type: "folder", key: "ttsShortcutFolder" }, visible: ttsOn },
+        ],
+      },
+      {
+        kind: "appearance",
+        items: [
+          // Der Kit-Schalter nimmt einen festen Wert; die Zeile baut ihn beim Zeichnen neu, damit eine wiederkehrende Unterseite den aktuellen Stand zeigt.
+          {
+            ...statusBarSettingDefinition({ value: statusBarEnabled(cur().showStatusBar), onChange: (v) => this.setControlValue("showStatusBar", v), strings: { lang } }),
+            render: (setting, group) => statusBarSettingDefinition({ value: statusBarEnabled(cur().showStatusBar), onChange: (v) => this.setControlValue("showStatusBar", v), strings: { lang } }).render(setting, group),
+          },
+        ],
+      },
     ];
+  }
+
+  /** Die ladbaren Stimmen mit Größe oder „geladen“. */
+  private exportVoiceOptions(): Record<string, string> {
+    const options: Record<string, string> = {};
+    for (const e of this.host.loadableEngines) options[e.id] = this.voiceOptionLabel(e);
+    return options;
   }
 
   private sep(): string {
@@ -249,13 +282,13 @@ export class AudioInterfaceSettingTab extends PluginSettingTab {
   }
 
   getControlValue(key: string): unknown {
-    return (this.host.settings as unknown as Record<string, unknown>)[key];
+    return this.units.toDisplay(key, (this.host.settings as unknown as Record<string, unknown>)[key]);
   }
 
   async setControlValue(key: string, value: unknown): Promise<void> {
     // Immer durch normalizeSettings: einzige Stelle, die Müllwerte abfängt (der deklarative Host
-    // prüft nur den Typ, nicht unsere Grenzen).
-    this.host.settings = normalizeSettings({ ...this.host.settings, [key]: value });
+    // prüft nur den Typ, nicht unsere Grenzen). Zeitlimits kommen in Sekunden und werden vorher in Millisekunden gewandelt.
+    this.host.settings = normalizeSettings({ ...this.host.settings, [key]: this.units.toStored(key, value) });
     await this.host.saveSettings();
     this.host.onSettingsChanged(key as keyof AudioInterfaceSettings);
     // Diese Schlüssel ändern, WELCHE Zeilen der Tab zeigt (Engine-Zeile, Vorlese-Toggle, bedingte

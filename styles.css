@@ -1,5 +1,4 @@
-/* Erzeugt aus dem obsidian-kit: AUDIO_INTERFACE_CSS (apps/audio-interface), STATUS_INDICATOR_CSS (obsidian/status-indicator), PLAYBACK_PANEL_CSS (obsidian/playback-panel) und MODEL_ROW_CSS (obsidian/model-row), wortgleich. Nicht von Hand ändern; Änderungen im Kit, dann neu vendoren. */
-
+/* Audio Interface — styles. Wortgleiche Kopie der Kit-Konstanten AUDIO_INTERFACE_CSS, STATUS_INDICATOR_CSS, PLAYBACK_PANEL_CSS, MODEL_ROW_CSS, SETTING_BODY_HOST_CSS, SETTINGS_OVERVIEW_CSS, SETTING_STATUS_CSS (obsidian-kit 0.136.0); nicht hier ändern, sondern im Kit, dann `npm run styles`. */
 /* audio-interface — nur Theme-Variablen (UI-STANDARD). */
 .audio-interface-status.is-hidden {
   display: none;
@@ -166,3 +165,26 @@
 .is-mobile .okit-model-row.setting-item { flex-wrap: wrap; }
 .is-mobile .okit-model-row.setting-item .setting-item-info { flex: 1 1 100%; }
 .is-mobile .okit-model-row.setting-item .setting-item-control { flex: 1 1 100%; }
+
+/* Der Wirt steht in der Kartengruppe wie eine Zeile: seitlicher Abstand und Trennlinie wie bei den Nachbarn. flow-root hält die Abstände der Kinder im Wirt. */
+.setting-group .okit-setting-body:not(.setting-item) { display: flow-root; position: relative; padding-inline: var(--setting-items-padding-x); }
+.setting-group .okit-setting-body:not(.setting-item):not(:first-child)::before {
+  content: ""; position: absolute; top: calc(-1 * var(--border-width)); inset-inline: var(--setting-items-padding-x);
+  border-top: var(--setting-items-divider-width) solid var(--setting-items-divider-color);
+}
+/* Eigene Zeilen im Block stehen schon eingerückt: ihr seitlicher Abstand entfällt, auch in einer Hülle. */
+.setting-group .okit-setting-body:not(.setting-item) > * { --setting-items-padding-x: 0px; }
+/* Anderer Inhalt bekommt oben und unten den Zeilenabstand; steht vorn oder hinten eine eigene Zeile, bringt sie ihn mit. */
+.setting-group .okit-setting-body:not(.setting-item) > :first-child:not(.setting-item) { margin-top: var(--setting-items-padding-y); }
+.setting-group .okit-setting-body:not(.setting-item) > :last-child:not(.setting-item) { margin-bottom: var(--setting-items-padding-y); }
+.setting-group .okit-setting-body:not(.setting-item) > :first-child:not(.setting-item) > .setting-item:first-child { padding-top: 0; }
+.setting-group .okit-setting-body:not(.setting-item) > :first-child:not(.setting-item) > .setting-item:first-child::before { content: none; }
+.setting-group .okit-setting-body:not(.setting-item) > :last-child:not(.setting-item) > .setting-item:last-child { padding-bottom: 0; }
+
+.okit-overview-warning .okit-status { font-size: var(--font-ui-medium); color: var(--text-normal); }
+
+.okit-setting-status-host { flex-wrap: wrap; }
+.okit-setting-status-host > .setting-item-info { flex: 1 1 0; }
+.okit-setting-status { flex: 1 1 100%; display: flex; flex-direction: column; gap: var(--size-4-1); margin-top: var(--size-4-1); }
+.okit-setting-status:empty { display: none; }
+.okit-setting-status .okit-status-label { overflow-wrap: anywhere; }

@@ -1,9 +1,10 @@
-// vendored from obsidian-kit@0.131.0, src/apps/audio-interface/obsidian/exporter.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.136.0, src/apps/audio-interface/obsidian/exporter.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // Export-Ablauf: Markdown → Chunks → Engine → PCM → (Resampling, Pegel) → WAV → Vault-Datei.
 // Zustand über den Zustandsautomaten (core/run-state); die Vault-Schreibphase ist der Punkt ohne
 // Wiederkehr. Vault nur über einen schmalen Port — Node-testbar, kein `fs`.
 import { encodeWav, normalizePeak, resample, type PcmBuffer } from "../../../kit/pcm";
-import { joinVaultPath, renderFileName } from "../core/file-naming";
+import { AUDIO_FILENAME_OPTIONS, joinVaultPath } from "../core/file-naming";
+import { buildFilename } from "../../../kit/filename-template";
 import { firstFreeName } from "../../../kit/filename-policy";
 import { abort, begin, fail, finish, progress, type RunState } from "../core/run-state";
 import type { AudioInterfaceSettings } from "../core/settings-types";
@@ -94,7 +95,7 @@ export async function runExport(input: ExportInput, deps: ExportDeps, signal: Ab
     emit(progress(state, "writing", 0, 1));
     const folder = deps.settings.exportFolder.trim() !== "" ? deps.settings.exportFolder.trim() : input.noteFolder;
     if (folder !== "" && !deps.vault.folderExists(folder)) await deps.vault.createFolder(folder);
-    const base = renderFileName(deps.settings.exportFilePattern, { note: input.noteBasename, date: input.today });
+    const base = buildFilename(deps.settings.exportFilePattern, { note: input.noteBasename, date: input.today }, AUDIO_FILENAME_OPTIONS);
     const fileName = firstFreeName(`${base}.wav`, "file", (candidate) => deps.vault.exists(joinVaultPath(folder, candidate)), { style: "space" });
     const path = joinVaultPath(folder, fileName);
     // Reservieren im selben Takt wie die Prüfung (kein `await` dazwischen): Obsidians `createBinary` überschreibt bei zwei gleichzeitigen

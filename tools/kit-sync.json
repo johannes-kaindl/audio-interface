@@ -1,10 +1,10 @@
 {
   "sources": {
     "obsidian-kit": {
-      "ref": "0.131.0"
+      "ref": "0.136.0"
     },
     "code-kit": {
-      "ref": "0.109.0"
+      "ref": "0.115.0"
     }
   },
   "targets": [
@@ -32,7 +32,8 @@
         "asset-bytes",
         "redact",
         "regexp-escape",
-        "cli-contract"
+        "cli-contract",
+        "filename-template"
       ]
     },
     {
@@ -98,7 +99,11 @@
         "sidebar-view",
         "playback-panel",
         "main-markdown-view",
-        "plugin-settings"
+        "plugin-settings",
+        "filename-template-setting",
+        "setting-status",
+        "settings-overview",
+        "shortcut-settings"
       ],
       "rewrite": [
         [
@@ -120,7 +125,8 @@
       "source": "obsidian-kit",
       "from": "src/testing",
       "modules": [
-        "obsidian-mock"
+        "obsidian-mock",
+        "kit-css"
       ]
     },
     {
