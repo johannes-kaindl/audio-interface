@@ -40,16 +40,17 @@
   "author": "Johannes Kaindl",
   "license": "AGPL-3.0-or-later",
   "devDependencies": {
-    "@types/node": "^20",
+    "@types/node": "^22.20.7",
     "ephone": "1.0.2",
-    "esbuild": "^0.23",
+    "esbuild": "^0.28.2",
     "eslint": "^9",
     "eslint-plugin-obsidianmd": "^0.6.0",
     "obsidian": "latest",
     "onnxruntime-web": "1.27.0",
     "typescript": "^5.5",
     "typescript-eslint": "^8",
-    "vitest": "^2",
+    "vite": "^7.3.8",
+    "vitest": "^5.1.2",
     "ws": "^8"
   }
 }
