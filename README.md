@@ -57,7 +57,7 @@ Source: [git.jkaindl.de/jkaindl/audio-interface](https://git.jkaindl.de/jkaindl/
 ## Usage
 
 1. Open a note and run **Read note aloud** (command palette), or click the ribbon icon to open the workbench and press **Read note aloud** there. Select some text first and use **Read selection aloud** for just that part.
-2. **Pause / resume reading** and **Stop reading / cancel export** are commands too — or click the status bar item, which shows the progress while the plugin speaks.
+2. **Pause / resume reading** and **Stop reading / cancel export or download** are commands too — or click the status bar item, which shows the progress while the plugin speaks.
 3. To export: enable WAV export in the settings and download the voice (see below). The commands **Export note as WAV** and **Export selection as WAV** appear in the palette as soon as the voice is ready. The file is written next to the note (or into your target folder), and a notice tells you where.
 
 <img src="https://raw.githubusercontent.com/johannes-kaindl/audio-interface/main/docs/images/command-palette.png" width="820" alt="The command palette filtered to Audio Interface, listing all six commands: read note aloud, export note as WAV, read selection aloud, pause / resume reading, export selection as WAV, stop reading / cancel export">
@@ -138,9 +138,10 @@ The plugin adds commands to Obsidian's command line interface (it has to be swit
 | Command | Parameters | What it does |
 |---|---|---|
 | `audio-interface:status` | | Reads: the commands, what is running (reading, export, download) and the switches of the settings. No address, Shortcut name or folder |
-| `audio-interface:stop` | `dry-run` | The command **Stop reading / cancel export**: ends the reading, a running WAV export and a running voice download |
+| `audio-interface:stop` | `dry-run` | The command **Stop reading / cancel export or download**: ends the reading, a running WAV export and a running voice download |
 | `audio-interface:toggle-pause` | `dry-run` | The command **Pause / resume reading**; refused when nothing is being read |
 | `audio-interface:transcribe-text` | exactly one of `path=`, `file=` (an audio file) | Reads: returns the transcript from the local service; writes no note |
+| `audio-interface:remove-voice` | `delete`, or `dry-run` | Deletes the downloaded files of the selected voice, like **Remove** in the settings; refused while a download, an export or reading aloud runs |
 
 `path=` is an exact path from the vault root, `file=` is resolved like a wikilink. `stop` and `toggle-pause` change only what the plugin is doing, no file; `dry-run` shows what they would do.
 

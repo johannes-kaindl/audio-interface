@@ -22,7 +22,7 @@ async function load() {
 }
 
 describe("main.ts", () => {
-  it("montiert die Kit-App: neun Kommandos, die Werkbank-Ansicht, ein Settings-Tab, vier CLI-Aktionen und die Anbieter-API v1 am Plugin-Objekt", async () => {
+  it("montiert die Kit-App: neun Kommandos, die Werkbank-Ansicht, ein Settings-Tab, fünf CLI-Aktionen und die Anbieter-API v1 am Plugin-Objekt", async () => {
     const plugin = await load();
     const api: AudioProviderApi = plugin.api;
     expect(api.version).toBe(1);
@@ -33,7 +33,7 @@ describe("main.ts", () => {
     expect(mock.commands).toHaveLength(9);
     expect(Object.keys(mock.views)).toEqual(["audio-interface-view"]);
     expect(mock.settingTabs).toHaveLength(1);
-    expect(Object.keys(mock.cliHandlers)).toEqual(["audio-interface:status", "audio-interface:stop", "audio-interface:toggle-pause", "audio-interface:transcribe-text"]);
+    expect(Object.keys(mock.cliHandlers)).toEqual(["audio-interface:status", "audio-interface:stop", "audio-interface:toggle-pause", "audio-interface:transcribe-text", "audio-interface:remove-voice"]);
   });
 
   it("die Stimmen kommen aus dem generierten Manifest dieses Repos: geteilte Laufzeit zuerst, dann Modell und Config je Stimme", async () => {

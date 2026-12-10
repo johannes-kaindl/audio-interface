@@ -57,7 +57,7 @@ Quelle: [git.jkaindl.de/jkaindl/audio-interface](https://git.jkaindl.de/jkaindl/
 ## Verwendung
 
 1. Notiz öffnen und **Notiz vorlesen** ausführen (Befehlspalette), oder über das Ribbon-Symbol die Werkbank öffnen und dort **Notiz vorlesen** drücken. Für einen Teil zuerst Text markieren und **Auswahl vorlesen** nehmen.
-2. **Vorlesen pausieren / fortsetzen** und **Vorlesen stoppen / Export abbrechen** sind ebenfalls Befehle — oder ein Klick auf den Statusleisten-Eintrag, der den Fortschritt anzeigt.
+2. **Vorlesen pausieren / fortsetzen** und **Vorlesen stoppen / Export oder Download abbrechen** sind ebenfalls Befehle — oder ein Klick auf den Statusleisten-Eintrag, der den Fortschritt anzeigt.
 3. Für den Export: WAV-Export in den Einstellungen einschalten und die Stimme laden (siehe unten). Die Befehle **Notiz als WAV vertonen** und **Auswahl als WAV vertonen** erscheinen in der Palette, sobald die Stimme bereit ist. Die Datei landet neben der Notiz (oder im Zielordner); ein Hinweis nennt den Pfad.
 
 <img src="https://raw.githubusercontent.com/johannes-kaindl/audio-interface/main/docs/images/command-palette.png" width="820" alt="Die Befehlspalette gefiltert auf Audio Interface mit allen sechs Befehlen (englische Oberfläche): Notiz vorlesen, Notiz als WAV vertonen, Auswahl vorlesen, Pause/Weiter, Auswahl als WAV vertonen, Stoppen">
@@ -138,9 +138,10 @@ Das Plugin ergänzt Befehle in Obsidians Befehlszeilen-Schnittstelle (sie muss i
 | Befehl | Parameter | Wirkung |
 |---|---|---|
 | `audio-interface:status` | | Liest: die Befehle, was gerade läuft (Vorlesen, Export, Download) und die Schalter der Einstellungen. Keine Adresse, kein Kurzbefehl-Name, kein Ordner |
-| `audio-interface:stop` | `dry-run` | Der Befehl **Vorlesen stoppen / Export abbrechen**: beendet das Vorlesen, einen laufenden WAV-Export und einen laufenden Stimmen-Download |
+| `audio-interface:stop` | `dry-run` | Der Befehl **Vorlesen stoppen / Export oder Download abbrechen**: beendet das Vorlesen, einen laufenden WAV-Export und einen laufenden Stimmen-Download |
 | `audio-interface:toggle-pause` | `dry-run` | Der Befehl **Vorlesen pausieren / fortsetzen**; abgelehnt, wenn nichts vorgelesen wird |
 | `audio-interface:transcribe-text` | genau eines von `path=`, `file=` (eine Audiodatei) | Liest: gibt die Umschrift des lokalen Diensts zurück; schreibt keine Notiz |
+| `audio-interface:remove-voice` | `delete` oder `dry-run` | Löscht die geladenen Dateien der gewählten Stimme wie **Entfernen** in den Einstellungen; abgelehnt, solange Download, Export oder Vorlesen läuft |
 
 `path=` ist ein genauer Pfad ab der Vault-Wurzel, `file=` wird wie ein Wikilink aufgelöst. `stop` und `toggle-pause` ändern nur, was das Plugin gerade tut, keine Datei; `dry-run` zeigt, was sie täten.
 
