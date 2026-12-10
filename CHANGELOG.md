@@ -4,6 +4,22 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+## [0.13.0] — 2026-12-10
+
+### Added
+
+- CLI action `remove-voice delete`.
+
+### Changed
+
+- "Stop reading / cancel export or download" says what it does; settings search tells the two Shortcut rows apart.
+
+### Fixed
+
+- The plugin API `transcribe` now respects "Turn audio files into text" (off: `backend-unavailable`) and returns errors instead of throwing; the same file can no longer be transcribed twice at once.
+- In reading view, read aloud and WAV export (note and selection) use the text shown, and the WAV link is no longer silently lost (you get a notice).
+- The workbench shows an export result only on its own note and keeps keyboard focus while saving; the transcription setting describes the Apple Shortcut backend correctly.
+
 ## [0.12.0] — 2026-12-08
 
 ### Changed

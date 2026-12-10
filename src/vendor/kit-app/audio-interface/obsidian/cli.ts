@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.136.0, src/apps/audio-interface/obsidian/cli.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.145.0, src/apps/audio-interface/obsidian/cli.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // The plugin's actions at the Obsidian CLI (`audio-interface:<name>`), under the contract of the kit (`cli-actions`).
 // Each action translates parameters into the call the surface makes and the result into an answer; the work itself stays in
 // the plugin (`main.ts`, `speaker.ts`, `plugin-api.ts`). The answers are English and do not go through the plugin's i18n.
@@ -27,8 +27,12 @@ export interface AudioCliHost {
   systemVoiceAvailable(): boolean;
   /** The command "Pause / resume reading". */
   togglePause(): void;
-  /** The command "Stop reading / cancel export". */
+  /** The command "Stop reading / cancel export or download". */
   stop(): void;
+  /** The selected downloadable voice and how many of its cached files "Remove" in the settings would delete. */
+  voiceRemoval(): Promise<{ voice: string; files: number }>;
+  /** "Remove" of the voice row in the settings. */
+  removeVoice(): Promise<void>;
   /** `transcribe` of the plugin API. */
   transcribe(vaultPath: string): Promise<string | AudioProviderError>;
   timers: TimeoutTimers;
@@ -82,7 +86,7 @@ type Stoppable = "reading" | "export" | "download";
 interface Found { stops: Stoppable[]; tooLate: Stoppable[] }
 const STOPPABLE_LABEL: Record<Stoppable, string> = { reading: "the reading", export: "the WAV export", download: "the voice download" };
 
-/** What the command "Stop reading / cancel export" would end now, and what runs but can no longer be cancelled. */
+/** What the command "Stop reading / cancel export or download" would end now, and what runs but can no longer be cancelled. */
 function stoppable(host: AudioCliHost): Found {
   const found: Found = { stops: [], tooLate: [] };
   if (host.playback().kind !== "idle") found.stops.push("reading");
@@ -190,11 +194,28 @@ async function transcribeText(host: AudioCliHost, call: CliCall): Promise<CliOut
   };
 }
 
+/** Removing the voice ends its worker: not while something may be using it or still writing it. */
+function voiceInUse(host: AudioCliHost): string | null {
+  if (isBusy(host.downloadRun())) return "a voice is being downloaded";
+  if (isBusy(host.exportRun())) return "a WAV export is running";
+  return host.playback().kind === "idle" ? null : "something is being read aloud";
+}
+
+async function removeVoice(host: AudioCliHost, preview: boolean): Promise<CliOutcome> {
+  const { voice, files } = await host.voiceRemoval();
+  const data = { voice, files };
+  if (files === 0) return { summary: `No downloaded files of the voice ${voice} to remove.`, effect: "unchanged", data };
+  const busy = voiceInUse(host);
+  if (busy !== null) throw new CliActionError("refused", busy, "Wait for it to finish or end it with the stop action.");
+  if (!preview) await host.removeVoice();
+  return { summary: `${preview ? "Would remove" : "Removed"} the downloaded voice ${voice} (${files} files).`, effect: "deleted", data };
+}
+
 export function audioCliActions(host: AudioCliHost): CliAction[] {
   return [
     {
       name: "stop",
-      description: 'Stop reading aloud, cancel a running WAV export and a running voice download (the command "Stop reading / cancel export"). '
+      description: 'Stop reading aloud, cancel a running WAV export and a running voice download (the command "Stop reading / cancel export or download"). '
         + "A running transcription, a spoken-word file made by a Shortcut and a call through the plugin API are not stopped.",
       writes: true,
       dryRun: true,
@@ -219,6 +240,17 @@ export function audioCliActions(host: AudioCliHost): CliAction[] {
       writes: false,
       scope: ["path", "file"],
       run: (call) => transcribeText(host, call),
+    },
+    {
+      name: "remove-voice",
+      description: 'Delete the downloaded files of the selected voice from the cache of this Obsidian profile (it applies to all vaults of the profile), like "Remove" in the settings; '
+        + "files another downloaded voice needs stay. It can be downloaded again in the app. Needs the switch delete.",
+      writes: true,
+      dryRun: true,
+      stateOnly: true,
+      confirm: "delete",
+      preview: () => removeVoice(host, true),
+      run: () => removeVoice(host, false),
     },
   ];
 }

@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.136.0, src/apps/audio-interface/worker/piper-worker.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.145.0, src/apps/audio-interface/worker/piper-worker.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // Piper-TTS im Worker: ORT (CPU-WASM) + eSpeak-NG-Phonemisierung (ephone, GPL-3.0-or-later).
 // Wird als Release-Asset ausgeliefert, nie in main.js gebündelt (Spec §5). Läuft aus einer Blob-URL;
 // alle Binärdaten (WASM, Modell) kommen per Nachricht — der Worker lädt selbst nichts nach.

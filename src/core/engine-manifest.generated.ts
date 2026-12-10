@@ -9,7 +9,7 @@ export const PIPER_SHARED_ASSETS: AssetFile[] = [
     "key": "worker",
     "fileName": "piper-worker.js",
     "bytes": 2833565,
-    "sha256": "a2c139c49b1652ad5f2513170cd44ce25162d104b8aac7b2744e87f3ab846604",
+    "sha256": "92dd1997ccf59373968c0581d637e96cef8e3be2dffde7aaac0098c95ae6349a",
     "license": "AGPL-3.0-or-later (enthält ephone/eSpeak-NG GPL-3.0-or-later, onnxruntime-web MIT)"
   },
   {

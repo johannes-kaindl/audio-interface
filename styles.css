@@ -1,4 +1,4 @@
-/* Audio Interface — styles. Wortgleiche Kopie der Kit-Konstanten AUDIO_INTERFACE_CSS, STATUS_INDICATOR_CSS, PLAYBACK_PANEL_CSS, MODEL_ROW_CSS, SETTING_BODY_HOST_CSS, SETTINGS_OVERVIEW_CSS, SETTING_STATUS_CSS (obsidian-kit 0.136.0); nicht hier ändern, sondern im Kit, dann `npm run styles`. */
+/* Audio Interface — styles. Wortgleiche Kopie der Kit-Konstanten AUDIO_INTERFACE_CSS, STATUS_INDICATOR_CSS, PLAYBACK_PANEL_CSS, MODEL_ROW_CSS, SETTING_BODY_HOST_CSS, SETTINGS_OVERVIEW_CSS, SETTING_STATUS_CSS (obsidian-kit 0.145.0); nicht hier ändern, sondern im Kit, dann `npm run styles`. */
 /* audio-interface — nur Theme-Variablen (UI-STANDARD). */
 .audio-interface-status.is-hidden {
   display: none;
@@ -115,7 +115,8 @@
 .audio-interface-row button {
   flex: 0 0 auto;
 }
-.audio-interface-row button[aria-disabled="true"] {
+.audio-interface-row button[aria-disabled="true"],
+.audio-interface-cancel[aria-disabled="true"] {
   opacity: 0.6;
   cursor: default;
 }
@@ -180,6 +181,8 @@
 .setting-group .okit-setting-body:not(.setting-item) > :first-child:not(.setting-item) > .setting-item:first-child { padding-top: 0; }
 .setting-group .okit-setting-body:not(.setting-item) > :first-child:not(.setting-item) > .setting-item:first-child::before { content: none; }
 .setting-group .okit-setting-body:not(.setting-item) > :last-child:not(.setting-item) > .setting-item:last-child { padding-bottom: 0; }
+/* Eine geschlossene Klapp-Sektion (collapsibleSection) am Ende des Wirts: unter ihrer Überschrift steht nichts, die Linie trennte nur Leerraum ab. */
+.setting-group .okit-setting-body:not(.setting-item) > .okit-collapsible.is-collapsed:last-child > .okit-collapsible-header { border-bottom: 0; }
 
 .okit-overview-warning .okit-status { font-size: var(--font-ui-medium); color: var(--text-normal); }
 

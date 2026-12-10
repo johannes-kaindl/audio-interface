@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.136.0, src/apps/audio-interface/obsidian/view.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.145.0, src/apps/audio-interface/obsidian/view.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 /** Die Werkbank: die eine Seitenleisten-Ansicht von Audio Interface (UI-STANDARD §1). Drei Bereiche (Wiedergabe, Als Audiodatei, Transkribieren) und ein Leerzustand.
  *  Die Ansicht kennt weder Plugin noch Engine: das Modell kommt fertig aus dem Host, Aktionen gehen als Rückrufe hinaus. Das Gerüst wird einmal gebaut und dann an Ort und Stelle
  *  gezeichnet, damit Fokus, Regler und die Knöpfe unter dem Mauszeiger beim Wechsel der Notiz bestehen bleiben. */
@@ -192,7 +192,7 @@ export class AudioWorkbenchView extends ItemView {
     const runCount = head.createSpan({ cls: "audio-interface-count" });
     const runBar = run.createEl("progress", { cls: "audio-interface-progress", attr: { "aria-label": t("view.export.progress") } });
     const cancel = run.createEl("button", { cls: "audio-interface-cancel", text: t("view.export.cancel"), attr: { type: "button" } });
-    cancel.addEventListener("click", () => { if (!cancel.disabled) this.host.cancelExport(); });
+    cancel.addEventListener("click", () => { if (cancel.getAttribute("aria-disabled") !== "true") this.host.cancelExport(); });
     const outcome = buildStatus(section, `audio-interface-outcome ${HIDDEN}`);
     outcome.statusEl.setAttribute("role", "status");
     return { starts, startButtons, exportHint, exportHintText, run, runStatus, runCount, runBar, cancel, outcome };
@@ -247,7 +247,8 @@ export class AudioWorkbenchView extends ItemView {
       } else {
         parts.runBar.removeAttribute("value");
       }
-      parts.cancel.disabled = !run.canAbort;
+      // `aria-disabled` statt `disabled`: ein gesperrter Knopf verlöre den Tastaturfokus, und er käme nach dem Lauf nicht zu den Starts zurück.
+      parts.cancel.setAttribute("aria-disabled", run.canAbort ? "false" : "true");
       if (wasOnStart) parts.cancel.focus();
     } else {
       this.runStatusText = "";

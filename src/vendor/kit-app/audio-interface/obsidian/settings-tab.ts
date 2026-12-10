@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.136.0, src/apps/audio-interface/obsidian/settings-tab.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.145.0, src/apps/audio-interface/obsidian/settings-tab.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // Einstellungsseite aus der Kit-Übersicht (Einstellungs-Angleichung Runde 2): `getSettingDefinitions()` gibt nur `settingsOverviewDefinitions` aus `areas()` zurück (Hilfe-Zeile oben, ab 20 Zeilen eine
 // Unterseite je Bereich). Bedingte Zeilen tragen `visible` (nicht mehr weggelassen): die Zählregel der Übersicht zählt alle deklarierten Zeilen, damit die Gestalt nicht beim Umschalten kippt.
 // Zeitlimits zeigt der Tab in Sekunden und speichert Millisekunden unter dem alten Schlüssel (D8, `timeoutUnits`).
@@ -86,9 +86,12 @@ export class AudioInterfaceSettingTab extends PluginSettingTab {
     const transcribeOn = (): boolean => cur().transcribeEnabled;
     const transcribeShortcut = (): boolean => cur().transcribeEnabled && cur().transcribeBackend === "shortcuts";
     const ttsOn = (): boolean => cur().ttsShortcutEnabled;
-    const timeout = (key: "transcribeShortcutTimeoutMs" | "ttsShortcutTimeoutMs", descKey: string, visible: () => boolean): Def => ({
+    // Beide Kurzbefehle haben eine Zeile „Name“ und eine „Zeitlimit“: der Such-Alias sagt, zu welchem sie gehören.
+    const transcribeAliases = [t("settings.transcribeShortcut.alias")];
+    const ttsAliases = [t("settings.ttsShortcut.alias")];
+    const timeout = (key: "transcribeShortcutTimeoutMs" | "ttsShortcutTimeoutMs", descKey: string, aliases: string[], visible: () => boolean): Def => ({
       ...shortcutTimeoutDefinition<Key>({
-        key, defaultSeconds: DEFAULT_SETTINGS[key] / 1000, minSeconds: SHORTCUT_TIMEOUT_MS.min / 1000, maxSeconds: SHORTCUT_TIMEOUT_MS.max / 1000, desc: t(descKey), lang,
+        key, aliases, defaultSeconds: DEFAULT_SETTINGS[key] / 1000, minSeconds: SHORTCUT_TIMEOUT_MS.min / 1000, maxSeconds: SHORTCUT_TIMEOUT_MS.max / 1000, desc: t(descKey), lang,
       }),
       visible,
     });
@@ -138,7 +141,8 @@ export class AudioInterfaceSettingTab extends PluginSettingTab {
         // Opt-in wie beim Export: ohne Haken erscheint kein Kontextmenü-Eintrag und es wird nichts angesprochen.
         kind: "fach", name: t("settings.transcribe.heading"), desc: t("settings.area.transcribe.desc"),
         items: [
-          { name: t("settings.transcribeEnabled.name"), desc: t("settings.transcribeEnabled.desc"), control: { type: "toggle", key: "transcribeEnabled" } },
+          // Wohin die Aufnahme geht, hängt am Backend: was der Kurzbefehl damit tut, bestimmt der Kurzbefehl.
+          { name: t("settings.transcribeEnabled.name"), desc: t(cur().transcribeBackend === "shortcuts" ? "settings.transcribeEnabled.descShortcuts" : "settings.transcribeEnabled.desc"), control: { type: "toggle", key: "transcribeEnabled" } },
           {
             name: t("settings.transcribeBackend.name"),
             desc: t("settings.transcribeBackend.desc"),
@@ -155,8 +159,8 @@ export class AudioInterfaceSettingTab extends PluginSettingTab {
             control: { type: "text", key: "transcribeServiceUrl" },
             visible: () => cur().transcribeEnabled && cur().transcribeBackend === "localhost",
           },
-          { ...shortcutNameDefinition<Key>({ key: "transcribeShortcutName", defaultName: DEFAULT_SETTINGS.transcribeShortcutName, desc: t("settings.transcribeShortcutName.desc"), lang }), visible: transcribeShortcut },
-          timeout("transcribeShortcutTimeoutMs", "settings.transcribeShortcutTimeoutMs.desc", transcribeShortcut),
+          { ...shortcutNameDefinition<Key>({ key: "transcribeShortcutName", defaultName: DEFAULT_SETTINGS.transcribeShortcutName, desc: t("settings.transcribeShortcutName.desc"), aliases: transcribeAliases, lang }), visible: transcribeShortcut },
+          timeout("transcribeShortcutTimeoutMs", "settings.transcribeShortcutTimeoutMs.desc", transcribeAliases, transcribeShortcut),
         ],
       },
       {
@@ -164,8 +168,8 @@ export class AudioInterfaceSettingTab extends PluginSettingTab {
         kind: "fach", name: t("settings.tts.heading"), desc: t("settings.area.tts.desc"),
         items: [
           { name: t("settings.ttsShortcutEnabled.name"), desc: t("settings.ttsShortcutEnabled.desc"), control: { type: "toggle", key: "ttsShortcutEnabled" } },
-          { ...shortcutNameDefinition<Key>({ key: "ttsShortcutName", defaultName: DEFAULT_SETTINGS.ttsShortcutName, desc: t("settings.ttsShortcutName.desc"), lang }), visible: ttsOn },
-          timeout("ttsShortcutTimeoutMs", "settings.ttsShortcutTimeoutMs.desc", ttsOn),
+          { ...shortcutNameDefinition<Key>({ key: "ttsShortcutName", defaultName: DEFAULT_SETTINGS.ttsShortcutName, desc: t("settings.ttsShortcutName.desc"), aliases: ttsAliases, lang }), visible: ttsOn },
+          timeout("ttsShortcutTimeoutMs", "settings.ttsShortcutTimeoutMs.desc", ttsAliases, ttsOn),
         ],
       },
       {
@@ -191,11 +195,7 @@ export class AudioInterfaceSettingTab extends PluginSettingTab {
       {
         kind: "appearance",
         items: [
-          // Der Kit-Schalter nimmt einen festen Wert; die Zeile baut ihn beim Zeichnen neu, damit eine wiederkehrende Unterseite den aktuellen Stand zeigt.
-          {
-            ...statusBarSettingDefinition({ value: statusBarEnabled(cur().showStatusBar), onChange: (v) => this.setControlValue("showStatusBar", v), strings: { lang } }),
-            render: (setting, group) => statusBarSettingDefinition({ value: statusBarEnabled(cur().showStatusBar), onChange: (v) => this.setControlValue("showStatusBar", v), strings: { lang } }).render(setting, group),
-          },
+          statusBarSettingDefinition({ value: () => statusBarEnabled(cur().showStatusBar), onChange: (v) => this.setControlValue("showStatusBar", v), strings: { lang } }),
         ],
       },
     ];

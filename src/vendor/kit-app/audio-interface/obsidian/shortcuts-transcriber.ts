@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.136.0, src/apps/audio-interface/obsidian/shortcuts-transcriber.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.145.0, src/apps/audio-interface/obsidian/shortcuts-transcriber.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // Zweites Backend für die Umschrift, neben dem localhost-Dienst (transcriber.ts): Kurzbefehl statt
 // HTTP. Reicht nur den Vault-relativen Pfad durch — „Audio transkribieren" lädt die Datei selbst
 // per „Datei abrufen" und nimmt m4a direkt (gemessen im Spike); die WAV-Dekodier-Strecke des

@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.136.0, src/apps/audio-interface/obsidian/plugin-api.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.145.0, src/apps/audio-interface/obsidian/plugin-api.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // Anbieter-API v1 (Welle 13, Baustein 5) — Vertrag aus dem Kit (`vendor/kit/audio-provider.ts`).
 // REGISTRY-Muster „Anbieter-API v1": dünner Adapter vor den internen Backends, nie die Fassade
 // selbst; Fehler sind Werte, keine Ausnahmen (außer bei den injizierten Backend-Aufrufen selbst,
@@ -17,6 +17,10 @@ import { errorMessage } from "../../../kit/error-message";
 import { isAbortError, raceAbort } from "../../../kit/race-abort";
 
 export interface AudioProviderApiDeps {
+  /** Das Opt-in „Audiodateien in Text umwandeln“. Aus heißt: kein Backend wird angesprochen, auch nicht über die API. */
+  transcribeEnabled: () => boolean;
+  /** Belegt die Datei für die Dauer der Umschrift; `null` = sie läuft schon (auch aus der Oberfläche). Der Rückgabewert gibt sie frei. */
+  claimTranscription: (vaultPath: string) => (() => void) | null;
   transcribeBackend: () => "localhost" | "shortcuts";
   /** Nur für den localhost-Weg: Erreichbarkeit + Bereitschaft, ohne schon Bytes zu lesen. */
   transcribeLocalhostReady: () => Promise<{ ok: true } | { ok: false; message: string }>;
@@ -95,22 +99,37 @@ function mapShortcutTtsError(e: unknown): AudioProviderError {
   return err("failed", errorMessage(e));
 }
 
+async function transcribeWith(deps: AudioProviderApiDeps, vaultPath: string): Promise<string | AudioProviderError> {
+  if (deps.transcribeBackend() === "shortcuts") {
+    const outcome = await deps.transcribeShortcut(vaultPath);
+    return outcome.ok ? outcome.text : err(mapTranscribeFailure(outcome.kind), outcome.detail);
+  }
+  const ready = await deps.transcribeLocalhostReady();
+  if (!ready.ok) return err("backend-unavailable", ready.message);
+  const bytes = await deps.readVaultBytes(vaultPath);
+  if (bytes === null) return err("not-found", `Datei nicht gefunden: ${vaultPath}`);
+  const outcome = await deps.transcribeLocalhost(bytes);
+  return outcome.ok ? outcome.text : err(mapTranscribeFailure(outcome.kind), outcome.detail);
+}
+
 export function createAudioProviderApi(deps: AudioProviderApiDeps): AudioProviderApi {
   return {
     version: AUDIO_PROVIDER_API_VERSION,
 
     async transcribe(vaultPath, opts) {
       return withAbort(opts?.signal, async () => {
-        if (deps.transcribeBackend() === "shortcuts") {
-          const outcome = await deps.transcribeShortcut(vaultPath);
-          return outcome.ok ? outcome.text : err(mapTranscribeFailure(outcome.kind), outcome.detail);
+        if (!deps.transcribeEnabled()) return err("backend-unavailable", "Die Umschrift ist in den Einstellungen von Audio Interface ausgeschaltet.");
+        const release = deps.claimTranscription(vaultPath);
+        if (release === null) return err("busy", "Diese Datei wird gerade schon umgeschrieben.");
+        // Der Vertrag sagt „wirft nie“: Dekodieren, Lesen, Anfrage und Brücke dürfen werfen und werden hier zum Fehlerwert.
+        // Freigegeben wird erst, wenn das Backend fertig ist, auch wenn der Aufrufer vorher abgebrochen hat.
+        try {
+          return await transcribeWith(deps, vaultPath);
+        } catch (e) {
+          return err("failed", errorMessage(e));
+        } finally {
+          release();
         }
-        const ready = await deps.transcribeLocalhostReady();
-        if (!ready.ok) return err("backend-unavailable", ready.message);
-        const bytes = await deps.readVaultBytes(vaultPath);
-        if (bytes === null) return err("not-found", `Datei nicht gefunden: ${vaultPath}`);
-        const outcome = await deps.transcribeLocalhost(bytes);
-        return outcome.ok ? outcome.text : err(mapTranscribeFailure(outcome.kind), outcome.detail);
       });
     },
 

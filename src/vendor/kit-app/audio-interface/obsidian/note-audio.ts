@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.136.0, src/apps/audio-interface/obsidian/note-audio.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.145.0, src/apps/audio-interface/obsidian/note-audio.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 /** Die Audiodateien, die eine Notiz einbettet (`![[aufnahme.m4a]]` oder `![](aufnahme.m4a)`), in Reihenfolge und jede einmal. Quelle ist Obsidians Zwischenspeicher, die Notiz wird nicht gelesen. */
 import type { App, TFile } from "obsidian";
 import { resolveLinkTarget } from "../../../kit-obsidian/resolve-link";

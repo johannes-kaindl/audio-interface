@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.136.0, src/apps/audio-interface/core/settings-types.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.145.0, src/apps/audio-interface/core/settings-types.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // Settings-Wahrheit + Schema. Pur.
 // Die generische Feldschleife dieser Datei IST der Kern des Kit-Moduls `pure/settings_schema`
 // (obsidian-kit 0.27.0 nennt sie in seinem Modulkopf als kanonische Quelle, zusammengefuehrt mit vier

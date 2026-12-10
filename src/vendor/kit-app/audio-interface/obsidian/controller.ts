@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.136.0, src/apps/audio-interface/obsidian/controller.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.145.0, src/apps/audio-interface/obsidian/controller.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 /** Ablauf von Audio Interface: lädt die Einstellungen, verdrahtet Stimmen, Vorlesen, Export, Umschrift, Kurzbefehle, Anbieter-API v1, Befehle, Statusleiste, CLI und Einstellungs-Tab. `plugin` trägt nur Speicher und Registrierung. */
 import { getLanguage, MarkdownView, Notice, requestUrl, TFile, type App, type Editor, type Plugin } from "obsidian";
 import { defaultExportEngineId, engineById, loadableEngines, type EngineDescriptor } from "../core/engine-manifest";
@@ -99,9 +99,10 @@ export class AudioInterfaceController {
   /** Werkbank-Ansichten, die neu zeichnen, wenn sich ein Zustand ändert. */
   private readonly listeners = new Set<() => void>();
   private playbackError: string | null = null;
-  private exportOutcome: ExportOutcome | null = null;
-  /** Vault-Pfade der Dateien, die gerade umgeschrieben werden. */
-  private readonly transcribing = new Set<string>();
+  /** Ergebnis des letzten Exports samt der Notiz, aus der er kam: die Werkbank zeigt es nur an ihr. */
+  private exportOutcome: { file: TFile; result: ExportOutcome } | null = null;
+  /** Dateien, die gerade umgeschrieben werden: das `TFile`, nicht der Pfad, weil Obsidian beim Umbenennen dasselbe Objekt behält. */
+  private readonly transcribing = new Set<TFile>();
 
   constructor(private readonly plugin: Plugin, releaseBaseUrl: string) {
     this.assetBaseUrl = releaseBaseUrl;
@@ -239,11 +240,7 @@ export class AudioInterfaceController {
       downloadState: () => this.download.state,
       startDownload: () => void this.startDownload(),
       abortDownload: () => this.download.controller?.abort(),
-      removeAssets: async () => {
-        this.piper.dispose();
-        await this.store.remove(this.selectedDescriptor(), loadableEngines());
-        await this.refreshReadiness();
-      },
+      removeAssets: () => this.removeSelectedVoice(),
       retryEngine: () => {
         this.piper.dispose();
         void this.refreshReadiness();
@@ -270,6 +267,25 @@ export class AudioInterfaceController {
     return host;
   }
 
+  /** Löscht die Dateien der gewählten Stimme; was eine andere vollständig geladene Stimme braucht, bleibt. Einstellungs-Tab und CLI gehen diesen Weg. */
+  private async removeSelectedVoice(): Promise<void> {
+    this.piper.dispose();
+    await this.store.remove(this.selectedDescriptor(), loadableEngines());
+    await this.refreshReadiness();
+  }
+
+  /** Was {@link removeSelectedVoice} löschen würde, für den Probelauf der CLI. */
+  private async voiceRemoval(): Promise<{ voice: string; files: number }> {
+    const engines = loadableEngines();
+    const selected = this.selectedDescriptor();
+    const cached = await this.store.cachedFileNames(engines);
+    const kept = new Set<string>();
+    for (const e of engines) {
+      if (e.id !== selected.id && (await this.store.status(e)) === "complete") for (const a of e.assets) kept.add(a.fileName);
+    }
+    return { voice: selected.id, files: selected.assets.filter((a) => cached.has(a.fileName) && !kept.has(a.fileName)).length };
+  }
+
   // ── Werkbank ─────────────────────────────────────────────────────────────
   private emit(): void {
     for (const listener of [...this.listeners]) listener();
@@ -290,10 +306,10 @@ export class AudioInterfaceController {
       exportEnabled: this.settings.exportEnabled,
       exportReady: exportEngineFor(this.settings, { [this.settings.exportEngineId]: this.readiness }) !== null,
       exportRun: this.exportState,
-      exportOutcome: this.exportOutcome,
+      exportOutcome: this.exportOutcome !== null && this.exportOutcome.file === main?.file ? this.exportOutcome.result : null,
       transcribeEnabled: this.settings.transcribeEnabled,
       audioFiles: main ? noteAudioFiles(this.app, main.file).map((f) => ({ path: f.path, name: f.name })) : [],
-      transcribing: this.transcribing,
+      transcribing: new Set([...this.transcribing].map((f) => f.path)),
     });
   }
 
@@ -315,7 +331,7 @@ export class AudioInterfaceController {
       },
       cancelExport: () => this.exportController?.abort(),
       transcribe: (path) => {
-        if (!this.settings.transcribeEnabled || this.transcribing.has(path)) return;
+        if (!this.settings.transcribeEnabled) return;
         const file = this.app.vault.getFileByPath(path);
         if (file !== null) void this.transcribeAudio(file);
       },
@@ -340,6 +356,11 @@ export class AudioInterfaceController {
       systemVoiceAvailable: () => this.systemSpeechAvailable,
       togglePause: () => this.speaker.togglePause(),
       stop: () => this.stopAll(),
+      voiceRemoval: () => this.voiceRemoval(),
+      removeVoice: async () => {
+        await this.removeSelectedVoice();
+        this.settingTab.refresh();
+      },
       transcribe: (vaultPath) => this.api.transcribe(vaultPath),
       timers: realClock,
     };
@@ -432,15 +453,28 @@ export class AudioInterfaceController {
     );
   }
 
-  /** Datei umschreiben und dabei als beschäftigt führen: Dateimenü und Werkbank gehen denselben Weg. */
-  private async transcribeAudio(file: TFile): Promise<void> {
-    this.transcribing.add(file.path);
+  /** Belegt eine Datei für eine Umschrift; der Rückgabewert gibt sie frei, `null` heißt: sie läuft schon. Nicht `createRunSlot` aus code-kit: der kennt einen Lauf insgesamt, hier darf je Datei einer laufen. */
+  private claimTranscription(file: TFile): (() => void) | null {
+    if (this.transcribing.has(file)) return null;
+    this.transcribing.add(file);
     this.emit();
+    return () => {
+      this.transcribing.delete(file);
+      this.emit();
+    };
+  }
+
+  /** Datei umschreiben und dabei als beschäftigt führen: Dateimenü und Werkbank gehen denselben Weg, die Plugin-API belegt dieselbe Sperre. */
+  private async transcribeAudio(file: TFile): Promise<void> {
+    const release = this.claimTranscription(file);
+    if (release === null) {
+      new Notice(t("notice.transcribeBusy", file.name));
+      return;
+    }
     try {
       await this.runTranscription(file);
     } finally {
-      this.transcribing.delete(file.path);
-      this.emit();
+      release();
     }
   }
 
@@ -572,21 +606,22 @@ export class AudioInterfaceController {
   private activeSource(scope: SpeakScope, from: "command" | "panel"): { view: MarkdownView; file: TFile; editor: Editor; text: string } | null {
     const command = from === "command" ? this.commandView() : null;
     const view = from === "panel" ? (mainMarkdownView(this.app)?.view ?? null) : (command?.view ?? null);
-    const besideNote = from === "panel" || command?.fromWorkbench === true;
     if (!view || !view.file) {
       new Notice(t("notice.noMarkdownView"));
       return null;
     }
     const editor = view.editor;
     if (scope === "selection") {
-      const sel = besideNote ? noteSelection(view) : editor.getSelection();
+      // Auch der Befehl in der Notiz: im Lesemodus trägt der Editor noch die Markierung von vor dem Umschalten.
+      const sel = noteSelection(view);
       if (sel.trim() === "") {
         new Notice(t("notice.noSelection"));
         return null;
       }
       return { view, file: view.file, editor, text: sel };
     }
-    return { view, file: view.file, editor, text: editor.getValue() };
+    // Im Lesemodus bleibt der Editor auf dem Stand vor einer Änderung von außen stehen (gemessen, Obsidian 1.15.1); die Ansicht trägt den angezeigten.
+    return { view, file: view.file, editor, text: view.getMode() === "source" ? editor.getValue() : view.getViewData() };
   }
 
   private async speakActive(scope: SpeakScope, from: "command" | "panel" = "command"): Promise<void> {
@@ -644,6 +679,11 @@ export class AudioInterfaceController {
    *  die konkreten Backend-Aufrufe. */
   private makeAudioProviderApi(): AudioProviderApi {
     return createAudioProviderApi({
+      transcribeEnabled: () => this.settings.transcribeEnabled,
+      claimTranscription: (vaultPath) => {
+        const file = this.app.vault.getFileByPath(vaultPath);
+        return file === null ? () => {} : this.claimTranscription(file);
+      },
       transcribeBackend: () => this.settings.transcribeBackend,
       transcribeLocalhostReady: async () => {
         const health = await this.transcriber.health();
@@ -705,11 +745,12 @@ export class AudioInterfaceController {
         },
         controller.signal,
       );
-      this.exportOutcome = { kind: "done", path: result.path };
+      this.exportOutcome = { file: src.file, result: { kind: "done", path: result.path } };
       new Notice(t("notice.exported", result.path, result.seconds.toFixed(1), String(result.sampleRate)));
       if (this.settings.exportInsertLink) {
         // Derselbe Editor trägt nach einem Notizwechsel im selben Tab eine andere Datei: dort gehört der Link nicht hin.
-        if (src.view.file === src.file) {
+        // Im Lesemodus ist der Editor nicht der angezeigte Puffer, ein Einfügen verpufft dort lautlos.
+        if (src.view.file === src.file && src.view.getMode() === "source") {
           const cursor = src.editor.getCursor("to");
           src.editor.replaceRange(`\n![[${result.path}]]\n`, cursor);
         } else {
@@ -718,11 +759,11 @@ export class AudioInterfaceController {
       }
     } catch (err) {
       if (err instanceof ExportError && err.code === "aborted") {
-        this.exportOutcome = { kind: "aborted" };
+        this.exportOutcome = { file: src.file, result: { kind: "aborted" } };
         new Notice(t("notice.exportAborted"));
       } else if (err instanceof ExportError && err.code === "empty") new Notice(t("notice.empty"));
       else {
-        this.exportOutcome = { kind: "failed", message: errorMessage(err) };
+        this.exportOutcome = { file: src.file, result: { kind: "failed", message: errorMessage(err) } };
         new Notice(t("notice.exportFailed", errorMessage(err)));
       }
       void this.refreshReadiness();

@@ -1,6 +1,8 @@
-// vendored from obsidian-kit@0.136.0, src/apps/audio-interface/core/piper-phonemes.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.145.0, src/apps/audio-interface/core/piper-phonemes.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // Piper-Eingabe: IPA (aus eSpeak-NG) → Phonem-Ids nach `phoneme_id_map` der Stimme. Pur.
 // Schema wie piper-phonemize: BOS `^`, dann je Zeichen (id, PAD `_`), zuletzt EOS `$`.
+
+import { isRecord } from "../../../kit/is-record";
 
 export interface PiperConfig {
   audio: { sample_rate: number };
@@ -39,10 +41,6 @@ export function ipaToIds(ipa: string, map: Record<string, number[]>): { ids: num
   }
   ids.push(...(map[EOS] ?? [2]));
   return { ids, unknown };
-}
-
-function isRecord(v: unknown): v is Record<string, unknown> {
-  return v !== null && typeof v === "object";
 }
 
 /** Prüft die Felder, die der Worker braucht — eine fremde/kaputte Config scheitert hier mit Klartext. */
