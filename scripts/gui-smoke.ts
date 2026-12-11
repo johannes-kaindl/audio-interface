@@ -32,18 +32,23 @@
  * Seit 0.3.0 prüft er beide ladbaren Stimmen: deutsch laden → exportieren, auf englisch wechseln
  * (dann fehlt nur noch das Modell, Worker + WASM sind geteilt) → laden → exportieren.
  *
+ * Die Einstellungen liegen auf Unterseiten; der Treiber geht über `oeffnePluginEinstellungen`/`oeffneBereich` der Brücke. `--bilder <ordner>` legt ein Bild der Engine-Zeile ab.
+ *
  * Assets kommen im Smoke von einem lokalen Server statt von GitHub (kein Release nötig):
  *   npm run assets && Server mit CORS laut docs/SMOKE.md
  *   npm run smoke:gui -- --port $PORT --assets http://127.0.0.1:8765/assets   # --vault nur, wenn der Vault anders heisst
  * Der Treiber setzt dafür app.saveLocalStorage("audio-interface-asset-base", <url>) und lädt das
  * Plugin neu; am Ende räumt er den Schlüssel, die Cache-Einträge und die Smoke-Notiz wieder weg.
  */
+import { mkdirSync, writeFileSync } from "node:fs";
 import { createServer } from "node:http";
 import { join } from "node:path";
 
 import { createBilanz, parseArgs, runDriver } from "../../tools/obsidian-cdp/bilanz.js";
 import {
   type Cdp,
+  type PluginEinstellungen,
+  alleZeilen,
   attachTo,
   beimAbbruch,
   bereiteInstanzVor,
@@ -51,11 +56,14 @@ import {
   istAbgebrochen,
   klicke,
   notices,
+  oeffneBereich,
+  oeffnePluginEinstellungen,
   openNote,
   pollUntil,
   requireVisible,
   schliesseEinstellungen,
 } from "../../tools/obsidian-cdp/cdp.js";
+import { capture } from "../../tools/obsidian-cdp/shot.js";
 import { buildVault, requireEigenerBuild, stagingVaultDir } from "../../tools/obsidian-cdp/vault.js";
 
 const PLUGIN_ID = "audio-interface";
@@ -259,6 +267,22 @@ async function pruefeWerkbank(cdp: Cdp): Promise<void> {
   record(P.wbExportAus, hinweis !== "" && startsWeg && k6.ok && tabId === PLUGIN_ID, `Hinweis „${hinweis}“, Starts verborgen=${startsWeg}, Klick ${k6.art} → Tab „${tabId ?? "-"}“`);
 }
 
+/** Die Unterseiten der Einstellungen, englisch und deutsch (strings.ts `settings.*.heading`). */
+const BEREICH = {
+  export: ["Voice-over & export", "Vertonen & Export"],
+  umschrift: ["Transcribe (speech to text)", "Umschrift (Sprache zu Text)"],
+} as const;
+/** Sichtbare Elemente der offenen Einstellungs-Seite; läuft im Dokument der Einstellungen (`e.sicht`). */
+const sichtbare = (selektor: string) => `[...document.querySelectorAll(".vertical-tab-content ${selektor}")].filter((x) => x.getClientRects().length > 0)`;
+/** Wie der Nutzer über den Pfad des Tabs setzen, dann dem Neuzeichnen Zeit geben. */
+const setze = (cdp: Cdp, key: string, value: unknown) =>
+  cdp.evaluate(`await app.setting.activeTab.setControlValue(${JSON.stringify(key)}, ${JSON.stringify(value)}); await new Promise((r) => setTimeout(r, 900)); return true;`);
+const knoepfeDerSeite = (e: PluginEinstellungen) => e.sicht.evaluate<string>(`return ${sichtbare("button")}.map((b) => b.textContent.trim()).join(" | ");`);
+const klickeDownload = (e: PluginEinstellungen) =>
+  e.sicht.evaluate<boolean>(`const btn = ${sichtbare("button")}.find((b) => /Herunterladen|Laden|Download/.test(b.textContent)); if (!btn) return false; btn.click(); return true;`);
+const warteAufBereit = (e: PluginEinstellungen) =>
+  pollUntil<string>(e.sicht, `const st = document.querySelector(".vertical-tab-content .okit-model-row .okit-model-row-info"); return st && /Bereit|Ready/.test(st.textContent) ? st.textContent : null;`, 180_000, 1000);
+
 /** Export aus der Ansicht, fertig und abgebrochen. Setzt eine bereite Stimme voraus. */
 async function pruefeWerkbankExport(cdp: Cdp, body: string): Promise<void> {
   await aktiveNotiz(cdp, WB_NOTE, body, "source");
@@ -410,6 +434,7 @@ async function main(): Promise<void> {
   const port = Number(portArg);
   const vault = args.value("vault") ?? REPO_NAME;
   const assets = args.value("assets") ?? "";
+  const bildOrdner = args.value("bilder") ?? "";
   const keep = args.has("keep");
   const keepView = args.has("keep-view");
   const stubArg = args.value("stub-port");
@@ -564,27 +589,23 @@ async function main(): Promise<void> {
     // direktes p.settings.x=… VOR dem ersten Oeffnen traefe die 1.13-Cache-Falle aus der
     // settings-tab.ts-Kopfzeile (die gecachten settingItems vom addSettingTab-Zeitpunkt wuerden
     // gerendert, nicht der frische Zustand).
-    const settingsRows = await cdp.evaluate<{ ttsBefore: boolean; backendOptions: string; ttsAfter: boolean }>(`
-      app.setting.open(); app.setting.openTabById(${JSON.stringify(PLUGIN_ID)});
-      await new Promise((r) => setTimeout(r, 600));
-      const tab = app.setting.activeTab;
-      const root = () => tab?.containerEl ?? document;
-      const rowNames = () => [...root().querySelectorAll(".setting-item-name")].map((el) => el.textContent);
-      const ttsBefore = rowNames().some((t) => /Shortcut name|Kurzbefehl-Name/i.test(t));
-
-      await tab.setControlValue("transcribeEnabled", true);
-      await new Promise((r) => setTimeout(r, 900));
-      const backendSelect = [...root().querySelectorAll("select")].find((s) =>
-        [...s.options].some((o) => /Shortcut|Kurzbefehl/i.test(o.textContent)) &&
-        [...s.options].some((o) => /local|service|Dienst/i.test(o.textContent)));
-      const backendOptions = backendSelect ? [...backendSelect.options].map((o) => o.textContent.trim()).join(" | ") : "(kein Backend-Dropdown gefunden)";
-
-      await tab.setControlValue("ttsShortcutEnabled", true);
-      await new Promise((r) => setTimeout(r, 900));
-      const ttsAfter = rowNames().some((t) => /Shortcut name|Kurzbefehl-Name/i.test(t));
-
-      return { ttsBefore, backendOptions, ttsAfter };`);
-    await schliesseEinstellungen(cdp);
+    const einst = await oeffnePluginEinstellungen(cdp, PLUGIN_ID);
+    let settingsRows: { ttsBefore: boolean; backendOptions: string; ttsAfter: boolean };
+    try {
+      const hatKurzbefehlZeile = async () => (await alleZeilen(einst.sicht)).some((b) => b.zeilen.some((z) => /Shortcut name|Kurzbefehl-Name|Name des Kurzbefehls/i.test(z)));
+      const ttsBefore = await hatKurzbefehlZeile();
+      await setze(cdp, "transcribeEnabled", true);
+      await oeffneBereich(einst.sicht, BEREICH.umschrift);
+      const backendOptions = await einst.sicht.evaluate<string>(`
+        const select = ${sichtbare("select")}.find((s) =>
+          [...s.options].some((o) => /Shortcut|Kurzbefehl/i.test(o.textContent)) &&
+          [...s.options].some((o) => /local|service|Dienst/i.test(o.textContent)));
+        return select ? [...select.options].map((o) => o.textContent.trim()).join(" | ") : "(kein Backend-Dropdown gefunden)";`);
+      await setze(cdp, "ttsShortcutEnabled", true);
+      settingsRows = { ttsBefore, backendOptions, ttsAfter: await hatKurzbefehlZeile() };
+    } finally {
+      await einst.schliessen();
+    }
     record(
       P.backend,
       /Shortcut|Kurzbefehl/i.test(settingsRows.backendOptions) && /local|service|Dienst/i.test(settingsRows.backendOptions),
@@ -615,34 +636,30 @@ async function main(): Promise<void> {
     if (!assets) {
       for (const name of ASSET_PUNKTE) bilanz.skipped(name, "kein --assets (die Prüfpunkte 5–10 brauchen einen Asset-Server)");
     } else {
-      // 5 Settings: Export einschalten → Engine-Zeile mit „Herunterladen“
-      const rowText = await cdp.evaluate<string>(`
-        app.setting.open(); app.setting.openTabById(${JSON.stringify(PLUGIN_ID)});
-        await new Promise((r) => setTimeout(r, 600));
-        const tab = app.setting.activeTab;
+      // 5 Settings: Export einschalten → Engine-Zeile mit „Herunterladen“ auf der Unterseite
+      let e = await oeffnePluginEinstellungen(cdp, PLUGIN_ID);
+      try {
         // wie der Nutzer: über den Toggle-Pfad des Tabs, nicht am Plugin vorbei
-        await tab.setControlValue("exportEnabled", true);
-        await new Promise((r) => setTimeout(r, 900));
-        const btns = [...(tab?.containerEl ?? document).querySelectorAll("button")].map((b) => b.textContent.trim());
-        return btns.join(" | ");`);
-      record(P.engineZeile, /Herunterladen|Laden|Download/.test(rowText), rowText.slice(0, 120));
+        await setze(cdp, "exportEnabled", true);
+        await oeffneBereich(e.sicht, BEREICH.export);
+        const rowText = await knoepfeDerSeite(e);
+        record(P.engineZeile, /Herunterladen|Laden|Download/.test(rowText), rowText.slice(0, 120));
 
-      // 6 Download über den Knopf → Zustand „Bereit“
-      const geklickt = await cdp.evaluate<boolean>(`
-        const tab = app.setting.activeTab;
-        const btn = [...(tab?.containerEl ?? document).querySelectorAll("button")].find((b) => /Herunterladen|Laden|Download/.test(b.textContent));
-        if (!btn) return false;
-        btn.click(); return true;`);
-      if (!geklickt) {
-        // Ein fehlender Knopf ist ein Befund, kein Abbruch des Treibers (Baseline Welle 13, Befund 2): der Gegenstand wurde nicht erreicht.
-        bilanz.unmeasured(P.download, "kein Herunterladen-Knopf in der Engine-Zeile gefunden");
-      } else {
-        const ready = await pollUntil<string>(cdp, `
-          const tab = app.setting.activeTab; const root = tab?.containerEl ?? document;
-          const st = root.querySelector(".okit-model-row .okit-model-row-info"); return st && /Bereit|Ready/.test(st.textContent) ? st.textContent : null;`, 180_000, 1000);
-        record(P.download, !!ready, ready ?? "kein Bereit-Zustand binnen 180 s");
+        // 6 Download über den Knopf → Zustand „Bereit“
+        if (!(await klickeDownload(e))) {
+          // Ein fehlender Knopf ist ein Befund, kein Abbruch des Treibers (Baseline Welle 13, Befund 2): der Gegenstand wurde nicht erreicht.
+          bilanz.unmeasured(P.download, "kein Herunterladen-Knopf in der Engine-Zeile gefunden");
+        } else {
+          const ready = await warteAufBereit(e);
+          record(P.download, !!ready, ready ?? "kein Bereit-Zustand binnen 180 s");
+        }
+        if (bildOrdner) {
+          mkdirSync(bildOrdner, { recursive: true });
+          writeFileSync(join(bildOrdner, "einstellungen-export.png"), await capture(e.sicht));
+        }
+      } finally {
+        await e.schliessen();
       }
-      await schliesseEinstellungen(cdp);
 
       // 7 Export erzeugt WAV, 8000 Hz, > 1 s
       await openNote(cdp, SMOKE_NOTE, SMOKE_BODY, "source");
@@ -665,32 +682,24 @@ async function main(): Promise<void> {
       // Welche das ist, haengt an der Oberflaechensprache — der Erststart waehlt danach vor.
       const geladene = await cdp.evaluate<string>(`return app.plugins.plugins[${JSON.stringify(PLUGIN_ID)}].controller.settings.exportEngineId;`);
       const andere = geladene === EN_ENGINE_ID ? DE_ENGINE_ID : EN_ENGINE_ID;
-      const enRow = await cdp.evaluate<string>(`
-        app.setting.open(); app.setting.openTabById(${JSON.stringify(PLUGIN_ID)});
-        await new Promise((r) => setTimeout(r, 600));
-        const tab = app.setting.activeTab;
-        await tab.setControlValue("exportEngineId", ${JSON.stringify(andere)});
-        await new Promise((r) => setTimeout(r, 900));
-        const btns = [...(tab?.containerEl ?? document).querySelectorAll("button")].map((b) => b.textContent.trim());
-        return btns.join(" | ");`);
-      // Nur Modell + Config fehlen → der Knopf nennt ~60 MB, nicht ~75 MB.
-      const enSizeOk = /Herunterladen|Laden|Download/.test(enRow) && !/7\d[.,]\d MB/.test(enRow);
-      record(P.stimmenwechsel, enSizeOk, `${andere}: ${enRow.slice(0, 140)}`);
+      e = await oeffnePluginEinstellungen(cdp, PLUGIN_ID);
+      try {
+        await setze(cdp, "exportEngineId", andere);
+        await oeffneBereich(e.sicht, BEREICH.export);
+        const enRow = await knoepfeDerSeite(e);
+        // Nur Modell + Config fehlen → der Knopf nennt ~60 MB, nicht ~75 MB.
+        const enSizeOk = /Herunterladen|Laden|Download/.test(enRow) && !/7\d[.,]\d MB/.test(enRow);
+        record(P.stimmenwechsel, enSizeOk, `${andere}: ${enRow.slice(0, 140)}`);
 
-      const enGeklickt = await cdp.evaluate<boolean>(`
-        const tab = app.setting.activeTab;
-        const btn = [...(tab?.containerEl ?? document).querySelectorAll("button")].find((b) => /Herunterladen|Laden|Download/.test(b.textContent));
-        if (!btn) return false;
-        btn.click(); return true;`);
-      if (!enGeklickt) {
-        bilanz.unmeasured(P.zweiteBereit, "kein Herunterladen-Knopf für die zweite Stimme gefunden");
-      } else {
-        const enReady = await pollUntil<string>(cdp, `
-          const tab = app.setting.activeTab; const root = tab?.containerEl ?? document;
-          const st = root.querySelector(".okit-model-row .okit-model-row-info"); return st && /Bereit|Ready/.test(st.textContent) ? st.textContent : null;`, 180_000, 1000);
-        record(P.zweiteBereit, !!enReady, enReady ?? "kein Bereit-Zustand binnen 180 s");
+        if (!(await klickeDownload(e))) {
+          bilanz.unmeasured(P.zweiteBereit, "kein Herunterladen-Knopf für die zweite Stimme gefunden");
+        } else {
+          const enReady = await warteAufBereit(e);
+          record(P.zweiteBereit, !!enReady, enReady ?? "kein Bereit-Zustand binnen 180 s");
+        }
+      } finally {
+        await e.schliessen();
       }
-      await schliesseEinstellungen(cdp);
 
       // 9 Export mit der zweiten Stimme (zweite Datei, weil die erste noch liegt) — Text in ihrer Sprache
       await openNote(cdp, SMOKE_NOTE, andere === EN_ENGINE_ID ? SMOKE_BODY_EN : SMOKE_BODY, "source");
@@ -711,16 +720,21 @@ async function main(): Promise<void> {
       await pruefeWerkbankExport(cdp, andere === EN_ENGINE_ID ? SMOKE_BODY_EN : SMOKE_BODY);
 
       // 10 Entfernen → wieder „Herunterladen“
-      const removed = await cdp.evaluate<string>(`
+      await cdp.evaluate(`
         const p = app.plugins.plugins[${JSON.stringify(PLUGIN_ID)}]?.controller;
         const cache = await caches.open("audio-interface-engines"); const keys = await cache.keys();
         for (const k of keys) await cache.delete(k);
         p.piper.dispose();
-        app.setting.open(); app.setting.openTabById(${JSON.stringify(PLUGIN_ID)}); await new Promise((r) => setTimeout(r, 900));
-        const tab = app.setting.activeTab;
-        const btns = [...(tab?.containerEl ?? document).querySelectorAll("button")].map((b) => b.textContent.trim());
-        return btns.join(" | ");`);
-      await schliesseEinstellungen(cdp);
+        return true;`);
+      e = await oeffnePluginEinstellungen(cdp, PLUGIN_ID);
+      let removed = "";
+      try {
+        await oeffneBereich(e.sicht, BEREICH.export);
+        await pollUntil<boolean>(e.sicht, `return ${sichtbare("button")}.some((b) => /Herunterladen|Laden|Download/.test(b.textContent)) || null;`, 10_000, 300);
+        removed = await knoepfeDerSeite(e);
+      } finally {
+        await e.schliessen();
+      }
       record(P.entfernen, /Herunterladen|Laden|Download/.test(removed), removed.slice(0, 120));
 
       // Stimmenwahl zurücksetzen — der Smoke hinterlässt keinen fremden Zustand.
