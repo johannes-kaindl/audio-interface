@@ -1,15 +1,42 @@
-// vendored from obsidian-kit@0.145.0, src/apps/audio-interface/obsidian/transcriber.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.149.0, src/apps/audio-interface/obsidian/transcriber.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+import type { RequestUrlParam, RequestUrlResponse } from "obsidian";
+import { requestWithTimeout } from "../../../kit-obsidian/request";
 import { encodeWav, mixToMono, resample } from "../../../kit/pcm";
+import type { TimeoutTimers } from "../../../kit/timeout";
 import { serviceStatus, transcribeOutcome, type ServiceStatus, type TranscribeOutcome } from "../core/dictation-service";
 
 /** Der Dienst arbeitet intern mit 16 kHz Mono — wir liefern es gleich so. */
 export const SERVICE_SAMPLE_RATE = 16000;
+
+/** Frist für `GET /health`. Die Antwort braucht keine Rechenzeit; wer nach 15 s schweigt, hängt (gemessen 2026-09-01: über 5 min, solange ein macOS-Dialog wartet). */
+export const HEALTH_TIMEOUT_MS = 15_000;
+
+/**
+ * Frist für `POST /transcribe`: Sockel plus Zuschlag je Sekunde Audio. Eine feste Grenze wäre falsch, weil eine lange Datei legitim lange braucht:
+ * der Zuschlag erlaubt eine Erkennung mit halber Echtzeit, der Sockel fängt Anlauf und eine davor wartende zweite Datei ab.
+ * Der Dienst nimmt höchstens 600 s Audio an, die längste Frist ist damit 22 Minuten.
+ */
+export const TRANSCRIBE_TIMEOUT_BASE_MS = 120_000;
+export const TRANSCRIBE_TIMEOUT_PER_AUDIO_SECOND_MS = 2_000;
+
+/** Der Dienst hat innerhalb der Frist nicht geantwortet. */
+export class TranscribeTimeoutError extends Error {
+  /** Die Frist in ganzen Minuten, aufgerundet — für die Meldung. */
+  readonly minutes: number;
+  constructor(readonly timeoutMs: number) {
+    super(`Der Umschrift-Dienst hat nicht binnen ${Math.ceil(timeoutMs / 60_000)} Minuten geantwortet.`);
+    this.name = "TranscribeTimeoutError";
+    this.minutes = Math.ceil(timeoutMs / 60_000);
+  }
+}
 
 export interface HttpRequest {
   url: string;
   method: "GET" | "POST";
   body?: ArrayBuffer;
   contentType?: string;
+  /** Höchstens so lange auf die Antwort warten. Pflicht: ohne Frist hält ein hängender Dienst die Datei für immer gesperrt. */
+  timeoutMs: number;
 }
 
 export interface HttpResponse {
@@ -40,6 +67,28 @@ export interface TranscriberDeps {
   decode: (bytes: ArrayBuffer) => Promise<DecodedAudio>;
 }
 
+/**
+ * HTTP für den Dienst über das Kit `requestWithTimeout`. Ein Status außerhalb 2xx ist eine Antwort (dort steht das `detail`),
+ * eine abgelaufene Frist wirft `TranscribeTimeoutError`, ein Netzfehler wirft seine Meldung.
+ */
+export function serviceRequest(options: { request?: (p: RequestUrlParam) => Promise<RequestUrlResponse>; timers?: TimeoutTimers } = {}): TranscriberDeps["request"] {
+  return async (req) => {
+    const res = await requestWithTimeout(
+      { url: req.url, method: req.method, body: req.body, contentType: req.contentType },
+      { timeoutMs: req.timeoutMs, ...options },
+    );
+    if (!res.ok && res.kind === "timeout") throw new TranscribeTimeoutError(req.timeoutMs);
+    if (!res.ok && res.kind === "network") throw new Error(res.message);
+    let json: unknown = null;
+    try {
+      json = JSON.parse(res.text) as unknown;
+    } catch {
+      json = null; // fremde Software auf dem Port antwortet kein JSON
+    }
+    return { status: res.status, json };
+  };
+}
+
 export class Transcriber {
   constructor(private readonly deps: TranscriberDeps) {}
 
@@ -49,7 +98,7 @@ export class Transcriber {
    */
   async health(): Promise<ServiceStatus> {
     try {
-      const res = await this.deps.request({ url: `${this.base()}/health`, method: "GET" });
+      const res = await this.deps.request({ url: `${this.base()}/health`, method: "GET", timeoutMs: HEALTH_TIMEOUT_MS });
       if (res.status !== 200) return serviceStatus({ reachable: false });
       return serviceStatus({ reachable: true, body: res.json });
     } catch {
@@ -62,11 +111,13 @@ export class Transcriber {
     const decoded = await this.deps.decode(bytes);
     const mono = { samples: mixToMono(decoded.channels), sampleRate: decoded.sampleRate };
     const wav = encodeWav(resample(mono, SERVICE_SAMPLE_RATE));
+    const audioSeconds = mono.samples.length / mono.sampleRate;
     const res = await this.deps.request({
       url: `${this.base()}/transcribe`,
       method: "POST",
       body: wav.buffer.slice(wav.byteOffset, wav.byteOffset + wav.byteLength) as ArrayBuffer,
       contentType: "audio/wav",
+      timeoutMs: TRANSCRIBE_TIMEOUT_BASE_MS + Math.ceil(audioSeconds) * TRANSCRIBE_TIMEOUT_PER_AUDIO_SECOND_MS,
     });
     return transcribeOutcome({ status: res.status, body: res.json });
   }

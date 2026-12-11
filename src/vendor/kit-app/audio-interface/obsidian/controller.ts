@@ -1,6 +1,6 @@
-// vendored from obsidian-kit@0.145.0, src/apps/audio-interface/obsidian/controller.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.149.0, src/apps/audio-interface/obsidian/controller.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 /** Ablauf von Audio Interface: lädt die Einstellungen, verdrahtet Stimmen, Vorlesen, Export, Umschrift, Kurzbefehle, Anbieter-API v1, Befehle, Statusleiste, CLI und Einstellungs-Tab. `plugin` trägt nur Speicher und Registrierung. */
-import { getLanguage, MarkdownView, Notice, requestUrl, TFile, type App, type Editor, type Plugin } from "obsidian";
+import { getLanguage, MarkdownView, Notice, TFile, type App, type Editor, type Plugin } from "obsidian";
 import { defaultExportEngineId, engineById, loadableEngines, type EngineDescriptor } from "../core/engine-manifest";
 import { exportEngineFor, speakEngineFor, type EngineReadiness } from "../core/engines";
 import { isTranscribableAudio, transcriptNote } from "../core/dictation-service";
@@ -20,7 +20,7 @@ import { Speaker, SpeakerError } from "./speaker";
 import { StatusBar } from "./status-bar";
 import { createStatusBarItem, statusBarEnabled, type StatusBarItemHandle } from "../../../kit-obsidian/status-bar-item";
 import { registerCliActions } from "../../../kit-obsidian/cli-actions";
-import { Transcriber } from "./transcriber";
+import { serviceRequest, Transcriber, TranscribeTimeoutError } from "./transcriber";
 import { noteAudioFiles } from "./note-audio";
 import { noteSelection } from "./note-selection";
 import { AudioWorkbenchView, openWorkbench, VIEW_TYPE_AUDIO_INTERFACE, type SpeakScope, type WorkbenchHost } from "./view";
@@ -416,18 +416,7 @@ export class AudioInterfaceController {
   private makeTranscriber(): Transcriber {
     return new Transcriber({
       baseUrl: () => this.settings.transcribeServiceUrl,
-      request: async (req) => {
-        // `throw: false` ist Pflicht: sonst wirft Obsidian bei 4xx/5xx, und genau
-        // dort steht das `detail`, das dem Nutzer sagt, was los ist.
-        const res = await requestUrl({ url: req.url, method: req.method, body: req.body, contentType: req.contentType, throw: false });
-        let json: unknown = null;
-        try {
-          json = res.json;
-        } catch {
-          json = null; // fremde Software auf dem Port antwortet kein JSON
-        }
-        return { status: res.status, json };
-      },
+      request: serviceRequest(),
       decode: async (bytes) => {
         // Der Renderer kann webm/opus und m4a/aac, der Dienst nicht (gemessen).
         const ctx = new AudioContext();
@@ -513,7 +502,7 @@ export class AudioInterfaceController {
       if (!opened.ok) throw new Error(opened.reason === "failed" ? opened.message : opened.reason);
       new Notice(t("notice.transcribed", note.name));
     } catch (error) {
-      new Notice(t("notice.transcribeFailed", errorMessage(error)));
+      new Notice(error instanceof TranscribeTimeoutError ? t("notice.transcribeTimeout", String(error.minutes)) : t("notice.transcribeFailed", errorMessage(error)));
     }
   }
 

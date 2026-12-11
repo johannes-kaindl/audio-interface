@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.145.0, src/apps/audio-interface/core/run-state.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.149.0, src/apps/audio-interface/core/run-state.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // Adapter auf das Kit-Modul: die Zustandslogik liegt seit dem Vendoring in
 // src/vendor/kit/run-state.ts (obsidian-kit 0.27.0, kanonisch aus apple-health/transmute/audio-interface
 // zusammengefuehrt) — hier bleiben nur die repo-eigenen Arities, damit keine Aufrufstelle sich aendert.

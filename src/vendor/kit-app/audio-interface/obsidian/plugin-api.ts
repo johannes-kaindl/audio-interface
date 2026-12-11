@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.145.0, src/apps/audio-interface/obsidian/plugin-api.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.149.0, src/apps/audio-interface/obsidian/plugin-api.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // Anbieter-API v1 (Welle 13, Baustein 5) — Vertrag aus dem Kit (`vendor/kit/audio-provider.ts`).
 // REGISTRY-Muster „Anbieter-API v1": dünner Adapter vor den internen Backends, nie die Fassade
 // selbst; Fehler sind Werte, keine Ausnahmen (außer bei den injizierten Backend-Aufrufen selbst,
@@ -12,6 +12,7 @@ import { AUDIO_PROVIDER_API_VERSION, type AudioProviderApi, type AudioProviderEr
 import type { TranscribeFailure, TranscribeOutcome } from "../core/dictation-service";
 import { ExportError } from "./exporter";
 import { ShortcutTtsError } from "./shortcut-tts";
+import { TranscribeTimeoutError } from "./transcriber";
 import type { ShortcutResult } from "../../../kit-obsidian/shortcuts-bridge";
 import { errorMessage } from "../../../kit/error-message";
 import { isAbortError, raceAbort } from "../../../kit/race-abort";
@@ -126,7 +127,7 @@ export function createAudioProviderApi(deps: AudioProviderApiDeps): AudioProvide
         try {
           return await transcribeWith(deps, vaultPath);
         } catch (e) {
-          return err("failed", errorMessage(e));
+          return err(e instanceof TranscribeTimeoutError ? "timeout" : "failed", errorMessage(e));
         } finally {
           release();
         }

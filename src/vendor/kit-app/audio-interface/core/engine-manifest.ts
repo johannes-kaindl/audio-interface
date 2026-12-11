@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.145.0, src/apps/audio-interface/core/engine-manifest.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.149.0, src/apps/audio-interface/core/engine-manifest.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // Beschreibung der Engines und ihrer Assets. Pur. Die Prüfsummen kommen aus der Datei, die der Build des
 // Plugins erzeugt (`src/core/engine-manifest.generated.ts` dort, Größe + SHA-256 je Release-Asset) und die
 // `mountAudioInterface` hier einsetzt (`setEngineAssets`), damit main.js jede Asset-Datei vor dem

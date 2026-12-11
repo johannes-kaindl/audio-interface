@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.145.0, src/apps/audio-interface/styles.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.149.0, src/apps/audio-interface/styles.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 /** Das Stylesheet von Audio Interface (Präfix `audio-interface-`): nur Theme-Variablen (UI-STANDARD §3). Das Plugin kopiert die Konstante in seine `styles.css` (Store-Artefakt), danach `STATUS_INDICATOR_CSS` (`status-indicator`), `PLAYBACK_PANEL_CSS` (`playback-panel`), `MODEL_ROW_CSS` (`model-row`), `SETTINGS_OVERVIEW_CSS` (`settings-overview`, Warnzeile der Einstellungsseite) und `SETTING_STATUS_CSS` (`setting-status`, Vorschau des Dateinamen-Schemas). */
 export const AUDIO_INTERFACE_CSS = `/* audio-interface — nur Theme-Variablen (UI-STANDARD). */
 .audio-interface-status.is-hidden {

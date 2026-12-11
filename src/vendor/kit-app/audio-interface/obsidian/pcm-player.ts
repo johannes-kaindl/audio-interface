@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.145.0, src/apps/audio-interface/obsidian/pcm-player.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.149.0, src/apps/audio-interface/obsidian/pcm-player.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // Spielt PCM der ladbaren Engine über die Web Audio API ab. Pause = Kontext anhalten.
 import type { PcmBuffer } from "../../../kit/pcm";
 import type { PcmPlayer } from "./speaker";

@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.145.0, src/apps/audio-interface/core/piper-phonemes.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.149.0, src/apps/audio-interface/core/piper-phonemes.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // Piper-Eingabe: IPA (aus eSpeak-NG) → Phonem-Ids nach `phoneme_id_map` der Stimme. Pur.
 // Schema wie piper-phonemize: BOS `^`, dann je Zeichen (id, PAD `_`), zuletzt EOS `$`.
 

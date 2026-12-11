@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.145.0, src/apps/audio-interface/strings.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.149.0, src/apps/audio-interface/strings.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 /** Texte von Audio Interface (UI-STANDARD §10, PROF-OBS-07): EN kanonisch, DE vollständig. Schlüssel alphabetisch je Bereich; die Sprache setzt `mountAudioInterface` (`initPluginLanguage`). */
 import { t, type Lang } from "../../kit/i18n";
 
@@ -24,6 +24,7 @@ export const AUDIO_INTERFACE_STRINGS_EN: Record<string, string> = {
   "notice.speakFailed": "Reading aloud failed: {0}",
   "notice.transcribeBusy": "{0} is already being transcribed.",
   "notice.transcribed": "Transcript saved: {0}",
+  "notice.transcribeTimeout": "The transcription program did not answer within {0} minutes. Check that it is still working, then try again.",
   "notice.transcribeFailed": "Transcription failed: {0}",
   "notice.transcribeNoService": "The transcription program on this computer is not answering. Start it, or check its address in the plugin settings.",
   "notice.transcribeNotReady": "The transcription program is running but not ready yet: {0}",
@@ -159,6 +160,7 @@ export const AUDIO_INTERFACE_STRINGS_DE: Record<string, string> = {
   "notice.speakFailed": "Vorlesen fehlgeschlagen: {0}",
   "notice.transcribeBusy": "{0} wird schon in Text umgewandelt.",
   "notice.transcribed": "Umschrift gespeichert: {0}",
+  "notice.transcribeTimeout": "Das Umschrift-Programm hat nicht binnen {0} Minuten geantwortet. Prüfe, ob es noch arbeitet, und versuche es dann erneut.",
   "notice.transcribeFailed": "Umschrift fehlgeschlagen: {0}",
   "notice.transcribeNoService": "Das Umschrift-Programm auf diesem Rechner antwortet nicht. Starte es, oder prüfe seine Adresse in den Plugin-Einstellungen.",
   "notice.transcribeNotReady": "Das Umschrift-Programm läuft, ist aber noch nicht bereit: {0}",

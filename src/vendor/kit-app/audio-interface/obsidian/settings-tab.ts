@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.145.0, src/apps/audio-interface/obsidian/settings-tab.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.149.0, src/apps/audio-interface/obsidian/settings-tab.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // Einstellungsseite aus der Kit-Übersicht (Einstellungs-Angleichung Runde 2): `getSettingDefinitions()` gibt nur `settingsOverviewDefinitions` aus `areas()` zurück (Hilfe-Zeile oben, ab 20 Zeilen eine
 // Unterseite je Bereich). Bedingte Zeilen tragen `visible` (nicht mehr weggelassen): die Zählregel der Übersicht zählt alle deklarierten Zeilen, damit die Gestalt nicht beim Umschalten kippt.
 // Zeitlimits zeigt der Tab in Sekunden und speichert Millisekunden unter dem alten Schlüssel (D8, `timeoutUnits`).

@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.145.0, src/obsidian/playback-panel.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.149.0, src/obsidian/playback-panel.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 /** Wiedergabe-Leiste für jede Vorlese-Quelle: Status (§8-Status-Indikator), Fortschritt „Abschnitt x von y“, Start-Aktionen des Aufrufers, Pause/Weiter als
  *  Zustands-Knopf (UI-STANDARD §8), Stopp, Stimme und Tempo. Der Zustand kommt als Wert hinein (`update`), Aktionen gehen als Rückrufe hinaus; der Baustein
  *  kennt weder Engine noch Plugin. Texte vom Aufrufer. Vorbild des Zustands: audio-interface `SpeakerState`.

@@ -4,6 +4,14 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Added
+
+- The help row in the settings has a new button *Request a feature*.
+
+### Fixed
+
+- Transcription via the local service now times out (health check 15 s; transcription 2 min plus 2 s per second of audio), so a hanging service no longer keeps the file locked.
+
 ## [0.13.0] — 2026-12-10
 
 ### Added
