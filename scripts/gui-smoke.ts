@@ -20,7 +20,7 @@
  *
  * ## Bilanz
  *
- * Vier Zustände nach CORE-TEST-19: grün · rot · übersprungen · nichts gemessen. Nenner ist `PUNKTE` (32 Punkte).
+ * Vier Zustände nach CORE-TEST-19: grün · rot · übersprungen · nichts gemessen. Nenner ist `PUNKTE` (33 Punkte).
  * Exit 1 bei rot oder nichts gemessen, Exit 2 bei Abbruch. Bewusst abgewählt (übersprungen) sind nur:
  * die neun Download-/Export-Punkte ohne `--assets`, die echte Umschrift ohne `--service` und der Umschrift-Knopf der
  * Werkbank ohne `--stub-port` (der Treiber startet dort selbst einen Ersatzdienst; er misst den Weg, nicht die Erkennung).
@@ -113,6 +113,7 @@ const P = {
   backend: "NEU: Settings: Backend-Wahl fuer die Umschrift sichtbar (localhost + Kurzbefehl)",
   ttsZeilen: "NEU: Settings: TTS-als-Datei-Zeilen (Kurzbefehl-Name) nur nach Opt-in sichtbar",
   api: "NEU: Anbieter-API v1 (app.plugins.plugins[id].api) hat die vertragliche Form",
+  cliStimmen: "CLI voices: listet ladbare und System-Stimmen als JSON, ohne etwas zu schreiben",
   engineZeile: "Settings: Engine-Zeile mit Herunterladen-Knopf",
   download: "Download über Knopf → Bereit",
   exportWav: "Export erzeugt WAV 8 kHz > 1 s",
@@ -625,6 +626,18 @@ async function main(): Promise<void> {
       P.api,
       apiForm.version === 1 && apiForm.transcribe === "function" && apiForm.speak === "function",
       `version=${String(apiForm.version)}, transcribe=${apiForm.transcribe}, speak=${apiForm.speak}`,
+    );
+
+    // CLI `voices` (Welle 47) über den bei Obsidian angemeldeten Handler, wie ihn das CLI ruft.
+    const stimmenAntwort = await cdp.evaluate<string>(`
+      const h = app.cli.handlers.get(${JSON.stringify(`${PLUGIN_ID}:voices`)});
+      return h ? String(await h.handler({ format: "json" })) : "";`);
+    const stimmen = JSON.parse(stimmenAntwort || "{}") as { ok?: boolean; data?: { downloadable?: { state: string; selected: boolean }[]; system?: unknown[] } };
+    const ladbar = stimmen.data?.downloadable ?? [];
+    record(
+      P.cliStimmen,
+      stimmen.ok === true && ladbar.length === 2 && ladbar.filter((v) => v.selected).length === 1 && (stimmen.data?.system?.length ?? 0) > 0,
+      `ok=${String(stimmen.ok)}, ladbar=${ladbar.length} (${ladbar.map((v) => v.state).join("/")}), system=${stimmen.data?.system?.length ?? 0}`,
     );
 
     // Aufraeumen: die beiden Opt-ins wieder auf den Ausgangszustand, bevor die Baseline-Punkte

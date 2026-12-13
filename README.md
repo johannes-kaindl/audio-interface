@@ -142,6 +142,7 @@ The plugin adds commands to Obsidian's command line interface (it has to be swit
 | `audio-interface:toggle-pause` | `dry-run` | The command **Pause / resume reading**; refused when nothing is being read |
 | `audio-interface:transcribe-text` | exactly one of `path=`, `file=` (an audio file) | Reads: returns the transcript from the local service; writes no note |
 | `audio-interface:remove-voice` | `delete`, or `dry-run` | Deletes the downloaded files of the selected voice, like **Remove** in the settings; refused while a download, an export or reading aloud runs |
+| `audio-interface:voices` | | Reads: the downloadable voices with what of their files is cached and the voices of this device, marking the ones chosen in the settings; nothing is written, played or downloaded |
 
 `path=` is an exact path from the vault root, `file=` is resolved like a wikilink. `stop` and `toggle-pause` change only what the plugin is doing, no file; `dry-run` shows what they would do.
 

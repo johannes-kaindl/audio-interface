@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.149.0, src/apps/audio-interface/obsidian/controller.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.151.0, src/apps/audio-interface/obsidian/controller.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 /** Ablauf von Audio Interface: lädt die Einstellungen, verdrahtet Stimmen, Vorlesen, Export, Umschrift, Kurzbefehle, Anbieter-API v1, Befehle, Statusleiste, CLI und Einstellungs-Tab. `plugin` trägt nur Speicher und Registrierung. */
 import { getLanguage, MarkdownView, Notice, TFile, type App, type Editor, type Plugin } from "obsidian";
 import { defaultExportEngineId, engineById, loadableEngines, type EngineDescriptor } from "../core/engine-manifest";
@@ -8,7 +8,7 @@ import { abort, begin, fail, finish, IDLE, isBusy, progress, type RunState } fro
 import { normalizeSettings, type AudioInterfaceSettings } from "../core/settings-types";
 import { t } from "../strings";
 import { AssetStore, realStoreDeps, type AssetStatus } from "./asset-store";
-import { audioCliActions, cliState, type AudioCliHost } from "./cli";
+import { audioCliActions, cliState, type AudioCliHost, type CliVoices } from "./cli";
 import { PiperEngine, type WorkerLike } from "./engines/piper-engine";
 import { SystemSpeechEngine, type SynthLike } from "./engines/system-speech";
 import { ExportError, runExport, type VaultPort } from "./exporter";
@@ -286,6 +286,16 @@ export class AudioInterfaceController {
     return { voice: selected.id, files: selected.assets.filter((a) => cached.has(a.fileName) && !kept.has(a.fileName)).length };
   }
 
+  /** Die Stimmen für die CLI: die ladbaren mit ihrem Ladestand und die des Geräts; `selected` wie in den Einstellungen. */
+  private async voiceList(): Promise<CliVoices> {
+    const selected = this.selectedDescriptor().id;
+    const downloadable = await Promise.all(
+      loadableEngines().map(async (e) => ({ id: e.id, label: e.label, lang: e.lang, selected: e.id === selected, state: (await this.store.status(e)) })),
+    );
+    const system = (await this.system.waitForVoices()).map((v) => ({ id: v.uri, label: v.name, lang: v.lang, selected: v.uri === this.settings.speakVoiceUri }));
+    return { downloadable, system };
+  }
+
   // ── Werkbank ─────────────────────────────────────────────────────────────
   private emit(): void {
     for (const listener of [...this.listeners]) listener();
@@ -357,6 +367,7 @@ export class AudioInterfaceController {
       togglePause: () => this.speaker.togglePause(),
       stop: () => this.stopAll(),
       voiceRemoval: () => this.voiceRemoval(),
+      voices: () => this.voiceList(),
       removeVoice: async () => {
         await this.removeSelectedVoice();
         this.settingTab.refresh();
@@ -690,7 +701,7 @@ export class AudioInterfaceController {
       piperReady: () => this.settings.exportEnabled && this.readiness === "ready",
       speakPiper: async (text, targetFolder, signal) => {
         const result = await runExport(
-          { markdown: text, noteBasename: `audio-provider-${Date.now()}`, noteFolder: targetFolder, today: new Date().toISOString().slice(0, 10) },
+          { markdown: text, noteBasename: `audio-provider-${Date.now()}`, noteFolder: targetFolder, today: localDate(new Date()) },
           { engine: this.piper, vault: this.vaultPort(), settings: this.settings, onState: () => {} },
           signal ?? new AbortController().signal,
         );

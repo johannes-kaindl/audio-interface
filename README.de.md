@@ -142,6 +142,7 @@ Das Plugin ergänzt Befehle in Obsidians Befehlszeilen-Schnittstelle (sie muss i
 | `audio-interface:toggle-pause` | `dry-run` | Der Befehl **Vorlesen pausieren / fortsetzen**; abgelehnt, wenn nichts vorgelesen wird |
 | `audio-interface:transcribe-text` | genau eines von `path=`, `file=` (eine Audiodatei) | Liest: gibt die Umschrift des lokalen Diensts zurück; schreibt keine Notiz |
 | `audio-interface:remove-voice` | `delete` oder `dry-run` | Löscht die geladenen Dateien der gewählten Stimme wie **Entfernen** in den Einstellungen; abgelehnt, solange Download, Export oder Vorlesen läuft |
+| `audio-interface:voices` | | Liest: die ladbaren Stimmen mit dem Ladestand ihrer Dateien und die Stimmen dieses Geräts, die in den Einstellungen gewählten sind markiert; nichts wird geschrieben, abgespielt oder geladen |
 
 `path=` ist ein genauer Pfad ab der Vault-Wurzel, `file=` wird wie ein Wikilink aufgelöst. `stop` und `toggle-pause` ändern nur, was das Plugin gerade tut, keine Datei; `dry-run` zeigt, was sie täten.
 

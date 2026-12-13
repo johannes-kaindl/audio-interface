@@ -1,7 +1,8 @@
-// vendored from obsidian-kit@0.149.0, src/apps/audio-interface/obsidian/transcriber.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.151.0, src/apps/audio-interface/obsidian/transcriber.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 import type { RequestUrlParam, RequestUrlResponse } from "obsidian";
 import { requestWithTimeout } from "../../../kit-obsidian/request";
 import { encodeWav, mixToMono, resample } from "../../../kit/pcm";
+import { runExclusive } from "../../../kit/run-exclusive";
 import type { TimeoutTimers } from "../../../kit/timeout";
 import { serviceStatus, transcribeOutcome, type ServiceStatus, type TranscribeOutcome } from "../core/dictation-service";
 
@@ -13,7 +14,8 @@ export const HEALTH_TIMEOUT_MS = 15_000;
 
 /**
  * Frist für `POST /transcribe`: Sockel plus Zuschlag je Sekunde Audio. Eine feste Grenze wäre falsch, weil eine lange Datei legitim lange braucht:
- * der Zuschlag erlaubt eine Erkennung mit halber Echtzeit, der Sockel fängt Anlauf und eine davor wartende zweite Datei ab.
+ * der Zuschlag erlaubt eine Erkennung mit halber Echtzeit, der Sockel fängt den Anlauf ab. Auf eine davor laufende Datei muss die Frist nicht warten:
+ * der Dienst arbeitet je Engine nacheinander, deshalb schickt {@link Transcriber.transcribeFile} erst, wenn die vorige Anfrage beantwortet oder abgelaufen ist.
  * Der Dienst nimmt höchstens 600 s Audio an, die längste Frist ist damit 22 Minuten.
  */
 export const TRANSCRIBE_TIMEOUT_BASE_MS = 120_000;
@@ -112,13 +114,18 @@ export class Transcriber {
     const mono = { samples: mixToMono(decoded.channels), sampleRate: decoded.sampleRate };
     const wav = encodeWav(resample(mono, SERVICE_SAMPLE_RATE));
     const audioSeconds = mono.samples.length / mono.sampleRate;
-    const res = await this.deps.request({
-      url: `${this.base()}/transcribe`,
-      method: "POST",
-      body: wav.buffer.slice(wav.byteOffset, wav.byteOffset + wav.byteLength) as ArrayBuffer,
-      contentType: "audio/wav",
-      timeoutMs: TRANSCRIBE_TIMEOUT_BASE_MS + Math.ceil(audioSeconds) * TRANSCRIBE_TIMEOUT_PER_AUDIO_SECOND_MS,
-    });
+    const url = `${this.base()}/transcribe`;
+    // Der Dienst transkribiert je Engine mit genau einem Thread (audio-ui `service/modell.py`); parallel geschickte Dateien warteten dort,
+    // während ihre Frist schon lief. Die Frist beginnt deshalb erst, wenn die Anfrage an der Reihe ist.
+    const res = await runExclusive(`audio-interface:${url}`, () =>
+      this.deps.request({
+        url,
+        method: "POST",
+        body: wav.buffer.slice(wav.byteOffset, wav.byteOffset + wav.byteLength) as ArrayBuffer,
+        contentType: "audio/wav",
+        timeoutMs: TRANSCRIBE_TIMEOUT_BASE_MS + Math.ceil(audioSeconds) * TRANSCRIBE_TIMEOUT_PER_AUDIO_SECOND_MS,
+      }),
+    );
     return transcribeOutcome({ status: res.status, body: res.json });
   }
 

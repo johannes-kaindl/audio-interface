@@ -1,4 +1,4 @@
-/* Audio Interface — styles. Wortgleiche Kopie der Kit-Konstanten AUDIO_INTERFACE_CSS, STATUS_INDICATOR_CSS, PLAYBACK_PANEL_CSS, MODEL_ROW_CSS, SETTING_BODY_HOST_CSS, SETTINGS_OVERVIEW_CSS, SETTING_STATUS_CSS (obsidian-kit 0.149.0); nicht hier ändern, sondern im Kit, dann `npm run styles`. */
+/* Audio Interface — styles. Wortgleiche Kopie der Kit-Konstanten AUDIO_INTERFACE_CSS, STATUS_INDICATOR_CSS, PLAYBACK_PANEL_CSS, MODEL_ROW_CSS, SETTING_BODY_HOST_CSS, SETTINGS_OVERVIEW_CSS, SETTING_STATUS_CSS (obsidian-kit 0.151.0); nicht hier ändern, sondern im Kit, dann `npm run styles`. */
 /* audio-interface — nur Theme-Variablen (UI-STANDARD). */
 .audio-interface-status.is-hidden {
   display: none;

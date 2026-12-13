@@ -19,7 +19,7 @@ python3 ~/.claude/hooks/obsidian-cdp-lock.py acquire --label audio-interface \
 
 Vertrauensdialog und Restricted Mode des frischen Profils bestätigt der Treiber selbst (`bereiteInstanzVor`). Der erste Lauf nach der Profilanlage ist ein Aufwärmlauf und zählt nicht; je Messlauf startet ein frischer Prozess.
 
-Die Bilanz hat vier Zustände (CORE-TEST-19): grün, rot, übersprungen, nichts gemessen. Nenner ist die Soll-Liste `PUNKTE` im Treiber (32 Punkte). Bewusst abgewählt (übersprungen) sind nur die neun Download-/Export-Punkte ohne `--assets`, die echte Umschrift ohne `--service` und der Umschrift-Knopf der Werkbank ohne `--stub-port`. Fehlt der Gegenstand (kein Herunterladen-Knopf), ist der Punkt „nichts gemessen“ und der Treiber läuft weiter. Exit 1 bei rot oder nichts gemessen, Exit 2 bei Abbruch. Notices werden in `document` und `activeDocument` gelesen (nach `app.setting.open()` liegen sie im Fenster der Einstellungen).
+Die Bilanz hat vier Zustände (CORE-TEST-19): grün, rot, übersprungen, nichts gemessen. Nenner ist die Soll-Liste `PUNKTE` im Treiber (33 Punkte). Bewusst abgewählt (übersprungen) sind nur die neun Download-/Export-Punkte ohne `--assets`, die echte Umschrift ohne `--service` und der Umschrift-Knopf der Werkbank ohne `--stub-port`. Fehlt der Gegenstand (kein Herunterladen-Knopf), ist der Punkt „nichts gemessen“ und der Treiber läuft weiter. Exit 1 bei rot oder nichts gemessen, Exit 2 bei Abbruch. Notices werden in `document` und `activeDocument` gelesen (nach `app.setting.open()` liegen sie im Fenster der Einstellungen).
 
 Plugin im Test-Vault einmal aktivieren (Community-Plugins). Assets kommen im Smoke von einem lokalen Server statt von GitHub — so braucht der Smoke kein Release:
 
@@ -54,6 +54,7 @@ Der Treiber setzt `app.saveLocalStorage("audio-interface-asset-base", <url>)` (d
 | 3 | Vorlesen startet und stoppt | Statusleiste sichtbar → nach `speak-stop` versteckt |
 | 3b | Schalter *Status bar*: aus → Eintrag nicht im DOM, an → Eintrag zurück als letztes Kind der Leiste und zeigt beim Vorlesen den Text | `tab.setControlValue("showStatusBar", …)`, `.audio-interface-status` im Renderer-DOM |
 | 4 | Export-Kommando vor Download **nicht** in der Palette | `checkCallback(true) === false` |
+| 4c | CLI `voices` listet ladbare und System-Stimmen als JSON, ohne etwas zu schreiben | der bei Obsidian angemeldete Handler (`app.cli.handlers`) |
 | 5 | Settings: Toggle Export → Engine-Zeile mit „Laden (xx MB)" | über `tab.setControlValue`, wie der Nutzer |
 | 6 | Download über den Knopf → „Bereit" | Klick im echten Settings-DOM, Poll bis 180 s |
 | 7 | Export erzeugt WAV 8 kHz, > 1 s | Datei im Vault, RIFF-Header gelesen; bricht früher ab, wenn ein Fehler-Notice erscheint |

@@ -1,10 +1,10 @@
 {
   "sources": {
     "obsidian-kit": {
-      "ref": "0.149.0"
+      "ref": "0.151.0"
     },
     "code-kit": {
-      "ref": "0.123.0"
+      "ref": "0.124.0"
     }
   },
   "targets": [
@@ -30,6 +30,12 @@
         "is-record",
         "fold-case",
         "race-abort",
+        "run-exclusive",
+        "capabilities",
+        "data-url",
+        "reasoning",
+        "sampling-profiles",
+        "think-splitter",
         "asset-bytes",
         "redact",
         "regexp-escape",

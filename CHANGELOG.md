@@ -4,6 +4,14 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Added
+
+- New CLI action `audio-interface:voices`.
+
+### Fixed
+
+- Files are sent to the transcription service one after another, so a short file behind a long one no longer times out; WAVs made through the plugin API carry the local date.
+
 ## [0.14.0] — 2026-12-11
 
 ### Added

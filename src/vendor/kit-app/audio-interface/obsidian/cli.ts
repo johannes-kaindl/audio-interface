@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.149.0, src/apps/audio-interface/obsidian/cli.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.151.0, src/apps/audio-interface/obsidian/cli.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // The plugin's actions at the Obsidian CLI (`audio-interface:<name>`), under the contract of the kit (`cli-actions`).
 // Each action translates parameters into the call the surface makes and the result into an answer; the work itself stays in
 // the plugin (`main.ts`, `speaker.ts`, `plugin-api.ts`). The answers are English and do not go through the plugin's i18n.
@@ -15,6 +15,21 @@ import type { SpeakerState } from "./speaker";
 
 /** How long `transcribe-text` waits. The CLI was measured to wait up to 300 s; a real transcription was not measured. */
 export const TRANSCRIBE_DEADLINE_MS = 240_000;
+
+/** One voice, as `voices` lists it. */
+export interface CliVoice {
+  id: string;
+  label: string;
+  lang: string;
+  selected: boolean;
+}
+
+export interface CliVoices {
+  /** The voices the plugin can download, with what of their files is cached. */
+  downloadable: (CliVoice & { state: string })[];
+  /** The voices of this device (speech synthesis). */
+  system: CliVoice[];
+}
 
 /** What the actions read and call. `main.ts` fills it with the same functions the palette commands use. */
 export interface AudioCliHost {
@@ -33,6 +48,8 @@ export interface AudioCliHost {
   voiceRemoval(): Promise<{ voice: string; files: number }>;
   /** "Remove" of the voice row in the settings. */
   removeVoice(): Promise<void>;
+  /** The voice menus of the settings, read only. */
+  voices(): Promise<CliVoices>;
   /** `transcribe` of the plugin API. */
   transcribe(vaultPath: string): Promise<string | AudioProviderError>;
   timers: TimeoutTimers;
@@ -211,6 +228,21 @@ async function removeVoice(host: AudioCliHost, preview: boolean): Promise<CliOut
   return { summary: `${preview ? "Would remove" : "Removed"} the downloaded voice ${voice} (${files} files).`, effect: "deleted", data };
 }
 
+async function listVoices(host: AudioCliHost): Promise<CliOutcome> {
+  const { downloadable, system } = await host.voices();
+  const mark = (v: CliVoice): string => (v.selected ? ", selected" : "");
+  const details = [
+    ...downloadable.map((v) => cliStateText(`downloadable ${v.id}: ${v.label} (${v.lang}, ${v.state}${mark(v)})`)),
+    ...system.map((v) => cliStateText(`device ${v.id}: ${v.label} (${v.lang}${mark(v)})`)),
+  ];
+  return {
+    summary: `${downloadable.length} downloadable voices, ${system.length} voices of this device.`,
+    details,
+    effect: "none",
+    data: { downloadable, system },
+  };
+}
+
 export function audioCliActions(host: AudioCliHost): CliAction[] {
   return [
     {
@@ -251,6 +283,13 @@ export function audioCliActions(host: AudioCliHost): CliAction[] {
       confirm: "delete",
       preview: () => removeVoice(host, true),
       run: () => removeVoice(host, false),
+    },
+    {
+      name: "voices",
+      description: "List the downloadable voices (with what of their files is cached) and the voices of this device, marking the ones chosen in the settings; "
+        + 'the selected downloadable voice is what "remove-voice" deletes. Nothing is written, played or downloaded.',
+      writes: false,
+      run: () => listVoices(host),
     },
   ];
 }
