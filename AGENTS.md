@@ -1,6 +1,6 @@
 # AGENTS — audio-interface
 
-Obsidian-Plugin: Vorlesen (Systemstimmen) + WAV-Export (ladbare Piper-Stimme). Dach: `../AGENTS.md` (Kit-first, UI-STANDARD, Store-Regeln) gilt. Specs und Pläne liegen im Vault-Cockpit unter `_SDD/` (CORE-META-14), die Release-1-Spec ist `2026-08-15-audio-interface-release-1-design.md`. Spikes: `docs/spikes/2026-08-15-piper-im-obsidian-renderer.md` (Piper, gruen) und `docs/spikes/2026-08-19-qwen3-tts-im-obsidian-renderer.md` (Qwen3-TTS, **rot** — RTF 4,8 statt < 1), Smoke: `docs/SMOKE.md`.
+Obsidian-Plugin: Vorlesen (Systemstimmen) + WAV-Export (ladbare Piper-Stimme). Dach: `../../AGENTS.md` (Kit-first, UI-STANDARD, Store-Regeln) gilt. Specs und Pläne liegen im Vault-Cockpit unter `_SDD/` (CORE-META-14), die Release-1-Spec ist `2026-08-15-audio-interface-release-1-design.md`. Spikes: `docs/spikes/2026-08-15-piper-im-obsidian-renderer.md` (Piper, gruen) und `docs/spikes/2026-08-19-qwen3-tts-im-obsidian-renderer.md` (Qwen3-TTS, **rot** — RTF 4,8 statt < 1), Smoke: `docs/SMOKE.md`.
 
 ## Bauart-Regeln (tragend, gemessen)
 
@@ -30,7 +30,7 @@ npm run gate                     # lint · typecheck (src/tests/scripts) · test
 npm run assets                   # dist-assets/ bauen + Manifest schreiben (Downloads gecacht unter ~/.cache/audio-interface-assets/<hf-revision>/, Stimmen von einer gepinnten Revision von rhasspy/piper-voices, nicht von `main`)
 npm run smoke:gui -- --assets http://127.0.0.1:8765/assets   # Vault-Default = Repo-Name; docs/SMOKE.md
 npm run voice:sample -- en_US-ljspeech-medium probe.wav [--dir …] [--tempo 0.9] [--de]  # Hörprobe in Node
-npm run release                  # zentrales Tooling ../tools/release/ — Assets lädt release-assets.yml in CI nach
+npm run release                  # zentrales Tooling ../../tools/release/ — Assets lädt release-assets.yml in CI nach
 ```
 
 ## Release-Ablauf (Besonderheit)
