@@ -123,14 +123,14 @@ Drei Auflösungen stehen zur Wahl, entschieden ist keine:
 
 - Bleibt der Python-Kern in `audio-ui` und wird hier nur ein TS-Client gebaut?
 - Wo lebt der Dienst — als Betriebsart von `audio-ui` (`serve`) oder als eigenes Repo?
-- Ist dieses Repo ein Plugin, oder ein Plugin **plus** Kit-Modul (der Workspace hat mit `obsidian-kit` eine eigene Extraktions-Schwelle, s. `../AGENTS.md`)?
+- Ist dieses Repo ein Plugin, oder ein Plugin **plus** Kit-Modul (der Workspace hat mit `obsidian-kit` eine eigene Extraktions-Schwelle, s. `../../AGENTS.md`)?
 - Trägt derselbe Zuschnitt später `koda-agent` und die Duplex-Schleife mit Unterbrechen?
 
 ---
 
 ## Was beim Weiterarbeiten gilt
 
-- **`../AGENTS.md` ist verbindlich** — Kit-first (erst `REGISTRY.md` und `obsidian-kit/README.md` prüfen), `UI-STANDARD.md` vor jeder UI-Arbeit, eigenständiges Git-Repo statt Monorepo.
+- **`../../AGENTS.md` ist verbindlich** — Kit-first (erst `REGISTRY.md` und `obsidian-kit/README.md` prüfen), `UI-STANDARD.md` vor jeder UI-Arbeit, eigenständiges Git-Repo statt Monorepo.
 - **`getSettingDefinitions()` von Anfang an implementieren.** Fehlt es, gibt es `[medium] This PluginSettingTab does not implement getSettingDefinitions()` — genau daran hängt `vault-crews` auf Satisfactory (in der KIT-MATRIX bereits als Befund geführt).
 - **Dateien über die Vault-API schreiben, nie über `fs`.** Kostet sonst ein `medium`, bringt so sogar `[pass]`-Zeilen.
 - **Den Dienst nicht aus dem Plugin starten.** Ein einziger `child_process`-Aufruf kostet die Bestnote — auch ein gut gemeinter „Auto-Start"-Knopf.
