@@ -44,7 +44,7 @@ import { mkdirSync, writeFileSync } from "node:fs";
 import { createServer } from "node:http";
 import { join } from "node:path";
 
-import { createBilanz, parseArgs, runDriver } from "../../../tools/obsidian-cdp/bilanz.js";
+import { createBilanz, parseArgs, runDriver } from "../../tools/obsidian-cdp/bilanz.js";
 import {
   type Cdp,
   type PluginEinstellungen,
@@ -62,9 +62,9 @@ import {
   pollUntil,
   requireVisible,
   schliesseEinstellungen,
-} from "../../../tools/obsidian-cdp/cdp.js";
-import { capture } from "../../../tools/obsidian-cdp/shot.js";
-import { buildVault, requireEigenerBuild, stagingVaultDir } from "../../../tools/obsidian-cdp/vault.js";
+} from "../../tools/obsidian-cdp/cdp.js";
+import { capture } from "../../tools/obsidian-cdp/shot.js";
+import { buildVault, requireEigenerBuild, stagingVaultDir } from "../../tools/obsidian-cdp/vault.js";
 
 const PLUGIN_ID = "audio-interface";
 // Der Staging-Vault heisst wie das Repo (Dach-Konvention) — nicht wie die Plugin-Id,

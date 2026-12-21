@@ -33,9 +33,9 @@ import { existsSync, mkdirSync } from "node:fs";
 import { join } from "node:path";
 import { argv, cwd, env, exit } from "node:process";
 
-import { attachTo, bereiteInstanzVor, Cdp, openExisting, pollUntil, schliesseEinstellungen, setAppConfig } from "../../../tools/obsidian-cdp/cdp.js";
-import { boxOf, capture, setWindowSize, withMetrics, writeShot, type Rect, type ShotOptions } from "../../../tools/obsidian-cdp/shot.js";
-import { buildVault, stagingVaultDir } from "../../../tools/obsidian-cdp/vault.js";
+import { attachTo, bereiteInstanzVor, Cdp, openExisting, pollUntil, schliesseEinstellungen, setAppConfig } from "../../tools/obsidian-cdp/cdp.js";
+import { boxOf, capture, setWindowSize, withMetrics, writeShot, type Rect, type ShotOptions } from "../../tools/obsidian-cdp/shot.js";
+import { buildVault, stagingVaultDir } from "../../tools/obsidian-cdp/vault.js";
 
 const PLUGIN_ID = "audio-interface";
 const REPO_NAME = "audio-interface";
