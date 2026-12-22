@@ -80,13 +80,13 @@ Each entry starts with what you see — the wording is the plugin's own English 
 
 **Cause:** synthesis or writing the file failed; the text after the colon says which. Frequent reasons: the target folder cannot be created, or the voice was removed during the run.
 
-**Fix:** check **Target folder** (or leave it empty to save next to the note) and that the voice row shows **Ready**, then try again.
+**Fix:** check **Export folder** (or leave it empty to save next to the note) and that the voice row shows **Ready**, then try again.
 
 ## Export cancelled
 
 > Export cancelled.
 
-**Cause:** you ran **Stop reading / cancel export** or clicked the status bar item while the export was running.
+**Cause:** you ran **Stop reading / cancel export or download** or clicked the status bar item while the export was running.
 
 **Fix:** none needed; run **Export note as WAV** again. Files that already exist are never overwritten — a new one gets `-2`, `-3` and so on.
 

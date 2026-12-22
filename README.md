@@ -60,7 +60,7 @@ Source: [git.jkaindl.de/jkaindl/audio-interface](https://git.jkaindl.de/jkaindl/
 2. **Pause / resume reading** and **Stop reading / cancel export or download** are commands too — or click the status bar item, which shows the progress while the plugin speaks.
 3. To export: enable WAV export in the settings and download the voice (see below). The commands **Export note as WAV** and **Export selection as WAV** appear in the palette as soon as the voice is ready. The file is written next to the note (or into your target folder), and a notice tells you where.
 
-<img src="https://raw.githubusercontent.com/johannes-kaindl/audio-interface/main/docs/images/command-palette.png" width="820" alt="The command palette filtered to Audio Interface, listing all six commands: read note aloud, export note as WAV, read selection aloud, pause / resume reading, export selection as WAV, stop reading / cancel export">
+<img src="https://raw.githubusercontent.com/johannes-kaindl/audio-interface/main/docs/images/command-palette.png" width="820" alt="The command palette filtered to Audio Interface, listing its commands: read note aloud, export note as WAV, read selection aloud, pause / resume reading, export selection as WAV, stop reading / cancel export or download, open audio workbench">
 
 | | |
 |---|---|

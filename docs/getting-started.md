@@ -10,7 +10,7 @@ This walks you from the install to your first note read aloud, and then to a WAV
 
 Open any note and run the command **Read note aloud** from the command palette, or click the ribbon icon (audio lines) to open the workbench in the sidebar and press **Read note aloud** there. The status bar item at the bottom right shows **Reading 1/5** and so on; click it to stop.
 
-To read only a passage, select it first and run **Read selection aloud**. **Pause / resume reading** and **Stop reading / cancel export** are commands as well.
+To read only a passage, select it first and run **Read selection aloud**. **Pause / resume reading** and **Stop reading / cancel export or download** are commands as well.
 
 Frontmatter, code blocks, images, embeds and comments are skipped; you hear the text. With **Voice** left on *Automatic*, the first German system voice speaks. If none is listed, see [Troubleshooting](troubleshooting.md#no-system-voices-found).
 
@@ -21,7 +21,7 @@ Frontmatter, code blocks, images, embeds and comments are skipped; you hear the 
 3. Press **Download** in the voice row below. The button shows the size, the row then shows **Downloading** with the bytes loaded so far and ends at **Ready**.
 4. Open a note and run **Export note as WAV**. A notice tells you where the file went: **WAV saved: … (… s, … Hz)**.
 
-You should now find the `.wav` next to your note — or in your **Target folder**, if you set one. The default **Output profile** is *Phone system — 8 kHz mono*, which is what phone-system mailboxes such as 3CX expect; choose *Native (voice sample rate)* for the voice's own quality.
+You should now find the `.wav` next to your note — or in your **Export folder**, if you set one. The default **Output profile** is *Phone system — 8 kHz mono*, which is what phone-system mailboxes such as 3CX expect; choose *Native (voice sample rate)* for the voice's own quality.
 
 The workbench does the same under **As audio file**, with the progress and a **Cancel** button.
 

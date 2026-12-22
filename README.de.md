@@ -60,7 +60,7 @@ Quelle: [git.jkaindl.de/jkaindl/audio-interface](https://git.jkaindl.de/jkaindl/
 2. **Vorlesen pausieren / fortsetzen** und **Vorlesen stoppen / Export oder Download abbrechen** sind ebenfalls Befehle — oder ein Klick auf den Statusleisten-Eintrag, der den Fortschritt anzeigt.
 3. Für den Export: WAV-Export in den Einstellungen einschalten und die Stimme laden (siehe unten). Die Befehle **Notiz als WAV vertonen** und **Auswahl als WAV vertonen** erscheinen in der Palette, sobald die Stimme bereit ist. Die Datei landet neben der Notiz (oder im Zielordner); ein Hinweis nennt den Pfad.
 
-<img src="https://raw.githubusercontent.com/johannes-kaindl/audio-interface/main/docs/images/command-palette.png" width="820" alt="Die Befehlspalette gefiltert auf Audio Interface mit allen sechs Befehlen (englische Oberfläche): Notiz vorlesen, Notiz als WAV vertonen, Auswahl vorlesen, Pause/Weiter, Auswahl als WAV vertonen, Stoppen">
+<img src="https://raw.githubusercontent.com/johannes-kaindl/audio-interface/main/docs/images/command-palette.png" width="820" alt="Die Befehlspalette gefiltert auf Audio Interface mit seinen Befehlen (englische Oberfläche): Notiz vorlesen, Notiz als WAV vertonen, Auswahl vorlesen, Pause/Weiter, Auswahl als WAV vertonen, Stoppen, Audio-Werkbank öffnen">
 
 | | |
 |---|---|

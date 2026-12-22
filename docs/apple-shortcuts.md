@@ -12,7 +12,7 @@ Follow the shared guide above — it lists the current shortcut names, an iCloud
 
 **Transcription:** *Settings* → *Audio Interface* → **Transcribe (speech to text)** → **Backend** → **Apple Shortcut (works on mobile)**. Check **Shortcut name** matches the name in the Shortcuts app exactly (default `Transcribe Audio (Obsidian)`).
 
-**Spoken-word files:** *Settings* → *Audio Interface* → **Spoken-word file (Apple Shortcut)** → switch on **Enable spoken-word file via Shortcut**. Check **Shortcut name** (default `Speak Text (Obsidian)`) and, optionally, a **Target folder**.
+**Spoken-word files:** *Settings* → *Audio Interface* → **Spoken-word file (Apple Shortcut)** → switch on **Enable spoken-word file via Shortcut**. Check **Shortcut name** (default `Speak Text (Obsidian)`) and, optionally, a **Spoken-word folder**.
 
 ## Use it
 
