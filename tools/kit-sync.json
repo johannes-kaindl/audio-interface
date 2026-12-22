@@ -1,10 +1,10 @@
 {
   "sources": {
     "obsidian-kit": {
-      "ref": "0.151.0"
+      "ref": "0.160.0"
     },
     "code-kit": {
-      "ref": "0.124.0"
+      "ref": "0.131.0"
     }
   },
   "targets": [
@@ -40,7 +40,17 @@
         "redact",
         "regexp-escape",
         "cli-contract",
-        "filename-template"
+        "filename-template",
+        "audio-mime",
+        "frontmatter-field",
+        "iso-date",
+        "list-summary",
+        "speech-text",
+        "string-list",
+        "typed-emitter",
+        "validate-input",
+        "panel-session",
+        "rounds"
       ]
     },
     {
@@ -50,7 +60,8 @@
       "modules": [
         "cache-download",
         "asset-store",
-        "blob-worker"
+        "blob-worker",
+        "pcm-player"
       ],
       "rewrite": [
         [
@@ -68,7 +79,9 @@
         "audio-provider",
         "frontmatter",
         "filename-sanitizer-source",
-        "link-target"
+        "link-target",
+        "output-target",
+        "shared-settings"
       ],
       "rewrite": [
         [
@@ -110,7 +123,14 @@
         "filename-template-setting",
         "setting-status",
         "settings-overview",
-        "shortcut-settings"
+        "shortcut-settings",
+        "activatable",
+        "capture-selection",
+        "desktop-require",
+        "embedded-files",
+        "external-settings",
+        "safe-redirect-request",
+        "shared-settings"
       ],
       "rewrite": [
         [
@@ -176,7 +196,6 @@
         "piper-phonemes",
         "run-state",
         "settings-types",
-        "speech-text",
         "worker-protocol"
       ],
       "rewrite": [
@@ -208,7 +227,6 @@
         "cli",
         "controller",
         "exporter",
-        "pcm-player",
         "plugin-api",
         "settings-tab",
         "shortcut-tts",
@@ -216,8 +234,6 @@
         "speaker",
         "status-bar",
         "transcriber",
-        "note-audio",
-        "note-selection",
         "view",
         "workbench-model"
       ],

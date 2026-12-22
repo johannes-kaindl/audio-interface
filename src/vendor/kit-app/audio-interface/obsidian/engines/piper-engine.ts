@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.151.0, src/apps/audio-interface/obsidian/engines/piper-engine.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.160.0, src/apps/audio-interface/obsidian/engines/piper-engine.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // Ladbare Engine: hält den Piper-Worker (aus dem Cache als Blob gestartet), prüft die Assets vor dem
 // ersten Start gegen SHA-256 und übersetzt Worker-Nachrichten in Promise/Fortschritt (Spec §5, §6).
 // Worker/Store/Clock injiziert → Node-testbar.
@@ -6,7 +6,7 @@ import type { PcmBuffer } from "../../../../kit/pcm";
 import type { EngineDescriptor } from "../../core/engine-manifest";
 import type { EngineReadiness } from "../../core/engines";
 import { parsePiperConfig } from "../../core/piper-phonemes";
-import type { SpeechChunk } from "../../core/speech-text";
+import type { SpeechChunk } from "../../../../kit/speech-text";
 import type { WorkerRequest, WorkerResponse } from "../../core/worker-protocol";
 import type { ClockPort } from "../../../../kit-obsidian/clock";
 import { verifyFailureMessage, type AssetStore } from "../asset-store";

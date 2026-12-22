@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.151.0, src/apps/audio-interface/obsidian/transcriber.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.160.0, src/apps/audio-interface/obsidian/transcriber.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 import type { RequestUrlParam, RequestUrlResponse } from "obsidian";
 import { requestWithTimeout } from "../../../kit-obsidian/request";
 import { encodeWav, mixToMono, resample } from "../../../kit/pcm";

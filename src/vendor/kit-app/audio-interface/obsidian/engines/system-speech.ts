@@ -1,8 +1,8 @@
-// vendored from obsidian-kit@0.151.0, src/apps/audio-interface/obsidian/engines/system-speech.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.160.0, src/apps/audio-interface/obsidian/engines/system-speech.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // Systemstimmen über window.speechSynthesis: sprechen, nicht rendern (kein PCM — Spec §2.1).
 // Satzweise Utterances: Chrome/Electron kappt lange Utterances stumm nach ~15 s. Pausen zwischen den
 // Chunks kommen aus dem Chunk (Timer über den injizierten Clock-Port). Abbruch → cancel().
-import type { SpeechChunk } from "../../core/speech-text";
+import type { SpeechChunk } from "../../../../kit/speech-text";
 import type { ClockPort } from "../../../../kit-obsidian/clock";
 
 export interface VoiceInfo {

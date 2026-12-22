@@ -1,9 +1,11 @@
-// vendored from obsidian-kit@0.151.0, src/apps/audio-interface/obsidian/controller.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.160.0, src/apps/audio-interface/obsidian/controller.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 /** Ablauf von Audio Interface: lädt die Einstellungen, verdrahtet Stimmen, Vorlesen, Export, Umschrift, Kurzbefehle, Anbieter-API v1, Befehle, Statusleiste, CLI und Einstellungs-Tab. `plugin` trägt nur Speicher und Registrierung. */
+import { createSignal } from "../../../kit/typed-emitter";
 import { getLanguage, MarkdownView, Notice, TFile, type App, type Editor, type Plugin } from "obsidian";
 import { defaultExportEngineId, engineById, loadableEngines, type EngineDescriptor } from "../core/engine-manifest";
 import { exportEngineFor, speakEngineFor, type EngineReadiness } from "../core/engines";
-import { isTranscribableAudio, transcriptNote } from "../core/dictation-service";
+import { isAudioPath } from "../../../kit/audio-mime";
+import { transcriptNote } from "../core/dictation-service";
 import { abort, begin, fail, finish, IDLE, isBusy, progress, type RunState } from "../core/run-state";
 import { normalizeSettings, type AudioInterfaceSettings } from "../core/settings-types";
 import { t } from "../strings";
@@ -12,7 +14,7 @@ import { audioCliActions, cliState, type AudioCliHost, type CliVoices } from "./
 import { PiperEngine, type WorkerLike } from "./engines/piper-engine";
 import { SystemSpeechEngine, type SynthLike } from "./engines/system-speech";
 import { ExportError, runExport, type VaultPort } from "./exporter";
-import { AudioContextPlayer } from "./pcm-player";
+import { AudioContextPlayer } from "../../../kit/pcm-player";
 import { AudioInterfaceSettingTab, type SettingsHost } from "./settings-tab";
 import { ShortcutTtsError, speakViaShortcut } from "./shortcut-tts";
 import { ShortcutsTranscriber } from "./shortcuts-transcriber";
@@ -21,8 +23,8 @@ import { StatusBar } from "./status-bar";
 import { createStatusBarItem, statusBarEnabled, type StatusBarItemHandle } from "../../../kit-obsidian/status-bar-item";
 import { registerCliActions } from "../../../kit-obsidian/cli-actions";
 import { serviceRequest, Transcriber, TranscribeTimeoutError } from "./transcriber";
-import { noteAudioFiles } from "./note-audio";
-import { noteSelection } from "./note-selection";
+import { embeddedFiles } from "../../../kit-obsidian/embedded-files";
+import { noteSelection } from "../../../kit-obsidian/capture-selection";
 import { AudioWorkbenchView, openWorkbench, VIEW_TYPE_AUDIO_INTERFACE, type SpeakScope, type WorkbenchHost } from "./view";
 import { workbenchModel, type ExportOutcome, type WorkbenchModel } from "./workbench-model";
 import { createAudioProviderApi } from "./plugin-api";
@@ -40,6 +42,7 @@ import { openPluginSettings } from "../../../kit-obsidian/plugin-settings";
 import { pathReserved, reservePath } from "../../../kit-obsidian/path-reservation";
 import { openNote } from "../../../kit-obsidian/open-note";
 import { makeBlobWorker } from "../../../kit/blob-worker";
+import { makeActivatable } from "../../../kit-obsidian/activatable";
 
 /** Global im `obsidian://`-Namensraum (Kit-Konvention `<plugin-id>-shortcut`) — EIN Handler für
  *  beide Kurzbefehl-Fähigkeiten des Plugins (STT + TTS), nicht je Fähigkeit einer. */
@@ -97,7 +100,7 @@ export class AudioInterfaceController {
   private ttsFileBusy = false;
   private systemSpeechAvailable = false;
   /** Werkbank-Ansichten, die neu zeichnen, wenn sich ein Zustand ändert. */
-  private readonly listeners = new Set<() => void>();
+  private readonly changes = createSignal({ onListenerError: (e) => { console.error("audio-interface: a workbench subscriber failed", e); } });
   private playbackError: string | null = null;
   /** Ergebnis des letzten Exports samt der Notiz, aus der er kam: die Werkbank zeigt es nur an ihr. */
   private exportOutcome: { file: TFile; result: ExportOutcome } | null = null;
@@ -144,7 +147,7 @@ export class AudioInterfaceController {
       onCreate: (el) => {
         el.addClass("audio-interface-status");
         el.setAttr("aria-label", t("status.tooltip"));
-        el.addEventListener("click", () => this.stopAll());
+        makeActivatable(el, () => this.stopAll(), { label: t("status.tooltip") });
       },
     });
     this.statusBar = new StatusBar(this.statusItem);
@@ -208,12 +211,28 @@ export class AudioInterfaceController {
 
   // ── Settings ─────────────────────────────────────────────────────────────
   async loadSettings(): Promise<void> {
-    const raw: unknown = await this.plugin.loadData();
+    this.readSettings(await this.plugin.loadData());
+  }
+
+  /** Der eine Prüfweg für das Gespeicherte: Start und externe Änderung. */
+  private readSettings(raw: unknown): void {
     this.settings = normalizeSettings(raw);
     // Erststart: Stimme nach Oberflächensprache vorwählen. Nur wenn NICHTS gespeichert ist — eine
     // getroffene Wahl darf ein Sprachwechsel in Obsidian nicht stillschweigend überschreiben.
     const stored = raw !== null && typeof raw === "object" ? (raw as Record<string, unknown>).exportEngineId : undefined;
     if (typeof stored !== "string") this.settings.exportEngineId = defaultExportEngineId(getLanguage());
+  }
+
+  /** data.json kam von außen (Sync): derselbe Prüfweg wie beim Start; abhängige Zustände und der Einstellungs-Tab ziehen nach. */
+  reloadSettings(data: Record<string, unknown>): void {
+    const engine = this.settings.exportEngineId;
+    this.readSettings(data);
+    this.statusItem.setVisible(statusBarEnabled(this.settings.showStatusBar));
+    if (engine !== this.settings.exportEngineId) this.speaker.stop();
+    this.applyEngineSelection();
+    void this.refreshReadiness().then(() => this.settingTab.refresh());
+    this.settingTab.refresh();
+    this.emit();
   }
 
   async saveSettings(): Promise<void> {
@@ -298,7 +317,7 @@ export class AudioInterfaceController {
 
   // ── Werkbank ─────────────────────────────────────────────────────────────
   private emit(): void {
-    for (const listener of [...this.listeners]) listener();
+    this.changes.emit();
   }
 
   private workbenchModel(): WorkbenchModel {
@@ -318,7 +337,7 @@ export class AudioInterfaceController {
       exportRun: this.exportState,
       exportOutcome: this.exportOutcome !== null && this.exportOutcome.file === main?.file ? this.exportOutcome.result : null,
       transcribeEnabled: this.settings.transcribeEnabled,
-      audioFiles: main ? noteAudioFiles(this.app, main.file).map((f) => ({ path: f.path, name: f.name })) : [],
+      audioFiles: main ? embeddedFiles(this.app, main.file, (f) => isAudioPath(f.path)).map((f) => ({ path: f.path, name: f.name })) : [],
       transcribing: new Set([...this.transcribing].map((f) => f.path)),
     });
   }
@@ -348,10 +367,7 @@ export class AudioInterfaceController {
       openSettings: () => {
         if (!openPluginSettings(this.app, this.plugin.manifest.id)) new Notice(t("view.settingsUnavailable"));
       },
-      onChange: (cb) => {
-        this.listeners.add(cb);
-        return () => this.listeners.delete(cb);
-      },
+      onChange: (cb) => this.changes.on(cb),
     };
   }
 
@@ -447,7 +463,7 @@ export class AudioInterfaceController {
     this.plugin.registerEvent(
       this.app.workspace.on("file-menu", (menu, file) => {
         if (!this.settings.transcribeEnabled) return;
-        if (!(file instanceof TFile) || !isTranscribableAudio(file.path)) return;
+        if (!(file instanceof TFile) || !isAudioPath(file.path)) return;
         menu.addItem((item) => item.setTitle(t("menu.transcribe")).setIcon("captions").onClick(() => void this.transcribeAudio(file)));
       }),
     );

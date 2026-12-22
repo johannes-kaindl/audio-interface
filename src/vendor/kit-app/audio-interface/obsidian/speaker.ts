@@ -1,17 +1,12 @@
-// vendored from obsidian-kit@0.151.0, src/apps/audio-interface/obsidian/speaker.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.160.0, src/apps/audio-interface/obsidian/speaker.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // Ein aktiver Sprechvorgang pro Plugin: Systemstimme (spricht selbst) oder ladbare Engine
 // (rendert PCM, das ein injizierter Player abspielt). Zustand nach außen für Statusleiste/Kommandos.
-import type { PcmBuffer } from "../../../kit/pcm";
-import { prepareSpeech } from "../core/speech-text";
+import type { PcmPlayer } from "../../../kit/pcm-player";
+import { prepareSpeech } from "../../../kit/speech-text";
+import { splitFrontmatter } from "../../../kit/frontmatter";
 import type { AudioInterfaceSettings } from "../core/settings-types";
 import type { PiperEngine } from "./engines/piper-engine";
 import type { SystemSpeechEngine } from "./engines/system-speech";
-
-export interface PcmPlayer {
-  play(pcm: PcmBuffer, signal: AbortSignal): Promise<void>;
-  pause(): void;
-  resume(): void;
-}
 
 export type SpeakerState =
   | { kind: "idle" }
@@ -55,7 +50,7 @@ export class Speaker {
   /** Startet einen neuen Vorgang; ein laufender wird zuerst gestoppt. Wirft SpeakerError("empty"). */
   async speak(markdown: string, settings: AudioInterfaceSettings, useLoadable: boolean): Promise<void> {
     this.stop();
-    const chunks = prepareSpeech(markdown);
+    const chunks = prepareSpeech(splitFrontmatter(markdown).body);
     if (chunks.length === 0) throw new SpeakerError("empty");
     const controller = new AbortController();
     this.controller = controller;

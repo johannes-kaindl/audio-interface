@@ -1,10 +1,11 @@
-// vendored from obsidian-kit@0.151.0, src/apps/audio-interface/obsidian/shortcut-tts.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.160.0, src/apps/audio-interface/obsidian/shortcut-tts.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // TTS als Datei über die Kurzbefehl-Brücke: Text → Kurzbefehl → fertige Vault-Datei. Anders als
 // engines/{piper-engine,system-speech}.ts (liefern PCM zum sofortigen Abspielen) und exporter.ts
 // (Piper-spezifisch: chunks → engine.synthesize → encodeWav → Vault-Schreiben) — die Brücke liefert
 // die fertige Datei direkt (`expectFile`), keine PCM-Stufe, keine Wiedergabe. Deshalb eigenständiges
 // Geschwistermodul statt Erweiterung von exporter.ts (Spec Welle 13, Baustein 3).
-import { prepareSpeech } from "../core/speech-text";
+import { prepareSpeech } from "../../../kit/speech-text";
+import { splitFrontmatter } from "../../../kit/frontmatter";
 import { joinVaultPath } from "../../../kit/vault-path";
 import type { ShortcutResult, ShortcutsBridge } from "../../../kit-obsidian/shortcuts-bridge";
 
@@ -35,7 +36,7 @@ export class ShortcutTtsError extends Error {
  *  kein Streaming; die Pausen aus `prepareSpeech` sind fürs Vorlesen gedacht, hier fällt nur der
  *  Text zusammen). */
 function plainText(markdown: string): string {
-  return prepareSpeech(markdown)
+  return prepareSpeech(splitFrontmatter(markdown).body)
     .map((c) => c.text)
     .join(" ");
 }

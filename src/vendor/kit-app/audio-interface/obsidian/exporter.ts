@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.151.0, src/apps/audio-interface/obsidian/exporter.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.160.0, src/apps/audio-interface/obsidian/exporter.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // Export-Ablauf: Markdown → Chunks → Engine → PCM → (Resampling, Pegel) → WAV → Vault-Datei.
 // Zustand über den Zustandsautomaten (core/run-state); die Vault-Schreibphase ist der Punkt ohne
 // Wiederkehr. Vault nur über einen schmalen Port — Node-testbar, kein `fs`.
@@ -8,7 +8,8 @@ import { buildFilename } from "../../../kit/filename-template";
 import { firstFreeName } from "../../../kit/filename-policy";
 import { abort, begin, fail, finish, progress, type RunState } from "../core/run-state";
 import type { AudioInterfaceSettings } from "../core/settings-types";
-import { prepareSpeech } from "../core/speech-text";
+import { prepareSpeech } from "../../../kit/speech-text";
+import { splitFrontmatter } from "../../../kit/frontmatter";
 import type { PiperEngine } from "./engines/piper-engine";
 import { errorMessage } from "../../../kit/error-message";
 
@@ -67,7 +68,7 @@ export async function runExport(input: ExportInput, deps: ExportDeps, signal: Ab
     deps.onState(s);
   };
   emit(state);
-  const chunks = prepareSpeech(input.markdown);
+  const chunks = prepareSpeech(splitFrontmatter(input.markdown).body);
   if (chunks.length === 0) {
     emit(fail(state, "empty"));
     throw new ExportError("empty");

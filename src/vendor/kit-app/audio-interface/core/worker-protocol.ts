@@ -1,7 +1,7 @@
-// vendored from obsidian-kit@0.151.0, src/apps/audio-interface/core/worker-protocol.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.160.0, src/apps/audio-interface/core/worker-protocol.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // Nachrichten zwischen Renderer und Piper-Worker. Pur (nur Typen).
 import type { PiperConfig } from "./piper-phonemes";
-import type { SpeechChunk } from "./speech-text";
+import type { SpeechChunk } from "../../../kit/speech-text";
 
 export type WorkerRequest =
   | { type: "init"; wasm: ArrayBuffer; model: ArrayBuffer; config: PiperConfig }

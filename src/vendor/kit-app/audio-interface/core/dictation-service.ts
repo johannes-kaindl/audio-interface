@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.151.0, src/apps/audio-interface/core/dictation-service.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.160.0, src/apps/audio-interface/core/dictation-service.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 /**
  * Client-seitige Auswertung des `audio-ui`-Diensts (localhost, Default-Port 8765).
  *
@@ -153,33 +153,6 @@ export function serviceStatus(probe: ServiceProbe): ServiceStatus {
     cause: typeof raw.ursache === "string" ? raw.ursache : null,
     retryUseful: typeof raw.retry_sinnvoll === "boolean" ? raw.retry_sinnvoll : true,
   };
-}
-
-/**
- * Audio-Endungen, die das Plugin zum Transkribieren anbietet — dieselbe Menge,
- * die Obsidian selbst als Audio führt.
- *
- * ⚠️ `webm` und `m4a` stehen bewusst drin, obwohl der Dienst sie **nicht** lesen
- * kann (gemessen 2026-09-03, beide HTTP 400): genau die erzeugt Obsidians
- * Audio-Recorder. Das Plugin dekodiert sie im Renderer und schickt WAV — sie hier
- * wegzulassen hiesse, den häufigsten Fall auszuschliessen.
- */
-export const AUDIO_EXTENSIONS: readonly string[] = [
-  "3gp",
-  "flac",
-  "m4a",
-  "mp3",
-  "oga",
-  "ogg",
-  "opus",
-  "wav",
-  "webm",
-];
-
-export function isTranscribableAudio(path: string): boolean {
-  const dot = path.lastIndexOf(".");
-  if (dot < 0) return false;
-  return AUDIO_EXTENSIONS.includes(path.slice(dot + 1).toLowerCase());
 }
 
 /**

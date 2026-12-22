@@ -1,9 +1,10 @@
-// vendored from obsidian-kit@0.151.0, src/apps/audio-interface/obsidian/cli.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.160.0, src/apps/audio-interface/obsidian/cli.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // The plugin's actions at the Obsidian CLI (`audio-interface:<name>`), under the contract of the kit (`cli-actions`).
 // Each action translates parameters into the call the surface makes and the result into an answer; the work itself stays in
 // the plugin (`main.ts`, `speaker.ts`, `plugin-api.ts`). The answers are English and do not go through the plugin's i18n.
+import { cliTargetFile } from "../../../kit-obsidian/cli-actions";
 import type { TFile } from "obsidian";
-import { isTranscribableAudio } from "../core/dictation-service";
+import { isAudioPath } from "../../../kit/audio-mime";
 import type { EngineReadiness } from "../core/engines";
 import { canAbort, isBusy, type RunState } from "../core/run-state";
 import type { AudioInterfaceSettings } from "../core/settings-types";
@@ -168,12 +169,7 @@ function transcriptionAllowed(settings: AudioInterfaceSettings): void {
   }
 }
 
-function audioTarget(call: CliCall): TFile {
-  if (call.target?.kind !== "file") throw new CliActionError("usage", "transcribe-text needs one audio file", "Give path= or file=.");
-  const { file } = call.target;
-  if (!isTranscribableAudio(file.path)) throw new CliActionError("usage", `${file.path} is not an audio file`, "Give an audio file of the vault.");
-  return file;
-}
+const audioTarget = (call: CliCall): TFile => cliTargetFile(call, { noun: "an audio file", accepts: (f) => isAudioPath(f.path), hint: "Give an audio file of the vault." });
 
 function transcriptionFailure(error: AudioProviderError, path: string): CliActionError {
   const said = cliStateText(error.message);

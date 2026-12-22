@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.151.0, src/apps/audio-interface/strings.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.160.0, src/apps/audio-interface/strings.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 /** Texte von Audio Interface (UI-STANDARD §10, PROF-OBS-07): EN kanonisch, DE vollständig. Schlüssel alphabetisch je Bereich; die Sprache setzt `mountAudioInterface` (`initPluginLanguage`). */
 import { t, type Lang } from "../../kit/i18n";
 
@@ -128,7 +128,7 @@ export const AUDIO_INTERFACE_STRINGS_EN: Record<string, string> = {
   "view.playback.section": "Section {0} of {1}",
   "view.playback.stop": "Stop",
   "view.settingsUnavailable": "Open Settings → Community plugins → Audio Interface.",
-  "view.title": "Audio Interface",
+  "view.title": "Audio workbench",
   "view.transcribe.busy": "Transcribing…",
   "view.transcribe.busyLabel": "Transcribing {0}",
   "view.transcribe.button": "Transcribe",
@@ -264,7 +264,7 @@ export const AUDIO_INTERFACE_STRINGS_DE: Record<string, string> = {
   "view.playback.section": "Abschnitt {0} von {1}",
   "view.playback.stop": "Stopp",
   "view.settingsUnavailable": "Öffne Einstellungen → Community-Plugins → Audio Interface.",
-  "view.title": "Audio Interface",
+  "view.title": "Audio-Werkbank",
   "view.transcribe.busy": "Wandle um…",
   "view.transcribe.busyLabel": "{0} wird in Text umgewandelt",
   "view.transcribe.button": "In Text umwandeln",
