@@ -4,6 +4,10 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Fixed
+
+- On phones and tablets the downloadable voice and the WAV export are now hidden behind a note that they are desktop only; reading aloud with system voices is unchanged.
+
 ## [0.15.0] — 2026-12-13
 
 ### Added
