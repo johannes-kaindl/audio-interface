@@ -1,7 +1,7 @@
-// vendored from obsidian-kit@0.160.0, src/apps/audio-interface/obsidian/controller.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.161.1, src/apps/audio-interface/obsidian/controller.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 /** Ablauf von Audio Interface: lädt die Einstellungen, verdrahtet Stimmen, Vorlesen, Export, Umschrift, Kurzbefehle, Anbieter-API v1, Befehle, Statusleiste, CLI und Einstellungs-Tab. `plugin` trägt nur Speicher und Registrierung. */
 import { createSignal } from "../../../kit/typed-emitter";
-import { getLanguage, MarkdownView, Notice, TFile, type App, type Editor, type Plugin } from "obsidian";
+import { getLanguage, MarkdownView, Notice, Platform, TFile, type App, type Editor, type Plugin } from "obsidian";
 import { defaultExportEngineId, engineById, loadableEngines, type EngineDescriptor } from "../core/engine-manifest";
 import { exportEngineFor, speakEngineFor, type EngineReadiness } from "../core/engines";
 import { isAudioPath } from "../../../kit/audio-mime";
@@ -206,7 +206,7 @@ export class AudioInterfaceController {
   /** Nur die gewählte Stimme ist eingeschaltet — ein Modell im Speicher kostet ~250 MB, zwei
    *  Worker nebeneinander hätte niemand bestellt. `setEnabled(false)` gibt den Worker frei. */
   private applyEngineSelection(): void {
-    for (const [id, engine] of this.engines) engine.setEnabled(this.settings.exportEnabled && id === this.settings.exportEngineId);
+    for (const [id, engine] of this.engines) engine.setEnabled(!Platform.isMobile && this.settings.exportEnabled && id === this.settings.exportEngineId);
   }
 
   // ── Settings ─────────────────────────────────────────────────────────────
@@ -333,6 +333,7 @@ export class AudioInterfaceController {
       loadableVoice: loadable ? this.selectedDescriptor().label : null,
       canSpeak: loadable || this.systemSpeechAvailable,
       exportEnabled: this.settings.exportEnabled,
+      exportDesktopOnly: Platform.isMobile,
       exportReady: exportEngineFor(this.settings, { [this.settings.exportEngineId]: this.readiness }) !== null,
       exportRun: this.exportState,
       exportOutcome: this.exportOutcome !== null && this.exportOutcome.file === main?.file ? this.exportOutcome.result : null,

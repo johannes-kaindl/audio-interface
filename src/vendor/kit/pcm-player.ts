@@ -1,4 +1,4 @@
-// vendored from code-kit@0.131.0, src/ts/web/pcm-player.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from code-kit@0.131.1, src/ts/web/pcm-player.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // Origin: obsidian-plugins audio-interface `obsidian/pcm-player.ts` (speech playback, one sentence after another), Welle 48 (F30).
 // Plays mono PCM over Web Audio. Pause suspends the context, abort stops the running source. The context factory is injected for
 // tests and popout windows; the default is one lazily made `AudioContext` per player.

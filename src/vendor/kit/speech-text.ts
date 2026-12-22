@@ -1,4 +1,4 @@
-// vendored from code-kit@0.131.0, src/ts/pure/speech-text.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from code-kit@0.131.1, src/ts/pure/speech-text.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // New in code-kit (Welle 48, F29): lifted from audio-interface `core/speech-text.ts`, which turns Markdown into the chunks a speech engine
 // reads, each with the pause after it. Rules oriented on voicelab `markdown.py` (`strip_markdown`/`chunk`). Difference in the interface:
 // `prepareSpeech` takes the BODY; a caller with front matter cuts it off first (the app used obsidian-kit `splitFrontmatter`).

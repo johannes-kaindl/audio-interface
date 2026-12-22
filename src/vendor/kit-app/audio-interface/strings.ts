@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.160.0, src/apps/audio-interface/strings.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.161.1, src/apps/audio-interface/strings.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 /** Texte von Audio Interface (UI-STANDARD §10, PROF-OBS-07): EN kanonisch, DE vollständig. Schlüssel alphabetisch je Bereich; die Sprache setzt `mountAudioInterface` (`initPluginLanguage`). */
 import { t, type Lang } from "../../kit/i18n";
 
@@ -96,6 +96,7 @@ export const AUDIO_INTERFACE_STRINGS_EN: Record<string, string> = {
   "notice.linkNotInserted": "The WAV file is saved, but the link was not inserted: the note is not open for editing.",
   "view.export.cancel": "Cancel",
   "view.export.count": "{0} of {1}",
+  "view.export.desktopOnly": "The downloadable voice and WAV export work on desktop only. On mobile, use the Apple Shortcut.",
   "view.export.done": "Saved: {0}",
   "view.export.encoding": "Encoding",
   "view.export.heading": "As audio file",
@@ -232,6 +233,7 @@ export const AUDIO_INTERFACE_STRINGS_DE: Record<string, string> = {
   "notice.linkNotInserted": "Die WAV-Datei ist gespeichert, der Link wurde aber nicht eingefügt: die Notiz ist nicht zum Bearbeiten offen.",
   "view.export.cancel": "Abbrechen",
   "view.export.count": "{0} von {1}",
+  "view.export.desktopOnly": "Die ladbare Stimme und der WAV-Export laufen nur am Desktop. Mobil nimm den Kurzbefehl.",
   "view.export.done": "Gespeichert: {0}",
   "view.export.encoding": "Kodieren",
   "view.export.heading": "Als Audiodatei",

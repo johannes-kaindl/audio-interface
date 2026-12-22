@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.160.0, src/apps/audio-interface/obsidian/workbench-model.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.161.1, src/apps/audio-interface/obsidian/workbench-model.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 /** Das Modell der Werkbank-Ansicht: aus Sprecher-Zustand, Export-Lauf, Einstellungen und aktiver Notiz wird, was die Ansicht zeigt. Pur (kein `obsidian`, kein DOM), die Ansicht trifft keine Entscheidung selbst. */
 import type { PlaybackModel, PlaybackState, PlaybackVoice } from "../../../kit-obsidian/playback-panel";
 import type { RunState } from "../core/run-state";
@@ -24,6 +24,8 @@ export interface WorkbenchInput {
   /** Gibt es überhaupt eine Stimme, mit der vorgelesen werden kann? */
   canSpeak: boolean;
   exportEnabled: boolean;
+  /** Mobil: die ladbare Stimme läuft dort nicht (ungemessen, defensiv zu). */
+  exportDesktopOnly?: boolean;
   exportReady: boolean;
   exportRun: RunState;
   exportOutcome: ExportOutcome | null;
@@ -42,7 +44,7 @@ export interface WorkbenchModel {
   /** Hinweis unter der Wiedergabe, `null` ohne Anlass. */
   voiceHint: string | null;
   export: {
-    availability: "off" | "not-ready" | "ready";
+    availability: "desktop-only" | "off" | "not-ready" | "ready";
     /** Grund, aus dem die Start-Knöpfe gesperrt sind, sonst `null`. */
     startBlocked: string | null;
     run: ExportRunView | null;
@@ -100,7 +102,7 @@ export function workbenchModel(input: WorkbenchInput): WorkbenchModel {
     },
     voiceHint: input.loadableVoice === null ? null : t("view.playback.loadableVoice", input.loadableVoice),
     export: {
-      availability: !input.exportEnabled ? "off" : input.exportReady ? "ready" : "not-ready",
+      availability: input.exportDesktopOnly ? "desktop-only" : !input.exportEnabled ? "off" : input.exportReady ? "ready" : "not-ready",
       startBlocked: noNote,
       run,
       outcome: outcomeView(input.exportOutcome),

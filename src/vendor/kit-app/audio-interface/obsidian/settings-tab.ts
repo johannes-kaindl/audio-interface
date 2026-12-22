@@ -1,8 +1,8 @@
-// vendored from obsidian-kit@0.160.0, src/apps/audio-interface/obsidian/settings-tab.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.161.1, src/apps/audio-interface/obsidian/settings-tab.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // Einstellungsseite aus der Kit-Übersicht (Einstellungs-Angleichung Runde 2): `getSettingDefinitions()` gibt nur `settingsOverviewDefinitions` aus `areas()` zurück (Hilfe-Zeile oben, ab 20 Zeilen eine
 // Unterseite je Bereich). Bedingte Zeilen tragen `visible` (nicht mehr weggelassen): die Zählregel der Übersicht zählt alle deklarierten Zeilen, damit die Gestalt nicht beim Umschalten kippt.
 // Zeitlimits zeigt der Tab in Sekunden und speichert Millisekunden unter dem alten Schlüssel (D8, `timeoutUnits`).
-import { PluginSettingTab, Setting, type App, type Plugin, type SettingDefinitionItem, type SettingGroupItem } from "obsidian";
+import { Platform, PluginSettingTab, Setting, type App, type Plugin, type SettingDefinitionItem, type SettingGroupItem } from "obsidian";
 import { missingBytes, totalBytes, type EngineDescriptor } from "../core/engine-manifest";
 import { formatBytes } from "../../../kit/format-bytes";
 import type { EngineReadiness } from "../core/engines";
@@ -82,7 +82,7 @@ export class AudioInterfaceSettingTab extends PluginSettingTab {
     const lang = this.lang();
     const voices = this.host.listVoices();
     const voiceOptions: Record<string, string> = Object.fromEntries(voiceChoices(voices).map((c) => [c.value, c.label]));
-    const exportOn = (): boolean => cur().exportEnabled;
+    const exportOn = (): boolean => !Platform.isMobile && cur().exportEnabled;
     const transcribeOn = (): boolean => cur().transcribeEnabled;
     const transcribeShortcut = (): boolean => cur().transcribeEnabled && cur().transcribeBackend === "shortcuts";
     const ttsOn = (): boolean => cur().ttsShortcutEnabled;
@@ -119,7 +119,7 @@ export class AudioInterfaceSettingTab extends PluginSettingTab {
       },
       {
         kind: "fach", name: t("settings.export.heading"), desc: t("settings.area.export.desc"),
-        items: [
+        items: Platform.isMobile ? [{ name: t("settings.export.heading"), desc: t("view.export.desktopOnly") }] : [
           { name: t("settings.exportEnabled.name"), desc: t("settings.exportEnabled.desc"), control: { type: "toggle", key: "exportEnabled" } },
           {
             name: t("settings.exportEngineId.name"),
