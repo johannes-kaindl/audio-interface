@@ -19,7 +19,8 @@ Reading aloud works the moment you install the plugin, with the voices already o
 - **Speech-ready text:** frontmatter, code blocks, images/embeds and comments are skipped; links speak their display text; headings, lists, tables and callouts are read with natural pauses.
 - **Turn audio files into text** — right-click any audio file in your vault and choose *Transcribe audio*. The transcript is saved as a note next to the recording, with the audio embedded so you can listen back. Off by default; two backends: a companion program running on your own computer, or an Apple Shortcut (see [How it works](#how-it-works)).
 - **Works on mobile, too:** on iOS/iPadOS, an Apple Shortcut transcribes audio files and turns text into a spoken-word file — the two capabilities that need a downloadable voice or a local program on the desktop. See [Set up the Apple Shortcut](https://github.com/johannes-kaindl/audio-interface/blob/main/docs/apple-shortcuts.md).
-- **Honest network use:** one download, from this repository's release, only after your click, verified against checksums, removable again. Transcription talks **only** to an address on your own machine (or to the Shortcuts app, entirely on-device), and only when you turn it on — see [How it works](#how-it-works).
+- **Live dictation (desktop, off by default):** speak in the audio workbench, check the recognised text and insert it at the cursor. It needs the companion program [`audio-ui`](https://git.jkaindl.de/jkaindl/audio-ui) 0.3.0 or newer on your computer — see [Live dictation and the microphone](#live-dictation-and-the-microphone).
+- **Honest network use:** one download, from this repository's release, only after your click, verified against checksums, removable again. Transcription and dictation talk **only** to an address on your own machine (or to the Shortcuts app, entirely on-device), and only when you turn it on — see [How it works](#how-it-works).
 
 ## Requirements
 
@@ -127,6 +128,14 @@ When you transcribe a file, the plugin decodes it inside Obsidian, mixes it down
 
 The companion program is [`audio-ui`](https://git.jkaindl.de/jkaindl/audio-ui) — speech recognition (Parakeet) running locally on Apple Silicon. It is optional: without it, the plugin does everything else exactly as before.
 
+### Live dictation and the microphone
+
+**The plugin uses your microphone only for this, and only after you switch *Live dictation* on and press *Start dictation*** (or run the command *Start or stop dictation*). While it is on, the workbench says so. The microphone opens after the local program has answered and is closed again when you press *Stop*, close the workbench, switch the setting off or unload the plugin.
+
+**Network:** the sound goes, as 16 kHz mono, over one WebSocket connection to the program you run yourself at the address from the settings (default `ws://127.0.0.1:8765/listen`; only addresses on this computer are accepted). Nothing is recorded to disk by the plugin, and nothing goes to the internet.
+
+The program cuts the sound at pauses and sends each sentence back as text. The text collects in the workbench, where you can correct it. **Insert at cursor** writes it into the note that is open in editing view, after the cursor; a selection is never replaced. In reading view nothing is written and the text stays. Dictation is desktop-only.
+
 ### Spoken-word files and mobile (Apple Shortcut)
 
 On iOS/iPadOS there is no local companion program and no downloadable voice, so two features run through an Apple Shortcut instead: transcription (a second backend next to the local program, switchable in the settings) and a new **spoken-word file** — turn a note or selection into an audio file, saved into the vault. Both work on the desktop too, as a second option. See [Set up the Apple Shortcut](https://github.com/johannes-kaindl/audio-interface/blob/main/docs/apple-shortcuts.md) for setup, limits (no streaming, the shortcut chooses the file extension) and troubleshooting.
@@ -173,7 +182,7 @@ $ obsidian audio-interface:transcribe-text path=memo/probe.wav format=json
 
 ## Roadmap
 
-Transcribing audio files is available now (see above). **Live dictation** — speaking and having the text appear as you go — needs the companion program to listen to the microphone itself, which is being built there; the plugin will stay a thin client that receives text. Higher-quality voices through the same local program are planned for a later release.
+Transcribing audio files and live dictation are available now (see above). Higher-quality voices through the same local program are planned for a later release.
 
 ## Contributing
 

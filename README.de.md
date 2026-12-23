@@ -19,7 +19,8 @@ Vorlesen funktioniert sofort nach der Installation, mit den Stimmen, die auf dei
 - **Sprechfertiger Text:** Frontmatter, Codeblöcke, Bilder/Embeds und Kommentare fallen weg; Links sprechen ihren Anzeigetext; Überschriften, Listen, Tabellen und Callouts werden mit natürlichen Pausen gelesen.
 - **Audiodateien in Text verwandeln** — Rechtsklick auf eine Audiodatei im Vault und *Transcribe audio* wählen. Das Transkript wird als Notiz neben der Aufnahme gespeichert, die Audiodatei ist eingebettet, damit du zurückhören kannst. Standardmäßig aus; zwei Backends: ein Begleitprogramm auf deinem eigenen Rechner oder ein Apple-Kurzbefehl (siehe [Funktionsweise](#funktionsweise)).
 - **Funktioniert auch mobil:** Auf iOS/iPadOS transkribiert ein Apple-Kurzbefehl Audiodateien und macht aus Text eine Sprachdatei — die beiden Fähigkeiten, die am Desktop eine ladbare Stimme oder ein lokales Programm brauchen. Siehe [Apple-Kurzbefehl einrichten](https://github.com/johannes-kaindl/audio-interface/blob/main/docs/apple-shortcuts.md).
-- **Ehrliche Netznutzung:** ein Download, vom Release dieses Repos, nur nach deinem Klick, gegen Prüfsummen verifiziert, wieder entfernbar. Die Transkription spricht **nur** eine Adresse auf deinem eigenen Rechner an (oder die Kurzbefehle-App, komplett auf dem Gerät), und nur, wenn du sie einschaltest — siehe [Funktionsweise](#funktionsweise).
+- **Live-Diktat (Desktop, ab Werk aus):** in der Audio-Werkbank sprechen, den erkannten Text prüfen und an der Cursorstelle einfügen. Dafür braucht es das Begleitprogramm [`audio-ui`](https://git.jkaindl.de/jkaindl/audio-ui) ab 0.3.0 auf deinem Rechner — siehe [Live-Diktat und das Mikrofon](#live-diktat-und-das-mikrofon).
+- **Ehrliche Netznutzung:** ein Download, vom Release dieses Repos, nur nach deinem Klick, gegen Prüfsummen verifiziert, wieder entfernbar. Transkription und Diktat sprechen **nur** eine Adresse auf deinem eigenen Rechner an (oder die Kurzbefehle-App, komplett auf dem Gerät), und nur, wenn du sie einschaltest — siehe [Funktionsweise](#funktionsweise).
 
 ## Voraussetzungen
 
@@ -127,6 +128,14 @@ Transkribierst du eine Datei, dekodiert das Plugin sie in Obsidian, mischt sie a
 
 Das Begleitprogramm ist [`audio-ui`](https://git.jkaindl.de/jkaindl/audio-ui) — Spracherkennung (Parakeet), lokal auf Apple Silicon. Es ist optional: Ohne es tut das Plugin alles andere genau wie zuvor.
 
+### Live-Diktat und das Mikrofon
+
+**Das Plugin benutzt dein Mikrofon nur dafür, und erst, wenn du *Live-Diktat* eingeschaltet hast und *Diktat starten* drückst** (oder den Befehl *Diktat starten oder beenden* ausführst). Solange es an ist, steht das in der Werkbank. Das Mikrofon öffnet, nachdem das lokale Programm geantwortet hat, und schließt, wenn du *Beenden* drückst, die Werkbank schließt, die Einstellung ausschaltest oder das Plugin entlädst.
+
+**Netz:** Der Ton geht als 16-kHz-Mono über eine WebSocket-Verbindung an das Programm, das du selbst unter der Adresse aus den Einstellungen betreibst (Standard `ws://127.0.0.1:8765/listen`; nur Adressen auf diesem Rechner werden angenommen). Das Plugin speichert keine Aufnahme, und nichts geht ins Internet.
+
+Das Programm schneidet den Ton an Sprechpausen und schickt jeden Satz als Text zurück. Der Text sammelt sich in der Werkbank, dort kannst du ihn korrigieren. **An der Cursorstelle einfügen** schreibt ihn in die im Bearbeitungsmodus offene Notiz, hinter den Cursor; eine Markierung wird nie ersetzt. In der Leseansicht wird nichts geschrieben, der Text bleibt stehen. Diktieren geht nur am Desktop.
+
 ### Sprachdateien und mobil (Apple-Kurzbefehl)
 
 Auf iOS/iPadOS gibt es weder ein lokales Begleitprogramm noch eine ladbare Stimme, deshalb laufen zwei Funktionen stattdessen über einen Apple-Kurzbefehl: die Transkription (ein zweites Backend neben dem lokalen Programm, in den Einstellungen umschaltbar) und eine neue **Sprachdatei** — eine Notiz oder Auswahl wird zu einer Audiodatei, die im Vault gespeichert wird. Beides funktioniert auch am Desktop, als zweite Möglichkeit. Einrichtung, Grenzen (kein Streaming, der Kurzbefehl bestimmt die Dateiendung) und Fehlersuche stehen unter [Apple-Kurzbefehl einrichten](https://github.com/johannes-kaindl/audio-interface/blob/main/docs/apple-shortcuts.md).
@@ -173,7 +182,7 @@ $ obsidian audio-interface:transcribe-text path=memo/probe.wav format=json
 
 ## Ausblick
 
-Das Transkribieren von Audiodateien gibt es bereits (siehe oben). **Live-Diktat** — sprechen und den Text mitlaufen sehen — braucht ein Begleitprogramm, das das Mikrofon selbst abhört; das entsteht dort, und das Plugin bleibt ein dünner Client, der Text empfängt. Hochwertigere Stimmen über dasselbe lokale Programm sind für ein späteres Release geplant.
+Das Transkribieren von Audiodateien und das Live-Diktat gibt es bereits (siehe oben). Hochwertigere Stimmen über dasselbe lokale Programm sind für ein späteres Release geplant.
 
 ## Mitwirken
 
