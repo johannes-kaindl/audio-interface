@@ -1,3 +1,9 @@
+---
+plugin: audio-interface
+bereich: internal
+summary: "Piper läuft im Renderer, einfädig auf CPU-WASM mit RTF 0,17 (thorsten-medium) — WebGPU ist Kür."
+---
+
 # Spike: Piper-TTS im Obsidian-Renderer (Spec § 9, Punkte 1–4)
 
 **Datum:** 2026-08-15 · **Umgebung:** Obsidian 1.13.7, Electron 39.7.0 / Chrome 142, macOS, Apple M5 ·

@@ -1,3 +1,9 @@
+---
+plugin: audio-interface
+bereich: tutorial
+summary: "This walks you from the install to your first note read aloud, and then to a WAV file of it — a mailbox greeting, say."
+---
+
 # Getting started
 
 This walks you from the install to your first note read aloud, and then to a WAV file of it — a mailbox greeting, say. Reading aloud needs nothing but the plugin. The WAV export is an opt-in that downloads one voice, about 76 MB. Reading aloud works on desktop and mobile; the downloadable voice and the WAV export are desktop-only.

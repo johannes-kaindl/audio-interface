@@ -1,3 +1,9 @@
+---
+plugin: audio-interface
+bereich: internal
+summary: "Rot für Echtzeit: die Pipeline läuft im Renderer, aber um Faktor ~4,8 zu langsam — und der Engpass ist nicht der Talker, sondern der MTP; WebGPU hilft nur dem Vocoder."
+---
+
 # Spike: Qwen3-TTS im Obsidian-Renderer (TaskNote „Feasibility-Spike als eigenes Repo")
 
 **Datum:** 2026-08-18/19 · **Umgebung:** Obsidian 1.13.7, Electron 39.7.0 / Chrome 142, macOS, Apple **M5 Pro**, 69 GB RAM, 18 Kerne · **Werkzeug:** CDP (`--remote-debugging-port=9222`) + `Runtime.evaluate`; Modelle von einem lokalen HTTP-Server (`127.0.0.1:8765`, CORS `*`, Range). Skripte lagen im Session-Scratchpad (**Wegwerf**, nach dem Lauf gelöscht). Kein Repo angelegt — die Frage war eine Messung, kein Bauwerk.

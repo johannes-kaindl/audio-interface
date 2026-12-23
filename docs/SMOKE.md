@@ -1,3 +1,9 @@
+---
+plugin: audio-interface
+bereich: internal
+summary: "Was gegen einen Mock geprüft ist, ist spezifiziert, nicht getestet (CORE-TEST-02)."
+---
+
 # GUI-Smoke — audio-interface
 
 Was gegen einen Mock geprüft ist, ist spezifiziert, nicht getestet (CORE-TEST-02). Der Treiber `scripts/gui-smoke.ts` fährt die Punkte unten gegen ein **laufendes** Obsidian: echte Systemstimmen, echter Blob-Worker mit ORT-WASM, echte Cache API, echte Vault-Datei.

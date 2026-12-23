@@ -1,3 +1,9 @@
+---
+plugin: audio-interface
+bereich: how-to
+summary: "Set up the Apple Shortcut for mobile transcription and spoken-word files with the plugin-specific settings."
+---
+
 # Set up the Apple Shortcut (mobile transcription and spoken-word files)
 
 How-to. For the concept behind it, the shared setup guide, and the exact shortcut names and versions, see [jkaindl.de/uplink/apple-shortcuts](https://jkaindl.de/uplink/apple-shortcuts/) — this page only covers the plugin-specific settings.

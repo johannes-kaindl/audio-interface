@@ -1,3 +1,9 @@
+---
+plugin: audio-interface
+bereich: explanation
+summary: "The downloadable export voices are LJSpeech (English) and Thorsten (German), both Piper voices in medium quality."
+---
+
 # Why these two voices
 
 The downloadable export voices are *LJSpeech* (English) and *Thorsten* (German), both Piper voices in medium quality. They were picked by listening to short samples rendered with the same pipeline the plugin uses, within one hard limit: the licence.

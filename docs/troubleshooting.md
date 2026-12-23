@@ -1,3 +1,9 @@
+---
+plugin: audio-interface
+bereich: how-to
+summary: "Each entry starts with what you see — the wording is the plugin's own English text (a German Obsidian shows the German equivalents) — then the cause and what to do."
+---
+
 # Troubleshooting
 
 Each entry starts with what you see — the wording is the plugin's own English text (a German Obsidian shows the German equivalents) — then the cause and what to do. If yours is not here, see [Getting help](#getting-help).
