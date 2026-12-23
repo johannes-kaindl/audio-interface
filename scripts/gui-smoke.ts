@@ -105,7 +105,7 @@ const EN_ENGINE_ID = "piper-en-ljspeech-medium";
  *  zählt als „nichts gemessen“, nie als grün. */
 const P = {
   leftover: "Keine liegen gebliebenen Smoke-Dateien aus einem abgebrochenen frueheren Lauf",
-  geladen: "Plugin geladen, 9 Kommandos",
+  geladen: "Plugin geladen, 11 Kommandos",
   stimme: "Deutsche Systemstimme vorhanden",
   vorlesen: "Vorlesen startet (Statusleiste) und stoppt",
   statusSchalter: "Schalter Status bar: aus = Eintrag nicht im DOM, an = Eintrag zurück am Ende der Leiste und zeigt beim Vorlesen den Text",
@@ -137,14 +137,23 @@ const P = {
   wbListe: "Werkbank: Transkribier-Liste zeigt die Einbettungen und folgt Änderung und Notizwechsel",
   wbUmschrift: "Werkbank: Knopf an der Datei schickt WAV an einen Ersatzdienst und legt die Notiz an",
   wbLeer: "Werkbank: ohne offene Notiz Leerzustand mit Knopf zu den Einstellungen",
+  aufbau: "Einstellungen: Zeile „Settings layout“, Sprungmenü, Befehl „Open sidebar“",
+  dktAus: "Diktat: ab Werk aus, Werkbank zeigt Hinweis statt Knöpfen; am Befehl „Start or stop dictation“ nichts",
+  dktOhneDienst: "Diktat: ohne Dienst benannte Meldung, zurück in Ruhe",
+  dktText: "Diktat: Fake-Mikrofon → Dienst → Text erscheint in der Vorschau",
+  dktStopp: "Diktat: Beenden führt zurück in Ruhe, der Entwurf bleibt",
+  dktEinfuegen: "Diktat: Einfügen schreibt den Entwurf hinter den Cursor",
+  dktLesen: "Diktat: im Lesemodus wird nichts geschrieben, der Entwurf bleibt",
 } as const;
 /** Die neun Punkte, die einen Asset-Server brauchen (`--assets`). */
 const ASSET_PUNKTE = [P.engineZeile, P.download, P.exportWav, P.stimmenwechsel, P.zweiteBereit, P.exportWav2, P.wbExport, P.wbAbbrechen, P.entfernen] as const;
+const DIKTAT_PUNKTE = [P.dktOhneDienst, P.dktText, P.dktStopp, P.dktEinfuegen, P.dktLesen] as const;
 const PUNKTE = Object.values(P);
 const NEUSTART = "Werkbank: nach einem Neustart der App steht die offene Ansicht wieder da und zeigt die aktive Notiz";
 
 // Eigener Modus, eigene Soll-Liste: der Neustart selbst liegt außerhalb des Treibers.
 const nachNeustart = parseArgs(process.argv.slice(2)).has("nach-neustart");
+let bilanzBild = "";
 const bilanz = createBilanz({ punkte: nachNeustart ? [NEUSTART] : PUNKTE });
 const record = bilanz.record;
 
@@ -266,6 +275,68 @@ async function pruefeWerkbank(cdp: Cdp): Promise<void> {
   const tabId = await pollUntil<string>(cdp, `return app.setting.activeTab?.id ?? null;`, 5000, 200);
   await schliesseEinstellungen(cdp);
   record(P.wbExportAus, hinweis !== "" && startsWeg && k6.ok && tabId === PLUGIN_ID, `Hinweis „${hinweis}“, Starts verborgen=${startsWeg}, Klick ${k6.art} → Tab „${tabId ?? "-"}“`);
+}
+
+/** Live-Diktat. Ohne `--dictation-port` (Dienst mit Fake-Engine, Zweitinstanz mit Fake-Mikrofon) nur der Aus-Zustand. */
+async function pruefeDiktat(cdp: Cdp, port: number | null): Promise<void> {
+  const PLUGIN = `app.plugins.plugins[${JSON.stringify(PLUGIN_ID)}].controller`;
+  const NOTE = "_audio-interface-dictation.md";
+  const zustandVon = () => cdp.evaluate<{ status: string; draft: string }>(`const c = ${PLUGIN}; return { status: c.dictation.status, draft: c.dictationDraft };`);
+  const taste = (cls: string) => klicke(cdp, sicht(cls));
+  const einst = await oeffnePluginEinstellungen(cdp, PLUGIN_ID);
+  const zeilen = (await alleZeilen(einst.sicht)).flatMap((b) => b.zeilen).join(" | ");
+  const sprung = await einst.sicht.evaluate<number>(`return ${sichtbare(".okit-overview-jump, .okit-overview-jump button, [class*='okit-overview-jump']")}.length;`);
+  await schliesseEinstellungen(cdp);
+  const befehl = await cdp.evaluate<string>(`return app.commands.commands["${PLUGIN_ID}:open-view"]?.name ?? "";`);
+  record(P.aufbau, /Settings layout/.test(zeilen) && sprung > 0 && /sidebar/i.test(befehl), `Zeile=${/Settings layout/.test(zeilen)}, Sprungelemente=${sprung}, Befehl „${befehl}“`);
+
+  await cdp.evaluate(`const c = ${PLUGIN}; c.settings.dictationEnabled = false; await c.saveSettings(); return true;`);
+  await reloadPlugin(cdp);
+  await aktiveNotiz(cdp, NOTE, "abc", "source");
+  await oeffneWerkbank(cdp);
+  const aus = await cdp.evaluate<{ hinweis: string; knoepfe: boolean; befehl: boolean }>(`return { hinweis: (${sicht(".audio-interface-dictation-hint")})?.textContent ?? "", knoepfe: (${sicht(".audio-interface-dictation-start")}) !== null, befehl: app.commands.commands["${PLUGIN_ID}:toggle-dictation"].checkCallback(true) === true };`);
+  record(P.dktAus, /turned off/i.test(aus.hinweis) && !aus.knoepfe && !aus.befehl, `Hinweis „${aus.hinweis}“, Start-Knopf=${aus.knoepfe}, Befehl=${aus.befehl}`);
+  if (port === null) {
+    for (const name of DIKTAT_PUNKTE) bilanz.skipped(name, "kein --dictation-port (Dienst mit Fake-Engine und Fake-Mikrofon nötig)");
+    return;
+  }
+
+  await cdp.evaluate(`const c = ${PLUGIN}; c.settings.dictationEnabled = true; c.settings.transcribeServiceUrl = "http://127.0.0.1:1"; await c.saveSettings(); c.emit(); return true;`);
+  await oeffneWerkbank(cdp);
+  await clearNotices(cdp);
+  await taste(".audio-interface-dictation-start");
+  const meldung = await pollUntil<string>(cdp, `const n = [...document.querySelectorAll(".notice")].map((e) => e.textContent).join(" "); return /dictation/i.test(n) ? n : null;`, 8000, 200);
+  const danach = await zustandVon();
+  record(P.dktOhneDienst, !!meldung && danach.status === "idle", `Meldung „${meldung ?? "-"}“, Status ${danach.status}`);
+
+  await cdp.evaluate(`const c = ${PLUGIN}; c.settings.transcribeServiceUrl = "http://127.0.0.1:${port}"; await c.saveSettings(); return true;`);
+  await aktiveNotiz(cdp, NOTE, "abc", "source");
+  await oeffneWerkbank(cdp);
+  await clearNotices(cdp);
+  await taste(".audio-interface-dictation-start");
+  const text = await pollUntil<string>(cdp, `const t = (${sicht(".audio-interface-draft")})?.value ?? ""; return t.includes("Diktattest") ? t : null;`, 60_000, 300);
+  const zustandText = await cdp.evaluate<string>(`return (${sicht(".audio-interface-dictation-status")})?.textContent ?? "";`);
+  const bild = bilanzBild;
+  if (bild !== "") await capture(cdp, join(bild, "dictation.png")).catch((e: unknown) => { console.log(`Bild: ${String(e)}`); });
+  record(P.dktText, !!text, `Vorschau „${text ?? "-"}“, Zustandszeile „${zustandText}“`);
+  await taste(".audio-interface-dictation-stop");
+  const ruhe = await pollUntil<boolean>(cdp, `return ${PLUGIN}.dictation.status === "idle" ? true : null;`, 20_000, 200);
+  const entwurf = (await zustandVon()).draft;
+  record(P.dktStopp, !!ruhe && entwurf.includes("Diktattest"), `Ruhe=${!!ruhe}, Entwurf „${entwurf.slice(0, 80)}“`);
+
+  await cdp.evaluate(`const v = app.workspace.getLeavesOfType("markdown").find((l) => l.view.file?.path === ${JSON.stringify(NOTE)}).view; v.editor.setCursor({ line: 0, ch: 3 }); return true;`);
+  await taste(".audio-interface-dictation-insert");
+  const inhalt = await pollUntil<string>(cdp, `const v = app.workspace.getLeavesOfType("markdown").find((l) => l.view.file?.path === ${JSON.stringify(NOTE)}).view; const t = v.editor.getValue(); return t.includes("Diktattest") ? t : null;`, 5000, 200);
+  record(P.dktEinfuegen, !!inhalt && inhalt.startsWith("abc ") && (await zustandVon()).draft === "", `Notiz „${(inhalt ?? "-").slice(0, 80)}“`);
+
+  await aktiveNotiz(cdp, NOTE, "nur lesen", "preview");
+  await oeffneWerkbank(cdp);
+  await cdp.evaluate(`const c = ${PLUGIN}; c.dictationDraft = "bleibt"; c.emit(); return true;`);
+  await clearNotices(cdp);
+  await taste(".audio-interface-dictation-insert");
+  const nachLesen = await cdp.evaluate<{ datei: string; draft: string }>(`await new Promise((r) => setTimeout(r, 800)); return { datei: await app.vault.adapter.read(${JSON.stringify(NOTE)}), draft: ${PLUGIN}.dictationDraft };`);
+  record(P.dktLesen, nachLesen.datei.trim() === "nur lesen" && nachLesen.draft === "bleibt", `Datei „${nachLesen.datei.trim()}“, Entwurf „${nachLesen.draft}“`);
+  await cdp.evaluate(`const c = ${PLUGIN}; c.dictationDraft = ""; c.settings.dictationEnabled = false; c.settings.transcribeServiceUrl = "http://127.0.0.1:8765"; await c.saveSettings(); c.emit(); return true;`);
 }
 
 /** Die Unterseiten der Einstellungen, englisch und deutsch (strings.ts `settings.*.heading`). */
@@ -533,7 +604,7 @@ async function main(): Promise<void> {
 
     // 1 Plugin geladen, neun Kommandos (Welle 13: +2 TTS-als-Datei, Welle 42: +open-view)
     const cmds = await cdp.evaluate<string[]>(`return Object.keys(app.commands.commands).filter((k) => k.startsWith("${PLUGIN_ID}:")).sort();`);
-    record(P.geladen, cmds.length === 9, cmds.length === 9 ? cmds.join(", ") : `${cmds.join(", ") || "(keine)"} — ${vorbereitet.hinweis}`);
+    record(P.geladen, cmds.length === 11, cmds.length === 11 ? cmds.join(", ") : `${cmds.join(", ") || "(keine)"} — ${vorbereitet.hinweis}`);
 
     // 2 Systemstimmen: mindestens eine deutsche
     const de = await cdp.evaluate<number>(`
@@ -849,6 +920,8 @@ async function main(): Promise<void> {
     await reloadPlugin(cdp);
     await pruefeWerkbank(cdp);
     await pruefeWerkbankUmschrift(cdp, stubPort);
+    bilanzBild = bildOrdner;
+    await pruefeDiktat(cdp, args.value("dictation-port") ? Number(args.value("dictation-port")) : null);
     if (keepView) {
       await aktiveNotiz(cdp, "Neustart.md", "# Neustart\n\nDiese Notiz bleibt fuer den Neustart offen.\n", "source");
       await oeffneWerkbank(cdp);
