@@ -4,6 +4,7 @@ import { readFileSync, writeFileSync } from "node:fs";
 
 const kit = JSON.parse(readFileSync("src/vendor/kit-app/audio-interface/VENDOR.json", "utf8"));
 const teile = [
+  ["MODAL_TITLE_CSS", "kit-obsidian/confirm"],
   ["AUDIO_INTERFACE_CSS", "kit-app/audio-interface/styles"],
   ["STATUS_INDICATOR_CSS", "kit-obsidian/status-indicator"],
   ["PLAYBACK_PANEL_CSS", "kit-obsidian/playback-panel"],

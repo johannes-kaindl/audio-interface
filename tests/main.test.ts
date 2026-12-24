@@ -22,7 +22,7 @@ async function load() {
 }
 
 describe("main.ts", () => {
-  it("montiert die Kit-App: neun Kommandos, die Werkbank-Ansicht, ein Settings-Tab, sechs CLI-Aktionen und die Anbieter-API v1 am Plugin-Objekt", async () => {
+  it("montiert die Kit-App: elf Kommandos, die Werkbank-Ansicht, ein Settings-Tab, sechs CLI-Aktionen und die Anbieter-API v1 am Plugin-Objekt", async () => {
     const plugin = await load();
     const api: AudioProviderApi = plugin.api;
     expect(api.version).toBe(1);
@@ -30,7 +30,7 @@ describe("main.ts", () => {
     // ohne gespeicherten Wert gilt die Release-Basis dieses Repos
     expect((plugin.controller as unknown as { assetBaseUrl: string }).assetBaseUrl).toBe(RELEASE_BASE_URL);
     const mock = plugin as unknown as { commands: unknown[]; settingTabs: unknown[]; views: Record<string, unknown>; cliHandlers: Record<string, unknown> };
-    expect(mock.commands).toHaveLength(9);
+    expect(mock.commands).toHaveLength(11);
     expect(Object.keys(mock.views)).toEqual(["audio-interface-view"]);
     expect(mock.settingTabs).toHaveLength(1);
     expect(Object.keys(mock.cliHandlers)).toEqual(["audio-interface:status", "audio-interface:stop", "audio-interface:toggle-pause", "audio-interface:transcribe-text", "audio-interface:remove-voice", "audio-interface:voices"]);

@@ -316,9 +316,11 @@ async function pruefeDiktat(cdp: Cdp, port: number | null): Promise<void> {
   await taste(".audio-interface-dictation-start");
   const text = await pollUntil<string>(cdp, `const t = (${sicht(".audio-interface-draft")})?.value ?? ""; return t.includes("Diktattest") ? t : null;`, 60_000, 300);
   const zustandText = await cdp.evaluate<string>(`return (${sicht(".audio-interface-dictation-status")})?.textContent ?? "";`);
+  const leiste = await cdp.evaluate<string>(`return [...document.querySelectorAll(".status-bar-item")].map((e) => e.textContent.trim()).filter((t) => /dictat|diktat/i.test(t)).join(" | ");`);
+  console.log(`  Statusleiste während des Diktats: „${leiste}“`);
   const bild = bilanzBild;
   if (bild !== "") await capture(cdp, join(bild, "dictation.png")).catch((e: unknown) => { console.log(`Bild: ${String(e)}`); });
-  record(P.dktText, !!text, `Vorschau „${text ?? "-"}“, Zustandszeile „${zustandText}“`);
+  record(P.dktText, !!text && leiste !== "", `Vorschau „${text ?? "-"}“, Zustandszeile „${zustandText}“, Statusleiste „${leiste}“`);
   await taste(".audio-interface-dictation-stop");
   const ruhe = await pollUntil<boolean>(cdp, `return ${PLUGIN}.dictation.status === "idle" ? true : null;`, 20_000, 200);
   const entwurf = (await zustandVon()).draft;
