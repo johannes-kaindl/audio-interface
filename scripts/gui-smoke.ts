@@ -333,7 +333,7 @@ async function pruefeDiktat(cdp: Cdp, port: number | null): Promise<void> {
   const leiste = await cdp.evaluate<string>(`return [...document.querySelectorAll(".status-bar-item")].map((e) => e.textContent.trim()).filter((t) => /dictat|diktat/i.test(t)).join(" | ");`);
   console.log(`  Statusleiste während des Diktats: „${leiste}“`);
   const bild = bilanzBild;
-  if (bild !== "") await capture(cdp, join(bild, "dictation.png")).catch((e: unknown) => { console.log(`Bild: ${String(e)}`); });
+  if (bild !== "") await capture(cdp).then((png) => { writeFileSync(join(bild, "dictation.png"), png); }).catch((e: unknown) => { console.log(`Bild: ${String(e)}`); });
   record(P.dktText, !!text && leiste !== "", `Vorschau „${text ?? "-"}“, Zustandszeile „${zustandText}“, Statusleiste „${leiste}“`);
   await taste(".audio-interface-dictation-stop");
   const ruhe = await pollUntil<boolean>(cdp, `return ${PLUGIN}.dictation.status === "idle" ? true : null;`, 20_000, 200);
