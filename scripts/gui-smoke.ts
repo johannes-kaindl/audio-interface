@@ -116,10 +116,10 @@ const P = {
   cliStimmen: "CLI voices: listet ladbare und System-Stimmen als JSON, ohne etwas zu schreiben",
   engineZeile: "Settings: Engine-Zeile mit Herunterladen-Knopf",
   download: "Download über Knopf → Bereit",
-  exportWav: "Export erzeugt WAV 8 kHz > 1 s",
+  exportWav: "Export erzeugt WAV 8 kHz > 1 s, hörbar und bis zum Ende abspielbar",
   stimmenwechsel: "Stimmenwechsel auf die andere Stimme: nur das Modell fehlt",
   zweiteBereit: "Zweite Stimme geladen → Bereit",
-  exportWav2: "Export mit der zweiten Stimme erzeugt WAV 8 kHz > 1 s",
+  exportWav2: "Export mit der zweiten Stimme erzeugt WAV 8 kHz > 1 s, hörbar und bis zum Ende abspielbar",
   entfernen: "Nach Entfernen wieder Herunterladen-Knopf",
   menueAus: "Umschrift aus: kein Kontextmenue-Eintrag",
   menueAn: "Umschrift an: Eintrag an der Audiodatei, nicht an der Notiz",
@@ -318,6 +318,20 @@ async function pruefeDiktatBeimWechsel(cdp: Cdp, plugin: string): Promise<void> 
   const kurz = laeufe.map((l) => `${l.nach} ms${l.mitten ? " (mitten im Wechsel)" : ""}: ${l.inA > 0 ? "in A" : l.inB > 0 ? "in B" : l.entwurf ? "im Entwurf" : "WEG"}${l.gesagt ? ", gesagt" : ""}${l.textA && l.textB ? "" : ", NOTIZTEXT FEHLT"}`).join(" · ");
   if (!laeufe.some((l) => l.mitten && l.lief)) { bilanz.skipped(P.dktWechsel, `kein Lauf traf den Wechsel: ${kurz}`); return; }
   record(P.dktWechsel, laeufe.every((l) => l.textA && l.textB && l.inA + l.inB + (l.entwurf ? 1 : 0) === 1 && (!l.entwurf || !l.lief || l.gesagt)), kurz);
+}
+
+/** Spricht die exportierte Datei? Länge und Abtastrate wären auch bei Stille richtig: gemessen werden der Anteil lauter 50-ms-Stücke und das Abspielen bis zum Ende (stummgeschaltet). */
+async function hoerprobe(cdp: Cdp, pfad: string): Promise<{ ok: boolean; text: string }> {
+  const r = await cdp.evaluate<{ pegel: number; laut: number; dauer: number; gespielt: number; ende: boolean } | null>(`
+    const f = app.vault.getAbstractFileByPath(${JSON.stringify(pfad)}); if (!f) return null;
+    const ton = await new OfflineAudioContext(1, 8000, 8000).decodeAudioData(await app.vault.readBinary(f));
+    const x = ton.getChannelData(0), n = Math.round(ton.sampleRate / 20); let laut = 0, stuecke = 0, summe = 0;
+    for (let i = 0; i + n <= x.length; i += n) { let s = 0; for (let k = i; k < i + n; k++) s += x[k] * x[k]; summe += s; stuecke++; if (Math.sqrt(s / n) > 0.01) laut++; }
+    const a = new Audio(app.vault.getResourcePath(f)); a.muted = true;
+    const ende = await new Promise((fertig) => { a.onended = () => fertig(true); a.onerror = () => fertig(false); setTimeout(() => fertig(false), ton.duration * 1000 + 6000); a.play().catch(() => fertig(false)); });
+    return { pegel: Math.sqrt(summe / Math.max(1, stuecke * n)), laut: laut / Math.max(1, stuecke), dauer: ton.duration, gespielt: a.currentTime, ende };`);
+  if (r === null) return { ok: false, text: "keine Datei zum Anhören" };
+  return { ok: r.laut > 0.3 && r.ende && r.gespielt > r.dauer - 0.3, text: `Pegel ${r.pegel.toFixed(3)}, ${Math.round(r.laut * 100)} % der Zeit hörbar, abgespielt ${r.gespielt.toFixed(1)} von ${r.dauer.toFixed(1)} s, Ende erreicht: ${r.ende}` };
 }
 
 /** Live-Diktat. Ohne `--dictation-port` (Dienst mit Fake-Engine, Zweitinstanz mit Fake-Mikrofon) nur der Aus-Zustand. */
@@ -837,7 +851,8 @@ async function main(): Promise<void> {
         const rate = dv.getUint32(24, true); const data = dv.getUint32(40, true);
         return { wav: { bytes: buf.byteLength, rate, seconds: data / 2 / rate } };`, 120_000, 500);
       const wav = outcome?.wav ?? null;
-      record(P.exportWav, can && !!wav && wav.rate === 8000 && wav.seconds > 1, wav ? `${wav.bytes} B, ${wav.rate} Hz, ${wav.seconds.toFixed(1)} s` : `checkCallback=${can}, keine Datei — ${outcome?.notice ?? `Notices: ${await notices(cdp)}`}`);
+      const probe = wav ? await hoerprobe(cdp, "_audio-interface-smoke.wav") : null;
+      record(P.exportWav, can && !!wav && wav.rate === 8000 && wav.seconds > 1 && probe?.ok === true, wav ? `${wav.bytes} B, ${wav.rate} Hz, ${wav.seconds.toFixed(1)} s · ${probe?.text ?? "-"}` : `checkCallback=${can}, keine Datei — ${outcome?.notice ?? `Notices: ${await notices(cdp)}`}`);
 
       // 8 Stimmenwechsel auf die ANDERE Stimme: nur das Modell fehlt noch (Worker + WASM sind geteilt).
       // Welche das ist, haengt an der Oberflaechensprache — der Erststart waehlt danach vor.
@@ -875,7 +890,8 @@ async function main(): Promise<void> {
         const rate = dv.getUint32(24, true); const data = dv.getUint32(40, true);
         return { wav: { bytes: buf.byteLength, rate, seconds: data / 2 / rate } };`, 120_000, 500);
       const enWav = enOutcome?.wav ?? null;
-      record(P.exportWav2, !!enWav && enWav.rate === 8000 && enWav.seconds > 1, enWav ? `${enWav.bytes} B, ${enWav.rate} Hz, ${enWav.seconds.toFixed(1)} s` : `keine Datei — ${enOutcome?.notice ?? `Notices: ${await notices(cdp)}`}`);
+      const enProbe = enWav ? await hoerprobe(cdp, "_audio-interface-smoke 2.wav") : null;
+      record(P.exportWav2, !!enWav && enWav.rate === 8000 && enWav.seconds > 1 && enProbe?.ok === true, enWav ? `${andere}: ${enWav.bytes} B, ${enWav.rate} Hz, ${enWav.seconds.toFixed(1)} s · ${enProbe?.text ?? "-"}` : `keine Datei — ${enOutcome?.notice ?? `Notices: ${await notices(cdp)}`}`);
 
       // Werkbank: Export aus der Ansicht, solange die zweite Stimme bereit ist.
       await pruefeWerkbankExport(cdp, andere === EN_ENGINE_ID ? SMOKE_BODY_EN : SMOKE_BODY);
