@@ -20,7 +20,7 @@
  * python3 ~/.claude/hooks/obsidian-cdp-lock.py acquire --label audio-interface \
  *   --intent "shots.ts" --exclusive focus --port $PORT --ttl 600
  * npm run shots -- --port $PORT --assets http://127.0.0.1:8790/assets   # alle Bilder (Assets für settings.png vom lokalen Server)
- * npm run shots -- --port $PORT --only hero.png                         # ein Bild nachziehen
+ * npm run shots -- --port $PORT --only hero.png                         # ein Bild nachziehen (mehrere: durch Komma getrennt)
  * npm run shots:check                                                   # Vertrag ↔ Dateien ↔ README
  * ```
  *
@@ -33,7 +33,7 @@ import { existsSync, mkdirSync } from "node:fs";
 import { join } from "node:path";
 import { argv, cwd, env, exit } from "node:process";
 
-import { attachTo, bereiteInstanzVor, Cdp, openExisting, pollUntil, schliesseEinstellungen, setAppConfig } from "../../../tools/obsidian-cdp/cdp.js";
+import { attachTo, bereiteInstanzVor, Cdp, oeffneBereich, oeffnePluginEinstellungen, openExisting, pollUntil, setAppConfig } from "../../../tools/obsidian-cdp/cdp.js";
 import { boxOf, capture, setWindowSize, withMetrics, writeShot, type Rect, type ShotOptions } from "../../../tools/obsidian-cdp/shot.js";
 import { buildVault, stagingVaultDir } from "../../../tools/obsidian-cdp/vault.js";
 
@@ -129,7 +129,7 @@ const SHOTS: Shot[] = [
         if (!input) return null;
         if (input.value !== "Audio Interface") { input.value = "Audio Interface"; input.dispatchEvent(new Event("input", { bubbles: true })); return null; }
         const items = [...document.querySelectorAll(".prompt-results .suggestion-item")];
-        return items.length >= 6 ? true : null;
+        return items.length >= 7 ? true : null;
       `, 6_000, 200);
       if (!ok) {
         console.log("      · Palette zeigt nicht alle Kommandos (Export-Kommandos erscheinen erst mit bereiter Stimme — settings.png zuerst)");
@@ -188,106 +188,100 @@ const SHOTS: Shot[] = [
   },
 ];
 
-/** Die Zeilen der Einstellungsseite liegen seit der Kit-Übersicht auf Unterseiten: die Zeile mit diesem Namen anklicken. */
-async function oeffneUnterseite(fenster: Cdp, name: string): Promise<void> {
-  const ok = await pollUntil<boolean>(fenster, `
-    const z = [...document.querySelectorAll(".vertical-tab-content .setting-item")].find((e) => e.querySelector(".setting-item-name")?.textContent === ${JSON.stringify(name)});
-    if (!z) return null; z.click(); return true;`, 5_000, 250);
-  if (!ok) throw new Error(`Unterseite „${name}“ nicht gefunden`);
-  await wait(600);
-}
-const SEITE_EXPORT = "Voice-over & export";
+const BEREICH_EXPORT = ["Voice-over & export", "Vertonen & Export"];
 
-/** Einstellungen sind in Obsidian ≥ 1.13 ein eigenes Fenster (about:blank). Zwei Bilder in einem
- *  Zug: `download.png` (Zeile vor dem Download) und `settings.png` (Tab mit bereiter Stimme). */
-async function settingsBilder(cdp: Cdp, port: number, opts: ShotOptions, assets: string | undefined, nur: string | undefined): Promise<string[]> {
+/** Der Abschnitt **Voice-over & export** samt Überschrift. Ab Werk stehen am Desktop alle Bereiche auf einer Seite mit Sprungmenü. */
+async function abschnittExport(sicht: Cdp, padding: number): Promise<Rect | null> {
+  const roh = await sicht.evaluate<string | null>(`
+    const namen = ${JSON.stringify(BEREICH_EXPORT)};
+    const kopf = [...document.querySelectorAll(".vertical-tab-content .setting-item-heading")]
+      .find((e) => e.getClientRects().length > 0 && namen.includes(e.querySelector(".setting-item-name")?.textContent.trim()));
+    const zeile = [...document.querySelectorAll(".vertical-tab-content .okit-model-row")].find((e) => e.getClientRects().length > 0);
+    if (!kopf || !zeile) return null;
+    // Die kleinste gemeinsame Hülle von Überschrift und Modellzeile ist der Abschnitt; enthält sie weitere Überschriften, endet er an der nächsten.
+    let huelle = kopf.parentElement;
+    while (huelle && !huelle.contains(zeile)) huelle = huelle.parentElement;
+    if (!huelle) return null;
+    const koepfe = [...huelle.querySelectorAll(".setting-item-heading")].filter((e) => e.getClientRects().length > 0);
+    const ende = koepfe[koepfe.indexOf(kopf) + 1]?.getBoundingClientRect().top ?? Infinity;
+    const zeilen = [...huelle.querySelectorAll(".setting-item")].map((e) => e.getBoundingClientRect()).filter((r) => r.height > 0 && r.bottom <= ende + 1);
+    const k = kopf.getBoundingClientRect();
+    const links = Math.min(...zeilen.map((r) => r.left)), rechts = Math.max(...zeilen.map((r) => r.right)), unten = Math.max(...zeilen.map((r) => r.bottom));
+    return JSON.stringify({ x: links, y: k.top, width: rechts - links, height: unten - k.top });
+  `);
+  if (!roh) return null;
+  const r = JSON.parse(roh) as Rect;
+  return { x: Math.max(0, r.x - padding), y: Math.max(0, r.y - padding), width: r.width + padding * 2, height: r.height + padding * 2 };
+}
+
+/** Einstellungen sind in Obsidian ≥ 1.13 ein eigenes Fenster. Zwei Bilder in einem Zug: `download.png` (Zeile vor dem Download) und
+ *  `settings.png` (Abschnitt mit bereiter Stimme). */
+async function settingsBilder(cdp: Cdp, opts: ShotOptions, assets: string | undefined, nur: readonly string[] | undefined): Promise<string[]> {
   const out: string[] = [];
-  const willDownload = !nur || nur === "download.png";
-  const willSettings = !nur || nur === "settings.png";
+  const willDownload = !nur || nur.includes("download.png");
+  const willSettings = !nur || nur.includes("settings.png");
   if (!willDownload && !willSettings) return out;
 
-  // Auslieferungszustand + Export eingeschaltet, Cache leer → Zeile „Download (…)". Der Toggle laeuft
-  // ueber den Tab (setControlValue): Obsidian 1.13 rendert aus gecachten Definitionen, und nur dieser
-  // Weg stoesst das update() an — direkt am Plugin gesetzt bliebe die Engine-Zeile unsichtbar.
+  // Auslieferungszustand, Cache leer → Zeile „Download (…)“. Eingeschaltet wird über den Tab (setControlValue): Obsidian rendert aus
+  // gecachten Definitionen, und nur dieser Weg stößt das update() an — direkt am Plugin gesetzt bliebe die Engine-Zeile unsichtbar.
   await cdp.evaluate(`
     const c = await caches.open("audio-interface-engines"); for (const k of await c.keys()) await c.delete(k);
     const p = app.plugins.plugins[${JSON.stringify(PLUGIN_ID)}]?.controller;
     if (p.settings.exportEnabled) { p.settings.exportEnabled = false; await p.saveSettings(); p.piper.setEnabled(false); }
-    app.setting.open(); app.setting.openTabById(${JSON.stringify(PLUGIN_ID)});
-    await new Promise((r) => setTimeout(r, 700));
-    await app.setting.activeTab.setControlValue("exportEnabled", true);
-    await new Promise((r) => setTimeout(r, 900));
     return true;`);
-  const fenster = await attachTo("settings", port, REPO_NAME);
-  if (!fenster) return ["settings/download — kein Einstellungen-Fenster gefunden"];
-  try {
-    await fenster.send("Page.bringToFront");
-    await wait(600);
-    await oeffneUnterseite(fenster, SEITE_EXPORT);
-    if (willDownload) {
-      const row = await boxWhere(fenster, `
-        return [...document.querySelectorAll(".setting-item")].find((e) => /Download \\(/.test(e.textContent) && e.getBoundingClientRect().width > 1);`, 6);
-      if (row) out.push(await writeShot(fenster, "download.png", await captureScharf(fenster, row), { ...opts, thumb: true }));
-      else out.push("download.png — Engine-Zeile mit Download-Knopf nicht gefunden");
+  if (willDownload) {
+    const e = await oeffnePluginEinstellungen(cdp, PLUGIN_ID);
+    try {
+      await cdp.evaluate(`await app.setting.activeTab.setControlValue("exportEnabled", true); await new Promise((r) => setTimeout(r, 900)); return true;`);
+      await oeffneBereich(e.sicht, BEREICH_EXPORT);
+      const png = await withMetrics(e.sicht, 1200, 4000, async () => {
+        await wait(600);
+        const row = await boxWhere(e.sicht, `
+          return [...document.querySelectorAll(".setting-item")].find((e) => /Download \\(/.test(e.textContent) && e.getBoundingClientRect().width > 1);`, 6);
+        return row ? captureScharf(e.sicht, row) : null;
+      });
+      out.push(png ? await writeShot(e.sicht, "download.png", png, { ...opts, thumb: true }) : "download.png — Engine-Zeile mit Download-Knopf nicht gefunden");
+    } finally {
+      await e.schliessen();
     }
-    if (willSettings) {
-      if (!assets) {
-        out.push("settings.png — uebersprungen (kein --assets; die Zeile „Ready“ braucht die geladenen Assets)");
-      } else {
-        // Download vom lokalen Server: Asset-Basis nur fuer diesen Schritt setzen, Plugin damit
-        // neu laden, laden, Basis wieder entfernen und OHNE sie neu laden — der Cache-Schluessel ist
-        // basisunabhaengig, die Zeile zeigt danach die echte Quelle (GitHub-Release), nicht die Smoke-URL.
-        await schliesseEinstellungen(cdp);
-        await cdp.evaluate(`
-          app.saveLocalStorage(${JSON.stringify(ASSET_KEY)}, ${JSON.stringify(assets)});
-          await app.plugins.disablePlugin(${JSON.stringify(PLUGIN_ID)}); await app.plugins.enablePlugin(${JSON.stringify(PLUGIN_ID)});
-          await new Promise((r) => setTimeout(r, 800));
-          const p = app.plugins.plugins[${JSON.stringify(PLUGIN_ID)}]?.controller;
-          p.settings.exportEnabled = true; await p.saveSettings(); p.piper.setEnabled(true);
-          await p.store.download(p.piper.deps.descriptor, () => {}, new AbortController().signal);
-          app.saveLocalStorage(${JSON.stringify(ASSET_KEY)}, null);
-          await app.plugins.disablePlugin(${JSON.stringify(PLUGIN_ID)}); await app.plugins.enablePlugin(${JSON.stringify(PLUGIN_ID)});
-          await new Promise((r) => setTimeout(r, 1200));
-          const q = app.plugins.plugins[${JSON.stringify(PLUGIN_ID)}]?.controller;
-          await q.refreshReadiness();
-          app.setting.open(); app.setting.openTabById(${JSON.stringify(PLUGIN_ID)});
-          await new Promise((r) => setTimeout(r, 1200));
-          return true;`);
-        await fenster.evaluate("window.close(); return true;").catch(() => undefined);
-        fenster.close();
-        const fenster2 = await attachTo("settings", port, REPO_NAME);
-        if (!fenster2) { out.push("settings.png — Einstellungen-Fenster nach Neuladen nicht gefunden"); return out; }
-        try {
-          await fenster2.send("Page.bringToFront");
-          await wait(600);
-          await oeffneUnterseite(fenster2, SEITE_EXPORT);
-          const bereit = await pollUntil<boolean>(fenster2, `
-            const st = document.querySelector(".okit-model-row .okit-model-row-info"); return st && /Ready|Bereit/.test(st.textContent) ? true : null;`, 15_000, 500);
-          if (!bereit) out.push("settings.png — Zustand „Ready“ kam nicht zustande");
-          else {
-            // Der Tab ist hoeher als das Fenster: Fenster fuer die Aufnahme simuliert hoeher machen.
-            const png = await withMetrics(fenster2, 1200, 1700, async () => {
-              await wait(400);
-              const box = await boxOf(fenster2, ".vertical-tab-content", 0) ?? await boxOf(fenster2, ".modal-content", 0);
-              if (!box) throw new Error("kein Inhaltsbereich im Einstellungen-Fenster");
-              const inhalt = await boxOf(fenster2, ".vertical-tab-content > *:last-child", 0);
-              const clip = { ...box, height: inhalt ? inhalt.y + inhalt.height + 24 - box.y : box.height };
-              // 2x aufnehmen: der Inhaltsbereich des Einstellungen-Fensters ist nur ~950 CSS-px breit;
-              // bei 1x liefe das Bild unter der Anzeigebreite (readme_lint „image-scale", 2026-08-16).
-              return captureScharf(fenster2, clip);
-            });
-            out.push(await writeShot(fenster2, "settings.png", png, { ...opts, thumb: false }));
-          }
-        } finally {
-          await fenster2.evaluate("window.close(); return true;").catch(() => undefined);
-          fenster2.close();
-        }
-        return out;
-      }
+  }
+  if (!willSettings) return out;
+  if (!assets) {
+    out.push("settings.png — uebersprungen (kein --assets; die Zeile „Ready“ braucht die geladenen Assets)");
+    return out;
+  }
+  // Download vom lokalen Server: Asset-Basis nur für diesen Schritt setzen, Plugin damit neu laden, laden, Basis wieder entfernen und
+  // OHNE sie neu laden — der Cache-Schlüssel ist basisunabhängig, die Zeile zeigt danach die echte Quelle, nicht die Smoke-URL.
+  await cdp.evaluate(`
+    app.saveLocalStorage(${JSON.stringify(ASSET_KEY)}, ${JSON.stringify(assets)});
+    await app.plugins.disablePlugin(${JSON.stringify(PLUGIN_ID)}); await app.plugins.enablePlugin(${JSON.stringify(PLUGIN_ID)});
+    await new Promise((r) => setTimeout(r, 800));
+    const p = app.plugins.plugins[${JSON.stringify(PLUGIN_ID)}]?.controller;
+    p.settings.exportEnabled = true; await p.saveSettings(); p.piper.setEnabled(true);
+    await p.store.download(p.piper.deps.descriptor, () => {}, new AbortController().signal);
+    app.saveLocalStorage(${JSON.stringify(ASSET_KEY)}, null);
+    await app.plugins.disablePlugin(${JSON.stringify(PLUGIN_ID)}); await app.plugins.enablePlugin(${JSON.stringify(PLUGIN_ID)});
+    await new Promise((r) => setTimeout(r, 1200));
+    await app.plugins.plugins[${JSON.stringify(PLUGIN_ID)}]?.controller.refreshReadiness();
+    return true;`);
+  const e = await oeffnePluginEinstellungen(cdp, PLUGIN_ID);
+  try {
+    await oeffneBereich(e.sicht, BEREICH_EXPORT);
+    const bereit = await pollUntil<boolean>(e.sicht, `
+      const st = document.querySelector(".okit-model-row .okit-model-row-info"); return st && /Ready|Bereit/.test(st.textContent) ? true : null;`, 15_000, 500);
+    if (!bereit) out.push("settings.png — Zustand „Ready“ kam nicht zustande");
+    else {
+      // Die Seite ist höher als das Fenster: für die Aufnahme simuliert höher machen. 2x aufnehmen: der Inhalt ist schmaler als die
+      // Aufnahmebreite, bei 1x liefe das Bild unter der Anzeigebreite (readme_lint „image-scale“, 2026-08-16).
+      const png = await withMetrics(e.sicht, 1200, 4000, async () => {
+        await wait(600);
+        const clip = await abschnittExport(e.sicht, 24);
+        return clip ? captureScharf(e.sicht, clip) : null;
+      });
+      out.push(png ? await writeShot(e.sicht, "settings.png", png, { ...opts, thumb: false }) : "settings.png — Abschnitt „Voice-over & export“ nicht gefunden");
     }
   } finally {
-    await fenster.evaluate("window.close(); return true;").catch(() => undefined);
-    fenster.close();
+    await e.schliessen();
   }
   return out;
 }
@@ -323,7 +317,7 @@ async function main(): Promise<void> {
     throw new Error("--port <Port> ist Pflicht (Zweitinstanz, Rezept im Kopf dieser Datei). Es gibt keinen Standardport: 9222 ist die reguläre Instanz.");
   }
   const port = Number(portArg);
-  const nur = flag("--only");
+  const nur = flag("--only")?.split(",");
   const assets = flag("--assets");
   if (!existsSync(outDir)) mkdirSync(outDir, { recursive: true });
 
@@ -361,13 +355,13 @@ async function main(): Promise<void> {
   let fehlend = 0;
   // Settings-Bilder zuerst: danach ist die Stimme geladen und Export eingeschaltet — die Palette
   // zeigt dann alle sechs Kommandos (die Export-Kommandos sind ohne bereite Stimme ausgeblendet).
-  for (const zeile of await settingsBilder(cdp, port, { outDir, captureWidth: CAPTURE_WIDTH, thumbWidth: THUMB_WIDTH }, assets, nur)) {
+  for (const zeile of await settingsBilder(cdp, { outDir, captureWidth: CAPTURE_WIDTH, thumbWidth: THUMB_WIDTH }, assets, nur)) {
     const gut = / KB/.test(zeile);
     console.log(`  ${gut ? "✓" : "✗"} ${zeile}`);
     if (gut) ok++; else fehlend++;
   }
   for (const shot of SHOTS) {
-    if (nur && shot.name !== nur) continue;
+    if (nur && !nur.includes(shot.name)) continue;
     try {
       const box = await shot.run(cdp);
       // Scharf (2x) fuer alles, was schmaler als die Aufnahmebreite ist — sonst wird hochgerechnet.

@@ -61,7 +61,7 @@ Quelle: [git.jkaindl.de/jkaindl/audio-interface](https://git.jkaindl.de/jkaindl/
 2. **Vorlesen pausieren / fortsetzen** und **Vorlesen stoppen / Export oder Download abbrechen** sind ebenfalls Befehle — oder ein Klick auf den Statusleisten-Eintrag, der den Fortschritt anzeigt.
 3. Für den Export: WAV-Export in den Einstellungen einschalten und die Stimme laden (siehe unten). Die Befehle **Notiz als WAV vertonen** und **Auswahl als WAV vertonen** erscheinen in der Palette, sobald die Stimme bereit ist. Die Datei landet neben der Notiz (oder im Zielordner); ein Hinweis nennt den Pfad.
 
-<img src="https://raw.githubusercontent.com/johannes-kaindl/audio-interface/main/docs/images/command-palette.png" width="820" alt="Die Befehlspalette gefiltert auf Audio Interface mit seinen Befehlen (englische Oberfläche): Notiz vorlesen, Notiz als WAV vertonen, Auswahl vorlesen, Pause/Weiter, Auswahl als WAV vertonen, Stoppen, Audio-Werkbank öffnen">
+<img src="https://raw.githubusercontent.com/johannes-kaindl/audio-interface/main/docs/images/command-palette.png" width="820" alt="Die Befehlspalette gefiltert auf Audio Interface mit seinen Befehlen (englische Oberfläche): Seitenleiste öffnen, Notiz vorlesen, Notiz als WAV vertonen, Auswahl vorlesen, Vorlesen pausieren / fortsetzen, Auswahl als WAV vertonen, Vorlesen stoppen / Export oder Download abbrechen">
 
 | | |
 |---|---|
@@ -71,7 +71,7 @@ Quelle: [git.jkaindl.de/jkaindl/audio-interface](https://git.jkaindl.de/jkaindl/
 
 Das Ribbon-Symbol (Tonspur) und der Befehl **Seitenleiste öffnen** öffnen eine Ansicht in der Seitenleiste. Sie bezieht sich auf die Notiz im Hauptbereich und folgt dem Notizwechsel. Ist keine Notiz offen und läuft nichts, zeigt sie nur einen Hinweis und einen Knopf zu den Einstellungen.
 
-<a href="https://raw.githubusercontent.com/johannes-kaindl/audio-interface/main/docs/images/workbench.png"><img src="https://raw.githubusercontent.com/johannes-kaindl/audio-interface/main/docs/images/thumbs/workbench.png" width="380" alt="Die Audio-Werkbank in der Seitenleiste (englische Oberfläche) zur Notiz Mailbox greeting: unter Playback die Knöpfe Read note aloud und Read selection aloud, der Zustand Ready, Pause und Stop, Stimme und Tempo; unter As audio file die Knöpfe Note as WAV und Selection as WAV; unter Transcribe die eingebettete Datei Mailbox greeting.wav mit dem Knopf Transcribe"></a>
+<a href="https://raw.githubusercontent.com/johannes-kaindl/audio-interface/main/docs/images/workbench.png"><img src="https://raw.githubusercontent.com/johannes-kaindl/audio-interface/main/docs/images/thumbs/workbench.png" width="380" alt="Die Audio-Werkbank in der Seitenleiste (englische Oberfläche) zur Notiz Mailbox greeting: unter Playback die Knöpfe Read note aloud und Read selection aloud, der Zustand Ready, Pause und Stop, Stimme und Tempo; unter As audio file die Knöpfe Note as WAV und Selection as WAV; unter Transcribe die eingebettete Datei Mailbox greeting.wav mit dem Knopf Transcribe; unter Dictate der Hinweis, dass das Diktat ausgeschaltet ist, und der Knopf Open settings"></a>
 
 <sub>Ein Klick auf die Vorschau zeigt das ganze Bild.</sub>
 
@@ -96,7 +96,7 @@ Die Einstellungen sind eine Seite mit Sprungmenü; unter *Darstellung* → *Aufb
 | Dateinamen-Schema (Abschnitt *Ablage*) | `{note}` und `{date}` werden ersetzt, darunter steht eine Vorschau; die ältere Form `{{note}}` gilt weiter; vorhandene Dateien bekommen `-2`, `-3`, … | `{note}` |
 | Link in die Notiz einfügen | Nach erfolgreichem Export `![[datei.wav]]` am Cursor einfügen | aus |
 
-<img src="https://raw.githubusercontent.com/johannes-kaindl/audio-interface/main/docs/images/settings.png" width="820" alt="Die Unterseite Vertonen und Export der Einstellungen (englische Oberfläche): WAV-Export eingeschaltet, die Auswahl Stimme für den Export mit Piper LJSpeech als geladen markiert, darunter die Stimmen-Zeile im Zustand Bereit mit dem Knopf Entfernen, Ausgabeprofil und Link in die Notiz einfügen">
+<img src="https://raw.githubusercontent.com/johannes-kaindl/audio-interface/main/docs/images/settings.png" width="820" alt="Der Abschnitt Vertonen und Export der Einstellungsseite (englische Oberfläche): WAV-Export eingeschaltet, die Auswahl Stimme für den Export mit Piper LJSpeech als geladen markiert, darunter die Stimmen-Zeile im Zustand Bereit mit dem Knopf Entfernen, Ausgabeprofil und Link in die Notiz einfügen">
 
 ## Funktionsweise
 
@@ -114,7 +114,7 @@ Die Einstellungen sind eine Seite mit Sprungmenü; unter *Darstellung* → *Aufb
 Geladen wird nur die gewählte Stimme — die ersten beiden Dateien sind geteilt, eine zweite Stimme kostet deshalb nur noch ihr Modell.
 
 <table><tr>
-<td><a href="https://raw.githubusercontent.com/johannes-kaindl/audio-interface/main/docs/images/download.png"><img src="https://raw.githubusercontent.com/johannes-kaindl/audio-interface/main/docs/images/thumbs/download.png" width="380" alt="Die Stimmen-Zeile in den Einstellungen vor dem Download: Name Piper LJSpeech (en_US, medium), Beschreibung mit Größe, Quelle und Lizenzen, Knopf Download 76.2 MB"></a></td>
+<td><a href="https://raw.githubusercontent.com/johannes-kaindl/audio-interface/main/docs/images/download.png"><img src="https://raw.githubusercontent.com/johannes-kaindl/audio-interface/main/docs/images/thumbs/download.png" width="380" alt="Die Stimmen-Zeile in den Einstellungen vor dem Download: Name Piper LJSpeech (en_US, medium), Beschreibung mit Größe, Quelle und Lizenzen, Knopf Download 79.8 MB"></a></td>
 <td>Jede Datei wird vor der Nutzung gegen eine <b>im Plugin eingebettete SHA-256-Prüfsumme</b> geprüft; bei Abweichung bleibt die Stimme aus, und die Meldung nennt die Datei. Die Dateien liegen im Browser-Cache der Obsidian-App — <b>einmal je Obsidian-Profil, von allen Vaults dieses Profils geteilt</b>, <b>außerhalb deines Vaults</b>, nie synchronisiert, nie in deinen Dateien — und <b>Entfernen</b> in den Einstellungen löscht sie wieder. Die Größen stehen in der Tabelle darüber (in Einheiten von 1000 gezählt, wie die Einstellungszeile sie zeigt). Der Download lässt sich abbrechen; Teilstände werden fortgesetzt.</td>
 </tr></table>
 

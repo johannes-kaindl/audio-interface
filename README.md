@@ -61,7 +61,7 @@ Source: [git.jkaindl.de/jkaindl/audio-interface](https://git.jkaindl.de/jkaindl/
 2. **Pause / resume reading** and **Stop reading / cancel export or download** are commands too — or click the status bar item, which shows the progress while the plugin speaks.
 3. To export: enable WAV export in the settings and download the voice (see below). The commands **Export note as WAV** and **Export selection as WAV** appear in the palette as soon as the voice is ready. The file is written next to the note (or into your target folder), and a notice tells you where.
 
-<img src="https://raw.githubusercontent.com/johannes-kaindl/audio-interface/main/docs/images/command-palette.png" width="820" alt="The command palette filtered to Audio Interface, listing its commands: read note aloud, export note as WAV, read selection aloud, pause / resume reading, export selection as WAV, stop reading / cancel export or download, open audio workbench">
+<img src="https://raw.githubusercontent.com/johannes-kaindl/audio-interface/main/docs/images/command-palette.png" width="820" alt="The command palette filtered to Audio Interface, listing its commands: open sidebar, read note aloud, export note as WAV, read selection aloud, pause / resume reading, export selection as WAV, stop reading / cancel export or download">
 
 | | |
 |---|---|
@@ -71,7 +71,7 @@ Source: [git.jkaindl.de/jkaindl/audio-interface](https://git.jkaindl.de/jkaindl/
 
 The ribbon icon (audio lines) and the command **Open sidebar** open a view in the sidebar. It acts on the note in the main area and follows when you switch notes. Without an open note, and with nothing running, it shows only a hint and a button to the settings.
 
-<a href="https://raw.githubusercontent.com/johannes-kaindl/audio-interface/main/docs/images/workbench.png"><img src="https://raw.githubusercontent.com/johannes-kaindl/audio-interface/main/docs/images/thumbs/workbench.png" width="380" alt="The audio workbench in the sidebar for the note Mailbox greeting: under Playback the buttons Read note aloud and Read selection aloud, the state Ready, Pause and Stop, voice and rate; under As audio file the buttons Note as WAV and Selection as WAV; under Transcribe the embedded file Mailbox greeting.wav with a Transcribe button"></a>
+<a href="https://raw.githubusercontent.com/johannes-kaindl/audio-interface/main/docs/images/workbench.png"><img src="https://raw.githubusercontent.com/johannes-kaindl/audio-interface/main/docs/images/thumbs/workbench.png" width="380" alt="The audio workbench in the sidebar for the note Mailbox greeting: under Playback the buttons Read note aloud and Read selection aloud, the state Ready, Pause and Stop, voice and rate; under As audio file the buttons Note as WAV and Selection as WAV; under Transcribe the embedded file Mailbox greeting.wav with a Transcribe button; under Dictate the note that dictation is turned off and an Open settings button"></a>
 
 <sub>Click the preview for the full image.</sub>
 
@@ -96,7 +96,7 @@ The settings are one page with a jump menu; under *Appearance* → *Settings lay
 | Filename template (section *Storage*) | `{note}` and `{date}` are replaced, with a preview below the field; the older form `{{note}}` still works; existing files get `-2`, `-3`, … | `{note}` |
 | Insert link into note | Append `![[file.wav]]` at the cursor after a successful export; skipped, with a notice, if you have switched to another note in the meantime | off |
 
-<img src="https://raw.githubusercontent.com/johannes-kaindl/audio-interface/main/docs/images/settings.png" width="820" alt="The subpage Voice-over and export of the settings: WAV export enabled, the selector Voice for export showing Piper LJSpeech marked downloaded, below it the LJSpeech voice row marked Ready with a Remove button, output profile and insert link into note">
+<img src="https://raw.githubusercontent.com/johannes-kaindl/audio-interface/main/docs/images/settings.png" width="820" alt="The section Voice-over and export of the settings page: WAV export enabled, the selector Voice for export showing Piper LJSpeech marked downloaded, below it the LJSpeech voice row marked Ready with a Remove button, output profile and insert link into note">
 
 ## How it works
 
@@ -114,7 +114,7 @@ The settings are one page with a jump menu; under *Appearance* → *Settings lay
 Only the voice you selected is fetched — the first two files are shared, so a second voice costs just its model.
 
 <table><tr>
-<td><a href="https://raw.githubusercontent.com/johannes-kaindl/audio-interface/main/docs/images/download.png"><img src="https://raw.githubusercontent.com/johannes-kaindl/audio-interface/main/docs/images/thumbs/download.png" width="380" alt="The voice row in the settings before the download: name Piper LJSpeech (en_US, medium), a description with size, source and licenses, and a Download button showing 76.2 MB"></a></td>
+<td><a href="https://raw.githubusercontent.com/johannes-kaindl/audio-interface/main/docs/images/download.png"><img src="https://raw.githubusercontent.com/johannes-kaindl/audio-interface/main/docs/images/thumbs/download.png" width="380" alt="The voice row in the settings before the download: name Piper LJSpeech (en_US, medium), a description with size, source and licenses, and a Download button showing 79.8 MB"></a></td>
 <td>Every file is checked against a <b>SHA-256 checksum embedded in the plugin</b> before it is used; a mismatch disables the voice and names the file. The files live in the browser cache of the Obsidian app — <b>once per Obsidian profile, shared by all vaults of that profile</b>, <b>outside your vault</b>, never synced, never in your files — and <b>Remove</b> in the settings deletes them again. Sizes are in the table above (counted in units of 1000, as the settings row shows them). The download can be cancelled; partial downloads resume.</td>
 </tr></table>
 
