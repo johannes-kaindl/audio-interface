@@ -9,6 +9,7 @@ const teile = [
   ["STATUS_INDICATOR_CSS", "kit-obsidian/status-indicator"],
   ["PLAYBACK_PANEL_CSS", "kit-obsidian/playback-panel"],
   ["MODEL_ROW_CSS", "kit-obsidian/model-row"],
+  ["SHOW_TEXT_CSS", "kit-obsidian/show-text"],
   ["SETTING_BODY_HOST_CSS", "kit-obsidian/setting-body-host"],
   ["SETTINGS_OVERVIEW_CSS", "kit-obsidian/settings-overview"],
   ["SETTING_STATUS_CSS", "kit-obsidian/setting-status"],
