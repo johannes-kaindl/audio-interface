@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.161.1, src/apps/audio-interface/obsidian/status-bar.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.169.0, src/apps/audio-interface/obsidian/status-bar.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // Statusleiste: ein Eintrag, Text je Zustand, Klick = Stopp/Abbruch. Reine Übersetzung Zustand → Text,
 // damit main.ts sie nur füttern muss.
 import { IDLE, type RunState } from "../core/run-state";
@@ -8,7 +8,9 @@ import { getLang } from "../../../kit/i18n";
 import type { StatusBarItemHandle } from "../../../kit-obsidian/status-bar-item";
 import type { SpeakerState } from "./speaker";
 
-export function statusText(speaker: SpeakerState, run: RunState): string | null {
+export function statusText(speaker: SpeakerState, run: RunState, dictating = false): string | null {
+  // Ein offenes Mikrofon geht jeder anderen Anzeige vor.
+  if (dictating) return t("status.dictating");
   if (run.status === "running") {
     if (run.phase === "downloading") {
       const bytes = (n: number) => formatBytes(n, { decimalSeparator: getLang() === "de" ? "," : "." });
@@ -29,6 +31,7 @@ export function statusText(speaker: SpeakerState, run: RunState): string | null 
 export class StatusBar {
   private speaker: SpeakerState = { kind: "idle" };
   private run: RunState = IDLE;
+  private dictating = false;
 
   constructor(private readonly item: StatusBarItemHandle) {
     this.render();
@@ -44,7 +47,12 @@ export class StatusBar {
     this.render();
   }
 
+  setDictating(on: boolean): void {
+    this.dictating = on;
+    this.render();
+  }
+
   private render(): void {
-    this.item.set(statusText(this.speaker, this.run));
+    this.item.set(statusText(this.speaker, this.run, this.dictating));
   }
 }

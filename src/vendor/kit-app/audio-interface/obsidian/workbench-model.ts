@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.161.1, src/apps/audio-interface/obsidian/workbench-model.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.169.0, src/apps/audio-interface/obsidian/workbench-model.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 /** Das Modell der Werkbank-Ansicht: aus Sprecher-Zustand, Export-Lauf, Einstellungen und aktiver Notiz wird, was die Ansicht zeigt. Pur (kein `obsidian`, kein DOM), die Ansicht trifft keine Entscheidung selbst. */
 import type { PlaybackModel, PlaybackState, PlaybackVoice } from "../../../kit-obsidian/playback-panel";
 import type { RunState } from "../core/run-state";
@@ -6,6 +6,7 @@ import { canAbort } from "../core/run-state";
 import { t } from "../strings";
 import type { VoiceInfo } from "./engines/system-speech";
 import type { SpeakerState } from "./speaker";
+import type { DictationFailure, DictationStatus } from "./live-dictation";
 
 export type ExportOutcome = { kind: "done"; path: string } | { kind: "aborted" } | { kind: "failed"; message: string };
 
@@ -32,6 +33,24 @@ export interface WorkbenchInput {
   transcribeEnabled: boolean;
   audioFiles: readonly AudioFileRef[];
   transcribing: ReadonlySet<string>;
+  dictation: { enabled: boolean; desktopOnly: boolean; status: DictationStatus; speaking: boolean; draft: string; failure: DictationFailure | null; canEndNow: boolean };
+}
+
+export interface DictationView {
+  availability: "off" | "desktop-only" | "ready";
+  status: DictationStatus;
+  /** Zustandszeile, `null` in Ruhe ohne Meldung. */
+  state: { phase: "ok" | "checking" | "error"; text: string } | null;
+  draft: string;
+  canStart: boolean;
+  canStop: boolean;
+  /** Beschriftung des Beenden-Knopfs: hängt der Dienst beim Abschluss, beendet er das Warten. */
+  stopLabel: string;
+  hasDraft: boolean;
+  /** Während des Abschlusses kommt noch Text: erst danach einfügen. */
+  canInsert: boolean;
+  /** Die Bedienung steht da: eingeschaltet, oder ausgeschaltet, solange noch Text oder eine Sitzung offen ist. */
+  visible: boolean;
 }
 
 export interface ExportRunView { text: string; done: number; total: number; canAbort: boolean }
@@ -51,6 +70,7 @@ export interface WorkbenchModel {
     outcome: { phase: "ok" | "warning" | "error"; text: string } | null;
   };
   transcribe: { availability: "off" | "ready"; files: readonly (AudioFileRef & { busy: boolean })[] };
+  dictation: DictationView;
 }
 
 /** Die Stimmen der Auswahl, in der Ansicht wie im Einstellungs-Tab: Automatisch, dann die deutschen, dann die übrigen. */
@@ -85,13 +105,42 @@ function outcomeView(outcome: ExportOutcome | null): WorkbenchModel["export"]["o
   return { phase: "error", text: t("notice.exportFailed", outcome.message) };
 }
 
+/** Die Meldung zu einem gescheiterten Diktat. */
+export function dictationFailureText(failure: DictationFailure): string {
+  if (failure.kind === "service") return t("dictation.failed.service", failure.detail);
+  if (failure.kind === "mic") return t(failure.reason === "permission-denied" ? "dictation.failed.micDenied" : failure.reason === "no-device" ? "dictation.failed.noMic" : "dictation.failed.mic");
+  return t(failure.kind === "connect" ? "dictation.failed.connect" : failure.kind === "lost" ? "dictation.failed.lost" : "dictation.failed.timeout");
+}
+
+function dictationView(d: WorkbenchInput["dictation"]): DictationView {
+  const availability = d.desktopOnly ? "desktop-only" : d.enabled ? "ready" : "off";
+  const state: DictationView["state"] =
+    d.status === "connecting" ? { phase: "checking", text: t("dictation.connecting") }
+      : d.status === "listening" ? { phase: "ok", text: t(d.speaking ? "dictation.hearing" : "dictation.listening") }
+        : d.status === "finishing" ? { phase: "checking", text: t("dictation.finishing") }
+          : d.failure !== null ? { phase: "error", text: dictationFailureText(d.failure) } : null;
+  const endNow = d.status === "finishing" && d.canEndNow;
+  return {
+    availability,
+    status: d.status,
+    state,
+    draft: d.draft,
+    canStart: availability === "ready" && d.status === "idle",
+    canStop: d.status === "connecting" || d.status === "listening" || endNow,
+    stopLabel: t(endNow ? "view.dictation.endNow" : "view.dictation.stop"),
+    hasDraft: d.draft.trim() !== "",
+    canInsert: d.draft.trim() !== "" && d.status !== "finishing",
+    visible: availability === "ready" || (availability === "off" && (d.draft !== "" || d.status !== "idle")),
+  };
+}
+
 export function workbenchModel(input: WorkbenchInput): WorkbenchModel {
   const noNote = input.noteName === null ? t("view.noNoteReason") : null;
   const speakBlocked = noNote ?? (input.canSpeak ? null : t("notice.engineUnavailable"));
   const run = exportRunView(input.exportRun);
   const idle = input.playback.kind === "idle";
   return {
-    empty: input.noteName === null && idle && run === null && input.transcribing.size === 0,
+    empty: input.noteName === null && idle && run === null && input.transcribing.size === 0 && input.dictation.status === "idle" && input.dictation.draft === "",
     noteName: input.noteName,
     playback: {
       state: playbackState(input),
@@ -110,5 +159,6 @@ export function workbenchModel(input: WorkbenchInput): WorkbenchModel {
     transcribe: input.transcribeEnabled
       ? { availability: "ready", files: input.audioFiles.map((f) => ({ ...f, busy: input.transcribing.has(f.path) })) }
       : { availability: "off", files: [] },
+    dictation: dictationView(input.dictation),
   };
 }

@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.161.1, src/obsidian/embedded-files.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.169.0, src/obsidian/embedded-files.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 /** embedded-files — the files a note embeds (`![[take.m4a]]` or `![](take.m4a)`), in order of appearance and each once. The source is
  *  Obsidian's metadata cache, the note is not read. Lifted from app `audio-interface` (`noteAudioFiles`), the filter is injected. */
 import type { App, TFile } from "obsidian";

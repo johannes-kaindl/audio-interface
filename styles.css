@@ -1,4 +1,11 @@
-/* Audio Interface — styles. Wortgleiche Kopie der Kit-Konstanten AUDIO_INTERFACE_CSS, STATUS_INDICATOR_CSS, PLAYBACK_PANEL_CSS, MODEL_ROW_CSS, SETTING_BODY_HOST_CSS, SETTINGS_OVERVIEW_CSS, SETTING_STATUS_CSS (obsidian-kit 0.161.1); nicht hier ändern, sondern im Kit, dann `npm run styles`. */
+/* Audio Interface — styles. Wortgleiche Kopie der Kit-Konstanten MODAL_TITLE_CSS, AUDIO_INTERFACE_CSS, STATUS_INDICATOR_CSS, PLAYBACK_PANEL_CSS, MODEL_ROW_CSS, SHOW_TEXT_CSS, SETTING_BODY_HOST_CSS, SETTINGS_OVERVIEW_CSS, SETTING_STATUS_CSS (obsidian-kit 0.169.0); nicht hier ändern, sondern im Kit, dann `npm run styles`. */
+body:not(.is-phone) .okit-titled-modal .modal-title { padding-inline-end: var(--size-4-8); }
+body.is-phone .okit-titled-modal .modal-title { padding-inline: var(--size-4-16); white-space: normal; text-overflow: clip; overflow-wrap: anywhere; }
+
+.setting-item .dropdown.is-measuring {
+  left: -10000px;
+  top: 0;
+}
 /* audio-interface — nur Theme-Variablen (UI-STANDARD). */
 .audio-interface-status.is-hidden {
   display: none;
@@ -41,6 +48,7 @@
   overflow-wrap: anywhere;
 }
 .audio-interface-export-hint,
+.audio-interface-dictation-hint,
 .audio-interface-transcribe-hint,
 .audio-interface-empty,
 .audio-interface-run {
@@ -51,6 +59,15 @@
 }
 .audio-interface-empty-heading {
   font-weight: var(--font-semibold);
+}
+.audio-interface-dictation {
+  display: flex;
+  flex-direction: column;
+  gap: var(--size-4-2);
+}
+.audio-interface-draft {
+  width: 100%;
+  resize: vertical;
 }
 .audio-interface-starts {
   display: flex;
@@ -116,7 +133,8 @@
   flex: 0 0 auto;
 }
 .audio-interface-row button[aria-disabled="true"],
-.audio-interface-cancel[aria-disabled="true"] {
+.audio-interface-cancel[aria-disabled="true"],
+.audio-interface-dictation button[aria-disabled="true"] {
   opacity: 0.6;
   cursor: default;
 }
@@ -170,6 +188,9 @@
 .is-mobile .okit-model-row.setting-item .setting-item-info { flex: 1 1 100%; }
 .is-mobile .okit-model-row.setting-item .setting-item-control { flex: 1 1 100%; }
 
+/* Gezeigt werden JSON, Kalenderdaten, Befehle und Prompts: volle Breite und Dickte, damit Einrückungen lesbar bleiben. */
+.okit-show-text { display: block; width: 100%; box-sizing: border-box; resize: vertical; font-family: var(--font-monospace); font-size: var(--font-ui-small); }
+
 /* Der Wirt steht in der Kartengruppe wie eine Zeile: seitlicher Abstand und Trennlinie wie bei den Nachbarn. flow-root hält die Abstände der Kinder im Wirt. */
 .setting-group .okit-setting-body:not(.setting-item) { display: flow-root; position: relative; padding-inline: var(--setting-items-padding-x); }
 .setting-group .okit-setting-body:not(.setting-item):not(:first-child)::before {
@@ -202,7 +223,8 @@
 .is-phone .modal .setting-item.okit-overview-jump .setting-item-control { width: auto; justify-content: flex-end; }
 
 .okit-setting-status-host { flex-wrap: wrap; }
-.okit-setting-status-host > .setting-item-info { flex: 1 1 0; }
+.okit-setting-status-host > .setting-item-info { flex: 1 1 12em; }
+.okit-setting-status-host > .setting-item-control { flex: 0 1 auto; margin-inline-start: auto; }
 .okit-setting-status { flex: 1 1 100%; display: flex; flex-direction: column; gap: var(--size-4-1); margin-top: var(--size-4-1); }
 .okit-setting-status:empty { display: none; }
 .okit-setting-status .okit-status-label { overflow-wrap: anywhere; }

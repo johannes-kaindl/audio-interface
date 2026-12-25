@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.161.1, src/apps/audio-interface/obsidian/settings-tab.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.169.0, src/apps/audio-interface/obsidian/settings-tab.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // Einstellungsseite aus der Kit-Übersicht (Einstellungs-Angleichung Runde 2): `getSettingDefinitions()` gibt nur `settingsOverviewDefinitions` aus `areas()` zurück (Hilfe-Zeile oben, ab 20 Zeilen eine
 // Unterseite je Bereich). Bedingte Zeilen tragen `visible` (nicht mehr weggelassen): die Zählregel der Übersicht zählt alle deklarierten Zeilen, damit die Gestalt nicht beim Umschalten kippt.
 // Zeitlimits zeigt der Tab in Sekunden und speichert Millisekunden unter dem alten Schlüssel (D8, `timeoutUnits`).
@@ -65,12 +65,24 @@ export class AudioInterfaceSettingTab extends PluginSettingTab {
     private readonly host: SettingsHost,
   ) {
     super(app, plugin);
-    installSettingsOverviewRefresh(this, () => this.areas());
+    installSettingsOverviewRefresh(this, () => this.areas(), plugin);
   }
 
   // ── Die eine Wahrheit ────────────────────────────────────────────────────
   getSettingDefinitions(): SettingDefinitionItem<Key>[] {
-    return settingsOverviewDefinitions({ help: { repo: "audio-interface" }, areas: this.areas(), lang: this.lang() }) as SettingDefinitionItem<Key>[];
+    return settingsOverviewDefinitions({
+      help: { repo: "audio-interface" }, areas: this.areas(), lang: this.lang(),
+      layout: {
+        tab: this,
+        value: () => this.host.settings.settingsLayout,
+        onChange: async (v) => {
+          const before = this.host.settings.settingsLayout;
+          this.host.settings.settingsLayout = v;
+          // Scheitert das Speichern, gilt weiter der gespeicherte Stand (der Baustein meldet den Fehler und zeichnet neu).
+          try { await this.host.saveSettings(); } catch (e) { this.host.settings.settingsLayout = before; throw e; }
+        },
+      },
+    }) as SettingDefinitionItem<Key>[];
   }
 
   private lang(): "en" | "de" { return getLang() === "de" ? "de" : "en"; }
@@ -157,10 +169,11 @@ export class AudioInterfaceSettingTab extends PluginSettingTab {
             name: t("settings.transcribeServiceUrl.name"),
             desc: t("settings.transcribeServiceUrl.desc"),
             control: { type: "text", key: "transcribeServiceUrl" },
-            visible: () => cur().transcribeEnabled && cur().transcribeBackend === "localhost",
+            visible: () => (cur().transcribeEnabled && cur().transcribeBackend === "localhost") || (!Platform.isMobile && cur().dictationEnabled),
           },
           { ...shortcutNameDefinition<Key>({ key: "transcribeShortcutName", defaultName: DEFAULT_SETTINGS.transcribeShortcutName, desc: t("settings.transcribeShortcutName.desc"), aliases: transcribeAliases, lang }), visible: transcribeShortcut },
           timeout("transcribeShortcutTimeoutMs", "settings.transcribeShortcutTimeoutMs.desc", transcribeAliases, transcribeShortcut),
+          { name: t("settings.dictationEnabled.name"), desc: t("settings.dictationEnabled.desc"), control: { type: "toggle", key: "dictationEnabled" }, visible: () => !Platform.isMobile },
         ],
       },
       {
@@ -294,7 +307,7 @@ export class AudioInterfaceSettingTab extends PluginSettingTab {
     // Diese Schlüssel ändern, WELCHE Zeilen der Tab zeigt (Engine-Zeile, Vorlese-Toggle, bedingte
     // Umschrift-/TTS-Zeilen) — der deklarative Host zeichnet von sich aus nur den geänderten
     // Regler neu.
-    if (key === "exportEnabled" || key === "exportEngineId" || key === "transcribeEnabled" || key === "transcribeBackend" || key === "ttsShortcutEnabled") this.refresh();
+    if (key === "exportEnabled" || key === "exportEngineId" || key === "transcribeEnabled" || key === "transcribeBackend" || key === "ttsShortcutEnabled" || key === "dictationEnabled") this.refresh();
   }
 
   /** Zustände frisch lesen (Cache API, Engine) und den Tab neu zeichnen — nie aus gespeicherten Werten. */

@@ -13,7 +13,7 @@ Reading aloud works the moment you install the plugin, with the voices already o
 ## Features
 
 - **Read aloud** the current note or selection with your system voices — start, pause/resume and stop from the sidebar workbench, the command palette or the status bar. Nothing to set up.
-- **A workbench in the sidebar** (ribbon icon, or the command **Open audio workbench**): playback with voice and rate, WAV export with progress and **Cancel**, and a list of the audio files embedded in the current note with a **Transcribe** button each (see [The workbench](#the-workbench)).
+- **A workbench in the sidebar** (ribbon icon, or the command **Open sidebar**): playback with voice and rate, WAV export with progress and **Cancel**, and a list of the audio files embedded in the current note with a **Transcribe** button each (see [The workbench](#the-workbench)).
 - **Export as WAV** with a downloadable voice — **English** (Piper, *LJSpeech*) or **German** (Piper, *Thorsten*), medium quality, switchable in the settings. Choose the **phone-system profile** (8 kHz mono 16 bit — what PBX mailboxes such as 3CX expect) or the voice's native 22.05 kHz. Files land next to the note or in a folder of your choice and are never overwritten.
 - **Read aloud with the downloaded voice** instead of the system voice, once it is there.
 - **Speech-ready text:** frontmatter, code blocks, images/embeds and comments are skipped; links speak their display text; headings, lists, tables and callouts are read with natural pauses.
@@ -69,7 +69,7 @@ Source: [git.jkaindl.de/jkaindl/audio-interface](https://git.jkaindl.de/jkaindl/
 
 ### The workbench
 
-The ribbon icon (audio lines) and the command **Open audio workbench** open a view in the sidebar. It acts on the note in the main area and follows when you switch notes. Without an open note, and with nothing running, it shows only a hint and a button to the settings.
+The ribbon icon (audio lines) and the command **Open sidebar** open a view in the sidebar. It acts on the note in the main area and follows when you switch notes. Without an open note, and with nothing running, it shows only a hint and a button to the settings.
 
 <a href="https://raw.githubusercontent.com/johannes-kaindl/audio-interface/main/docs/images/workbench.png"><img src="https://raw.githubusercontent.com/johannes-kaindl/audio-interface/main/docs/images/thumbs/workbench.png" width="380" alt="The audio workbench in the sidebar for the note Mailbox greeting: under Playback the buttons Read note aloud and Read selection aloud, the state Ready, Pause and Stop, voice and rate; under As audio file the buttons Note as WAV and Selection as WAV; under Transcribe the embedded file Mailbox greeting.wav with a Transcribe button"></a>
 
@@ -81,7 +81,7 @@ The ribbon icon (audio lines) and the command **Open audio workbench** open a vi
 
 ### Configuration
 
-The settings tab lists areas; each opens its own subpage. *Storage* appears once WAV export or the spoken-word file is switched on.
+The settings are one page with a jump menu; under *Appearance* → *Settings layout* you can switch to subpages. *Storage* appears once WAV export or the spoken-word file is switched on.
 
 | Setting | What it does | Default |
 |---|---|---|
@@ -92,8 +92,8 @@ The settings tab lists areas; each opens its own subpage. *Storage* appears once
 | Voice for export | Which downloadable voice speaks: *Piper · LJSpeech (en_US)* or *Piper · Thorsten (de_DE)*. Each entry shows what it still costs to download, or *downloaded* | follows Obsidian's display language |
 | Piper · … (the selected voice) | The voice row: size, source and licenses, with **Download** / **Cancel** / **Remove** | not downloaded |
 | Output profile | *Phone system — 8 kHz mono* or *Native (voice sample rate)* | Phone system |
-| Export folder (subpage *Storage*) | Vault folder for the WAV files; empty = next to the note | empty |
-| Filename template (subpage *Storage*) | `{note}` and `{date}` are replaced, with a preview below the field; the older form `{{note}}` still works; existing files get `-2`, `-3`, … | `{note}` |
+| Export folder (section *Storage*) | Vault folder for the WAV files; empty = next to the note | empty |
+| Filename template (section *Storage*) | `{note}` and `{date}` are replaced, with a preview below the field; the older form `{{note}}` still works; existing files get `-2`, `-3`, … | `{note}` |
 | Insert link into note | Append `![[file.wav]]` at the cursor after a successful export; skipped, with a notice, if you have switched to another note in the meantime | off |
 
 <img src="https://raw.githubusercontent.com/johannes-kaindl/audio-interface/main/docs/images/settings.png" width="820" alt="The subpage Voice-over and export of the settings: WAV export enabled, the selector Voice for export showing Piper LJSpeech marked downloaded, below it the LJSpeech voice row marked Ready with a Remove button, output profile and insert link into note">

@@ -1,7 +1,7 @@
 {
   "source": "obsidian-kit",
-  "version": "0.161.1",
-  "sha": "5adadc3",
-  "vendored": "index.ts, strings.ts, styles.ts, dictation-service.ts, engine-manifest.ts, engines.ts, file-naming.ts, piper-phonemes.ts, run-state.ts, settings-types.ts, worker-protocol.ts, asset-store.ts, cli.ts, controller.ts, exporter.ts, plugin-api.ts, settings-tab.ts, shortcut-tts.ts, shortcuts-transcriber.ts, speaker.ts, status-bar.ts, transcriber.ts, view.ts, workbench-model.ts, piper-engine.ts, system-speech.ts, piper-worker.ts, ephone.d.ts",
+  "version": "0.169.0",
+  "sha": "2ca6f17",
+  "vendored": "index.ts, strings.ts, styles.ts, dictation-service.ts, engine-manifest.ts, engines.ts, file-naming.ts, piper-phonemes.ts, run-state.ts, settings-types.ts, worker-protocol.ts, dictation-live.ts, asset-store.ts, cli.ts, controller.ts, exporter.ts, plugin-api.ts, settings-tab.ts, shortcut-tts.ts, shortcuts-transcriber.ts, speaker.ts, status-bar.ts, transcriber.ts, view.ts, workbench-model.ts, insert-prose.ts, live-dictation.ts, piper-engine.ts, system-speech.ts, piper-worker.ts, ephone.d.ts",
   "license": "AGPL-3.0-or-later"
 }

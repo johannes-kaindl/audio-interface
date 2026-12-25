@@ -13,7 +13,7 @@ Vorlesen funktioniert sofort nach der Installation, mit den Stimmen, die auf dei
 ## Features
 
 - **Vorlesen** der aktuellen Notiz oder Auswahl mit den Systemstimmen — Start, Pause/Weiter und Stopp über die Werkbank in der Seitenleiste, die Befehlspalette oder die Statusleiste. Nichts einzurichten.
-- **Eine Werkbank in der Seitenleiste** (Ribbon-Symbol oder Befehl **Audio-Werkbank öffnen**): Wiedergabe mit Stimme und Tempo, WAV-Export mit Fortschritt und **Abbrechen** und eine Liste der in der aktuellen Notiz eingebetteten Audiodateien mit je einem Knopf **In Text umwandeln** (siehe [Die Werkbank](#die-werkbank)).
+- **Eine Werkbank in der Seitenleiste** (Ribbon-Symbol oder Befehl **Seitenleiste öffnen**): Wiedergabe mit Stimme und Tempo, WAV-Export mit Fortschritt und **Abbrechen** und eine Liste der in der aktuellen Notiz eingebetteten Audiodateien mit je einem Knopf **In Text umwandeln** (siehe [Die Werkbank](#die-werkbank)).
 - **Als WAV exportieren** mit einer ladbaren Stimme — **deutsch** (Piper, *Thorsten*) oder **englisch** (Piper, *LJSpeech*), mittlere Qualität, in den Einstellungen umschaltbar. Profil **Telefonanlage** (8 kHz mono 16 bit — das erwarten Mailboxen wie 3CX) oder die native Abtastrate der Stimme (22,05 kHz). Dateien landen neben der Notiz oder in einem Ordner deiner Wahl und werden nie überschrieben.
 - **Mit der geladenen Stimme vorlesen** statt mit der Systemstimme, sobald sie da ist.
 - **Sprechfertiger Text:** Frontmatter, Codeblöcke, Bilder/Embeds und Kommentare fallen weg; Links sprechen ihren Anzeigetext; Überschriften, Listen, Tabellen und Callouts werden mit natürlichen Pausen gelesen.
@@ -69,7 +69,7 @@ Quelle: [git.jkaindl.de/jkaindl/audio-interface](https://git.jkaindl.de/jkaindl/
 
 ### Die Werkbank
 
-Das Ribbon-Symbol (Tonspur) und der Befehl **Audio-Werkbank öffnen** öffnen eine Ansicht in der Seitenleiste. Sie bezieht sich auf die Notiz im Hauptbereich und folgt dem Notizwechsel. Ist keine Notiz offen und läuft nichts, zeigt sie nur einen Hinweis und einen Knopf zu den Einstellungen.
+Das Ribbon-Symbol (Tonspur) und der Befehl **Seitenleiste öffnen** öffnen eine Ansicht in der Seitenleiste. Sie bezieht sich auf die Notiz im Hauptbereich und folgt dem Notizwechsel. Ist keine Notiz offen und läuft nichts, zeigt sie nur einen Hinweis und einen Knopf zu den Einstellungen.
 
 <a href="https://raw.githubusercontent.com/johannes-kaindl/audio-interface/main/docs/images/workbench.png"><img src="https://raw.githubusercontent.com/johannes-kaindl/audio-interface/main/docs/images/thumbs/workbench.png" width="380" alt="Die Audio-Werkbank in der Seitenleiste (englische Oberfläche) zur Notiz Mailbox greeting: unter Playback die Knöpfe Read note aloud und Read selection aloud, der Zustand Ready, Pause und Stop, Stimme und Tempo; unter As audio file die Knöpfe Note as WAV und Selection as WAV; unter Transcribe die eingebettete Datei Mailbox greeting.wav mit dem Knopf Transcribe"></a>
 
@@ -81,7 +81,7 @@ Das Ribbon-Symbol (Tonspur) und der Befehl **Audio-Werkbank öffnen** öffnen ei
 
 ### Konfiguration
 
-Der Einstellungen-Tab listet Bereiche, jeder öffnet eine eigene Unterseite. *Ablage* erscheint, sobald der WAV-Export oder die Sprachdatei eingeschaltet ist.
+Die Einstellungen sind eine Seite mit Sprungmenü; unter *Darstellung* → *Aufbau der Einstellungen* kannst du auf Unterseiten umstellen. *Ablage* erscheint, sobald der WAV-Export oder die Sprachdatei eingeschaltet ist.
 
 | Einstellung | Wirkung | Standard |
 |---|---|---|
@@ -92,8 +92,8 @@ Der Einstellungen-Tab listet Bereiche, jeder öffnet eine eigene Unterseite. *Ab
 | Stimme für den Export | Welche ladbare Stimme spricht: *Piper · Thorsten (de_DE)* oder *Piper · LJSpeech (en_US)*. Jeder Eintrag nennt, was er noch kostet, oder *geladen* | folgt der Oberflächensprache von Obsidian |
 | Piper · … (die gewählte Stimme) | Die Stimmen-Zeile: Größe, Quelle, Lizenzen, mit **Laden** / **Abbrechen** / **Entfernen** | nicht geladen |
 | Ausgabeprofil | *Telefonanlage — 8 kHz mono* oder *Nativ (Abtastrate der Stimme)* | Telefonanlage |
-| Export-Ordner (Unterseite *Ablage*) | Vault-Ordner für die WAV-Dateien; leer = neben der Notiz | leer |
-| Dateinamen-Schema (Unterseite *Ablage*) | `{note}` und `{date}` werden ersetzt, darunter steht eine Vorschau; die ältere Form `{{note}}` gilt weiter; vorhandene Dateien bekommen `-2`, `-3`, … | `{note}` |
+| Export-Ordner (Abschnitt *Ablage*) | Vault-Ordner für die WAV-Dateien; leer = neben der Notiz | leer |
+| Dateinamen-Schema (Abschnitt *Ablage*) | `{note}` und `{date}` werden ersetzt, darunter steht eine Vorschau; die ältere Form `{{note}}` gilt weiter; vorhandene Dateien bekommen `-2`, `-3`, … | `{note}` |
 | Link in die Notiz einfügen | Nach erfolgreichem Export `![[datei.wav]]` am Cursor einfügen | aus |
 
 <img src="https://raw.githubusercontent.com/johannes-kaindl/audio-interface/main/docs/images/settings.png" width="820" alt="Die Unterseite Vertonen und Export der Einstellungen (englische Oberfläche): WAV-Export eingeschaltet, die Auswahl Stimme für den Export mit Piper LJSpeech als geladen markiert, darunter die Stimmen-Zeile im Zustand Bereit mit dem Knopf Entfernen, Ausgabeprofil und Link in die Notiz einfügen">

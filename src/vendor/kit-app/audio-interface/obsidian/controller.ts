@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.161.1, src/apps/audio-interface/obsidian/controller.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.169.0, src/apps/audio-interface/obsidian/controller.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 /** Ablauf von Audio Interface: lädt die Einstellungen, verdrahtet Stimmen, Vorlesen, Export, Umschrift, Kurzbefehle, Anbieter-API v1, Befehle, Statusleiste, CLI und Einstellungs-Tab. `plugin` trägt nur Speicher und Registrierung. */
 import { createSignal } from "../../../kit/typed-emitter";
 import { getLanguage, MarkdownView, Notice, Platform, TFile, type App, type Editor, type Plugin } from "obsidian";
@@ -18,15 +18,18 @@ import { AudioContextPlayer } from "../../../kit/pcm-player";
 import { AudioInterfaceSettingTab, type SettingsHost } from "./settings-tab";
 import { ShortcutTtsError, speakViaShortcut } from "./shortcut-tts";
 import { ShortcutsTranscriber } from "./shortcuts-transcriber";
+import { LiveDictation, type DictationFailure, type DictationSocket } from "./live-dictation";
 import { Speaker, SpeakerError } from "./speaker";
 import { StatusBar } from "./status-bar";
+import { insertProse } from "./insert-prose";
+import { fenceRefusal, insertAtCursor, INSERT_STRINGS_DE, INSERT_STRINGS_EN } from "../../../kit-obsidian/insert-at-cursor";
 import { createStatusBarItem, statusBarEnabled, type StatusBarItemHandle } from "../../../kit-obsidian/status-bar-item";
 import { registerCliActions } from "../../../kit-obsidian/cli-actions";
 import { serviceRequest, Transcriber, TranscribeTimeoutError } from "./transcriber";
 import { embeddedFiles } from "../../../kit-obsidian/embedded-files";
 import { noteSelection } from "../../../kit-obsidian/capture-selection";
 import { AudioWorkbenchView, openWorkbench, VIEW_TYPE_AUDIO_INTERFACE, type SpeakScope, type WorkbenchHost } from "./view";
-import { workbenchModel, type ExportOutcome, type WorkbenchModel } from "./workbench-model";
+import { dictationFailureText, workbenchModel, type ExportOutcome, type WorkbenchModel } from "./workbench-model";
 import { createAudioProviderApi } from "./plugin-api";
 import { realClock } from "../../../kit-obsidian/clock";
 import { createShortcutsBridge, type ShortcutsBridge } from "../../../kit-obsidian/shortcuts-bridge";
@@ -36,13 +39,18 @@ import { localDate } from "../../../kit/local-stamp";
 import { errorMessage } from "../../../kit/error-message";
 import { ensureDir } from "../../../kit/ensure-dir";
 import { createNote } from "../../../kit-obsidian/create-note";
+import { copyToClipboard } from "../../../kit-obsidian/clipboard";
+import { showText } from "../../../kit-obsidian/show-text";
 import { createDeviceStore } from "../../../kit-obsidian/device-store";
 import { mainMarkdownView } from "../../../kit-obsidian/main-markdown-view";
+import { noteSettled } from "../../../kit-obsidian/note-settled";
 import { openPluginSettings } from "../../../kit-obsidian/plugin-settings";
 import { pathReserved, reservePath } from "../../../kit-obsidian/path-reservation";
 import { openNote } from "../../../kit-obsidian/open-note";
 import { makeBlobWorker } from "../../../kit/blob-worker";
 import { makeActivatable } from "../../../kit-obsidian/activatable";
+import { addOpenSidebarCommand } from "../../../kit-obsidian/sidebar-view";
+import { getLang } from "../../../kit/i18n";
 
 /** Global im `obsidian://`-Namensraum (Kit-Konvention `<plugin-id>-shortcut`) — EIN Handler für
  *  beide Kurzbefehl-Fähigkeiten des Plugins (STT + TTS), nicht je Fähigkeit einer. */
@@ -106,6 +114,15 @@ export class AudioInterfaceController {
   private exportOutcome: { file: TFile; result: ExportOutcome } | null = null;
   /** Dateien, die gerade umgeschrieben werden: das `TFile`, nicht der Pfad, weil Obsidian beim Umbenennen dasselbe Objekt behält. */
   private readonly transcribing = new Set<TFile>();
+  private dictation!: LiveDictation;
+  /** Erkannter, noch nicht eingefügter Text. Nur im Speicher. */
+  private dictationDraft = "";
+  /** Ein Einfügen wartet auf die Notiz; ein zweiter Klick käme sonst doppelt an. */
+  private insertingDictation = false;
+  private dictationFailure: DictationFailure | null = null;
+  /** Hält den Statusleisten-Eintrag sichtbar, solange das Diktat läuft (auch bei ausgeschaltetem Schalter). */
+  private releaseDictationStatus: (() => void) | null = null;
+  private disposed = false;
 
   constructor(private readonly plugin: Plugin, releaseBaseUrl: string) {
     this.assetBaseUrl = releaseBaseUrl;
@@ -171,6 +188,7 @@ export class AudioInterfaceController {
       timeoutMs: () => this.settings.transcribeShortcutTimeoutMs,
     });
     this.registerTranscribeMenu();
+    this.dictation = this.makeDictation();
     this.api = this.makeAudioProviderApi();
     // The commands at the Obsidian CLI (`audio-interface:status` and the actions of `obsidian/cli.ts`); nothing on an app without the API.
     const cli = this.cliHost();
@@ -184,6 +202,10 @@ export class AudioInterfaceController {
   }
 
   unload(): void {
+    this.disposed = true;
+    // Zuerst der Entwurf: `cancel` zeichnet die Oberfläche neu, ein Wurf dabei nähme ihn sonst mit.
+    this.rescueDictationDraft();
+    this.dictation.cancel();
     this.stopAll();
     for (const e of this.engines.values()) e.dispose();
     void this.player.close();
@@ -230,9 +252,17 @@ export class AudioInterfaceController {
     this.statusItem.setVisible(statusBarEnabled(this.settings.showStatusBar));
     if (engine !== this.settings.exportEngineId) this.speaker.stop();
     this.applyEngineSelection();
+    this.stopDictationIfOff();
     void this.refreshReadiness().then(() => this.settingTab.refresh());
     this.settingTab.refresh();
     this.emit();
+  }
+
+  /** Live-Diktat ausgeschaltet (Tab oder Sync): wie „Stopp“, damit die letzten Segmente nicht verloren gehen. */
+  private stopDictationIfOff(): void {
+    if (this.settings.dictationEnabled || this.dictation.status === "idle") return;
+    this.dictation.stop();
+    new Notice(t("notice.dictationTurnedOff"));
   }
 
   async saveSettings(): Promise<void> {
@@ -265,6 +295,7 @@ export class AudioInterfaceController {
         void this.refreshReadiness();
       },
       onSettingsChanged: (key) => {
+        if (key === "dictationEnabled") this.stopDictationIfOff();
         if (key === "showStatusBar") this.statusItem.setVisible(statusBarEnabled(this.settings.showStatusBar));
         if (key === "exportEnabled" || key === "exportEngineId") {
           // Beim Stimmenwechsel läuft evtl. noch die alte Engine — erst anhalten, dann umschalten.
@@ -340,6 +371,15 @@ export class AudioInterfaceController {
       transcribeEnabled: this.settings.transcribeEnabled,
       audioFiles: main ? embeddedFiles(this.app, main.file, (f) => isAudioPath(f.path)).map((f) => ({ path: f.path, name: f.name })) : [],
       transcribing: new Set([...this.transcribing].map((f) => f.path)),
+      dictation: {
+        enabled: this.settings.dictationEnabled,
+        desktopOnly: Platform.isMobile,
+        status: this.dictation.status,
+        speaking: this.dictation.speaking,
+        draft: this.dictationDraft,
+        failure: this.dictationFailure,
+        canEndNow: this.dictation.canEndNow,
+      },
     });
   }
 
@@ -364,6 +404,19 @@ export class AudioInterfaceController {
         if (!this.settings.transcribeEnabled) return;
         const file = this.app.vault.getFileByPath(path);
         if (file !== null) void this.transcribeAudio(file);
+      },
+      startDictation: () => { this.startDictation(); },
+      stopDictation: () => { this.dictation.stop(); },
+      pressDictationStop: () => { this.pressDictationStop(); },
+      setDictationDraft: (text) => {
+        this.dictationDraft = text;
+        this.emit();
+      },
+      insertDictation: () => void this.insertDictation("panel"),
+      discardDictation: () => {
+        this.dictationDraft = "";
+        this.dictationFailure = null;
+        this.emit();
       },
       openSettings: () => {
         if (!openPluginSettings(this.app, this.plugin.manifest.id)) new Notice(t("view.settingsUnavailable"));
@@ -460,6 +513,126 @@ export class AudioInterfaceController {
     });
   }
 
+  // ── Live-Diktat (Mikrofon → Dienst → Vorschau → Cursor) ──────────────────
+  private makeDictation(): LiveDictation {
+    return new LiveDictation({
+      baseUrl: () => this.settings.transcribeServiceUrl,
+      createSocket: (url) => new WebSocket(url) as unknown as DictationSocket,
+      recorder: {
+        getUserMedia: (c) => navigator.mediaDevices.getUserMedia(c),
+        MediaRecorderCtor: window.MediaRecorder,
+        createAudioContext: () => new AudioContext({ sampleRate: 16000 }),
+        createWorkletModuleUrl: (source) => URL.createObjectURL(new Blob([source], { type: "text/javascript" })),
+        ...(typeof AudioWorkletNode !== "undefined" ? { AudioWorkletNodeCtor: AudioWorkletNode } : {}),
+        setInterval: (fn, ms) => window.setInterval(fn, ms),
+        clearInterval: (id) => window.clearInterval(id),
+        now: () => performance.now(),
+      },
+      setTimeout: (fn, ms) => window.setTimeout(fn, ms),
+      clearTimeout: (id) => window.clearTimeout(id),
+      onState: () => {
+        this.showDictationStatus(this.dictation.status !== "idle");
+        this.emit();
+      },
+      onSegment: (text) => {
+        const draft = this.dictationDraft;
+        this.dictationDraft = draft === "" || /\s$/.test(draft) ? draft + text : `${draft} ${text}`;
+        this.emit();
+      },
+      onFailure: (failure) => {
+        this.dictationFailure = failure;
+        new Notice(dictationFailureText(failure));
+        this.emit();
+      },
+    });
+  }
+
+  private showDictationStatus(on: boolean): void {
+    this.statusBar.setDictating(on);
+    if (on) this.releaseDictationStatus ??= this.statusItem.reveal();
+    else {
+      this.releaseDictationStatus?.();
+      this.releaseDictationStatus = null;
+    }
+  }
+
+  private startDictation(): void {
+    if (this.disposed || !this.settings.dictationEnabled || Platform.isMobile) return;
+    this.dictationFailure = null;
+    this.dictation.start();
+  }
+
+  /** Beenden-Knopf und Tastenkürzel. Nur sie dürfen den hängenden Abschluss abbrechen; Ansicht zu, Abschalten und „alles anhalten“ rufen `stop()` und lassen den letzten Satz ankommen. */
+  private pressDictationStop(): void {
+    if (this.dictation.status !== "finishing") { this.dictation.stop(); return; }
+    if (!this.dictation.canEndNow) return;
+    this.dictation.endNow();
+    // Auch das Tastenkürzel landet hier, oft um neu zu diktieren: ohne Meldung fiele nicht auf, dass der letzte Satz fehlt.
+    new Notice(t("notice.dictationEndedEarly"));
+  }
+
+  /** Der Entwurf liegt nur im Speicher und wäre nach dem Neuladen oder Update des Plugins weg: in die Zwischenablage, und wenn das nicht geht (Fenster ohne Fokus), in einen Dialog.
+   *  Meldung und Dialog gehören Obsidian und überleben das Entladen. Das Beenden von Obsidian selbst entlädt Plugins nicht. */
+  private rescueDictationDraft(): void {
+    const text = this.dictationDraft;
+    this.dictationDraft = "";
+    if (text.trim() === "") return;
+    void copyToClipboard(text, {
+      failedMessage: null,
+      onCopied: () => { new Notice(t("notice.dictationRescued"), 0); },
+      onFailed: () => { this.showDictation(t("dictation.rescue.message"), text); },
+    });
+  }
+
+  /** Fügt den Vorschau-Text hinter dem Cursor (bzw. der Markierung, die stehen bleibt) ein. Im Lesemodus wird nichts geschrieben, der Text bleibt.
+   *  Der Entwurf wird erst geleert, wenn der Text in der Notiz steht: Wechselt der Reiter gerade die Notiz, verschluckte Obsidian ihn sonst ohne Meldung. */
+  private async insertDictation(from: "command" | "panel"): Promise<void> {
+    if (this.insertingDictation || this.dictationDraft.trim() === "" || this.dictation.status === "finishing") return;
+    const view = from === "panel" ? (mainMarkdownView(this.app)?.view ?? null) : (this.commandView()?.view ?? null);
+    if (view === null || view.file === null) {
+      new Notice(t("notice.noMarkdownView"));
+      return;
+    }
+    if (view.getMode() !== "source") {
+      new Notice(t("notice.dictationReadingMode"));
+      return;
+    }
+    const { file } = view;
+    this.insertingDictation = true;
+    try {
+      const settled = await noteSettled(this.app, view, file);
+      // Erst jetzt lesen: Während des Wartens kommen weitere Sätze an, oder der Entwurf wurde geändert, verworfen, beim Abschalten gerettet.
+      const text = this.dictationDraft.trim();
+      if (text === "") return;
+      if (!settled || view.file !== file) {
+        this.keepDictation(file, text, from);
+        return;
+      }
+      if (view.getMode() !== "source") {
+        new Notice(t("notice.dictationReadingMode"));
+        return;
+      }
+      insertProse(view.editor, text);
+      this.dictationDraft = "";
+      this.emit();
+    } catch (error) {
+      new Notice(fenceRefusal(error, getLang() === "de" ? INSERT_STRINGS_DE : INSERT_STRINGS_EN) ?? errorMessage(error));
+    } finally {
+      this.insertingDictation = false;
+    }
+  }
+
+  /** Der Reiter zeigt inzwischen etwas anderes. Der Entwurf bleibt; aus der Werkbank steht er direkt neben dem Knopf, beim Befehl ist sie vielleicht zu, dann zeigt ihn der Dialog. */
+  private keepDictation(file: TFile, text: string, from: "command" | "panel"): void {
+    const message = t("notice.dictationNotInserted", file.basename);
+    if (from === "panel") new Notice(message);
+    else this.showDictation(message, text);
+  }
+
+  private showDictation(message: string, text: string): void {
+    void showText(this.app, { title: t("view.dictation.draft"), message, text, copyLabel: t("dictation.rescue.copy"), copiedMessage: t("dictation.rescue.copied"), closeLabel: t("dictation.rescue.close") });
+  }
+
   private registerTranscribeMenu(): void {
     this.plugin.registerEvent(
       this.app.workspace.on("file-menu", (menu, file) => {
@@ -536,7 +709,27 @@ export class AudioInterfaceController {
 
   // ── Kommandos ────────────────────────────────────────────────────────────
   private registerCommands(): void {
-    this.plugin.addCommand({ id: "open-view", name: t("cmd.openView"), callback: () => void openWorkbench(this.app) });
+    this.plugin.addCommand({
+      id: "toggle-dictation",
+      name: t("cmd.toggleDictation"),
+      checkCallback: (checking) => {
+        const can = this.settings.dictationEnabled && !Platform.isMobile;
+        if (checking || !can) return can;
+        if (this.dictation.status === "idle") void openWorkbench(this.app).then(() => { this.startDictation(); });
+        else this.pressDictationStop();
+        return true;
+      },
+    });
+    this.plugin.addCommand({
+      id: "insert-dictation",
+      name: t("cmd.insertDictation"),
+      checkCallback: (checking) => {
+        const can = this.dictationDraft.trim() !== "" && this.dictation.status !== "finishing" && this.commandView() !== null;
+        if (!checking && can) void this.insertDictation("command");
+        return can;
+      },
+    });
+    addOpenSidebarCommand(this.plugin, { id: "open-view", lang: getLang(), open: () => void openWorkbench(this.app) });
     this.plugin.addCommand({ id: "speak-note", name: t("cmd.speakNote"), callback: () => void this.speakActive("note") });
     this.plugin.addCommand({ id: "speak-selection", name: t("cmd.speakSelection"), callback: () => void this.speakActive("selection") });
     this.plugin.addCommand({ id: "speak-toggle-pause", name: t("cmd.togglePause"), callback: () => this.speaker.togglePause() });
@@ -606,6 +799,21 @@ export class AudioInterfaceController {
     }
   }
 
+  /** Setzt den Link zur WAV-Datei hinter den Cursor; `false`: nichts geschrieben. */
+  private async insertExportLink(view: MarkdownView, file: TFile, path: string): Promise<boolean> {
+    // Derselbe Editor trägt nach einem Notizwechsel im selben Tab eine andere Datei: dort gehört der Link nicht hin. Während des Wechsels verschluckte Obsidian ihn oder überschriebe damit eine Notiz.
+    // Im Lesemodus ist der Editor nicht der angezeigte Puffer, ein Einfügen verpufft dort lautlos.
+    if (!(await noteSettled(this.app, view, file)) || view.file !== file || view.getMode() !== "source") return false;
+    try {
+      insertAtCursor(view, `\n![[${path}]]\n`);
+      return true;
+    } catch (error) {
+      // Der Cursor steht in einem Codeblock ohne Ende: Dort wäre es kein Link.
+      if (fenceRefusal(error, INSERT_STRINGS_EN) === null) throw error;
+      return false;
+    }
+  }
+
   private exportCommand(checking: boolean, scope: "note" | "selection"): boolean {
     const engineId = exportEngineFor(this.settings, { [this.settings.exportEngineId]: this.readiness });
     const can = this.commandView() !== null && engineId !== null && !isBusy(this.exportState);
@@ -614,6 +822,7 @@ export class AudioInterfaceController {
   }
 
   private stopAll(): void {
+    this.dictation.stop();
     this.speaker.stop();
     this.exportController?.abort();
     this.download.controller?.abort();
@@ -677,6 +886,7 @@ export class AudioInterfaceController {
     const vault = this.app.vault;
     return {
       // Ein Pfad, den gerade ein anderer Schreiber anlegt (Kit-Reservierung, auch aus einem anderen Plugin), gilt als belegt.
+      // `getAbstractFileByPath`: Belegungsprobe, auch ein Ordner belegt den Namen (`getFileByPath` sähe ihn nicht).
       exists: (path) => vault.getAbstractFileByPath(path) !== null || pathReserved(this.app, path) !== null,
       reserve: (path) => reservePath(this.app, path),
       folderExists: (path) => vault.getFolderByPath(path) !== null,
@@ -764,16 +974,7 @@ export class AudioInterfaceController {
       );
       this.exportOutcome = { file: src.file, result: { kind: "done", path: result.path } };
       new Notice(t("notice.exported", result.path, result.seconds.toFixed(1), String(result.sampleRate)));
-      if (this.settings.exportInsertLink) {
-        // Derselbe Editor trägt nach einem Notizwechsel im selben Tab eine andere Datei: dort gehört der Link nicht hin.
-        // Im Lesemodus ist der Editor nicht der angezeigte Puffer, ein Einfügen verpufft dort lautlos.
-        if (src.view.file === src.file && src.view.getMode() === "source") {
-          const cursor = src.editor.getCursor("to");
-          src.editor.replaceRange(`\n![[${result.path}]]\n`, cursor);
-        } else {
-          new Notice(t("notice.linkNotInserted"));
-        }
-      }
+      if (this.settings.exportInsertLink && !(await this.insertExportLink(src.view, src.file, result.path))) new Notice(t("notice.linkNotInserted"));
     } catch (err) {
       if (err instanceof ExportError && err.code === "aborted") {
         this.exportOutcome = { file: src.file, result: { kind: "aborted" } };

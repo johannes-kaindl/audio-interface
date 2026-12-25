@@ -1,5 +1,5 @@
-// vendored from obsidian-kit@0.161.1, src/apps/audio-interface/obsidian/view.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
-/** Die Werkbank: die eine Seitenleisten-Ansicht von Audio Interface (UI-STANDARD §1). Drei Bereiche (Wiedergabe, Als Audiodatei, Transkribieren) und ein Leerzustand.
+// vendored from obsidian-kit@0.169.0, src/apps/audio-interface/obsidian/view.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+/** Die Werkbank: die eine Seitenleisten-Ansicht von Audio Interface (UI-STANDARD §1). Vier Bereiche (Wiedergabe, Als Audiodatei, Transkribieren, Diktieren) und ein Leerzustand.
  *  Die Ansicht kennt weder Plugin noch Engine: das Modell kommt fertig aus dem Host, Aktionen gehen als Rückrufe hinaus. Das Gerüst wird einmal gebaut und dann an Ort und Stelle
  *  gezeichnet, damit Fokus, Regler und die Knöpfe unter dem Mauszeiger beim Wechsel der Notiz bestehen bleiben. */
 import { ItemView, type App, type WorkspaceLeaf } from "obsidian";
@@ -25,6 +25,13 @@ export interface WorkbenchHost {
   exportWav(scope: SpeakScope): void;
   cancelExport(): void;
   transcribe(path: string): void;
+  startDictation(): void;
+  stopDictation(): void;
+  /** Der Beenden-Knopf: wie `stopDictation`, im hängenden Abschluss beendet er das Warten. */
+  pressDictationStop(): void;
+  setDictationDraft(text: string): void;
+  insertDictation(): void;
+  discardDictation(): void;
   openSettings(): void;
   /** Meldet sich an; der Rückgabewert meldet wieder ab. */
   onChange(cb: () => void): () => void;
@@ -52,6 +59,16 @@ interface Parts {
   transcribeHintText: HTMLElement;
   transcribeSettings: HTMLButtonElement;
   list: HTMLElement;
+  dictationHint: HTMLElement;
+  dictationHintText: HTMLElement;
+  dictationSettings: HTMLButtonElement;
+  dictation: HTMLElement;
+  dictationStatus: StatusParts;
+  dictationStart: HTMLButtonElement;
+  dictationStop: HTMLButtonElement;
+  draft: HTMLTextAreaElement;
+  dictationInsert: HTMLButtonElement;
+  dictationDiscard: HTMLButtonElement;
 }
 
 interface Row { path: string; button: HTMLButtonElement }
@@ -62,6 +79,7 @@ export class AudioWorkbenchView extends ItemView {
   private listSignature = "";
   private runStatusText = "";
   private outcomeText = "";
+  private dictationStateText = "";
   private unsubscribe: (() => void) | null = null;
 
   constructor(leaf: WorkspaceLeaf, private readonly host: WorkbenchHost) {
@@ -78,6 +96,7 @@ export class AudioWorkbenchView extends ItemView {
     this.listSignature = "";
     this.runStatusText = "";
     this.outcomeText = "";
+    this.dictationStateText = "";
     this.rows = [];
     const empty = this.buildEmpty(root);
     const body = root.createDiv({ cls: "audio-interface-body" });
@@ -87,7 +106,8 @@ export class AudioWorkbenchView extends ItemView {
     const voiceHint = playback.createDiv({ cls: "audio-interface-hint" });
     const exportParts = this.buildExport(this.buildSection(body, t("view.export.heading")));
     const transcribe = this.buildTranscribe(this.buildSection(body, t("view.transcribe.heading")));
-    this.parts = { empty, body, note, panel, voiceHint, ...exportParts, ...transcribe };
+    const dictation = this.buildDictation(this.buildSection(body, t("view.dictation.heading")));
+    this.parts = { empty, body, note, panel, voiceHint, ...exportParts, ...transcribe, ...dictation };
 
     this.unsubscribe = this.host.onChange(() => { this.render(); });
     // Die Aktionen beziehen sich auf die Notiz im Hauptbereich: Liste und Zustand folgen dem Wechsel und den Änderungen.
@@ -104,6 +124,8 @@ export class AudioWorkbenchView extends ItemView {
   }
 
   onClose(): Promise<void> {
+    // Ohne Ansicht gäbe es keinen sichtbaren Hinweis auf das offene Mikrofon.
+    this.host.stopDictation();
     this.unsubscribe?.();
     this.unsubscribe = null;
     this.contentEl.empty();
@@ -206,6 +228,53 @@ export class AudioWorkbenchView extends ItemView {
     return { transcribeHint, transcribeHintText, transcribeSettings, list };
   }
 
+  private buildDictation(section: HTMLElement): Pick<Parts, "dictationHint" | "dictationHintText" | "dictationSettings" | "dictation" | "dictationStatus" | "dictationStart" | "dictationStop" | "draft" | "dictationInsert" | "dictationDiscard"> {
+    const dictationHint = section.createDiv({ cls: `audio-interface-dictation-hint ${HIDDEN}` });
+    const dictationHintText = dictationHint.createDiv({ cls: "audio-interface-hint" });
+    const dictationSettings = this.settingsButton(dictationHint, "audio-interface-settings");
+    const dictation = section.createDiv({ cls: `audio-interface-dictation ${HIDDEN}` });
+    const button = (parent: HTMLElement, cls: string, text: string, run: () => void): HTMLButtonElement => {
+      const el = parent.createEl("button", { cls, text, attr: { type: "button" } });
+      // `aria-disabled` statt `disabled`: der Fokus bleibt auf dem Knopf, wenn er gesperrt wird.
+      el.addEventListener("click", () => { if (el.getAttribute("aria-disabled") !== "true") run(); });
+      return el;
+    };
+    const controls = dictation.createDiv({ cls: "audio-interface-starts" });
+    const dictationStart = button(controls, "audio-interface-dictation-start", t("view.dictation.start"), () => { this.host.startDictation(); });
+    const dictationStop = button(controls, "audio-interface-dictation-stop", t("view.dictation.stop"), () => { this.host.pressDictationStop(); });
+    const dictationStatus = buildStatus(dictation, "audio-interface-dictation-status");
+    dictationStatus.statusEl.setAttribute("role", "status");
+    const draft = dictation.createEl("textarea", { cls: "audio-interface-draft", attr: { rows: "5", placeholder: t("view.dictation.placeholder"), "aria-label": t("view.dictation.draft") } });
+    draft.addEventListener("input", () => { this.host.setDictationDraft(draft.value); });
+    const actions = dictation.createDiv({ cls: "audio-interface-starts" });
+    const dictationInsert = button(actions, "audio-interface-dictation-insert", t("view.dictation.insert"), () => { this.host.insertDictation(); });
+    const dictationDiscard = button(actions, "audio-interface-dictation-discard", t("view.dictation.discard"), () => { this.host.discardDictation(); });
+    return { dictationHint, dictationHintText, dictationSettings, dictation, dictationStatus, dictationStart, dictationStop, draft, dictationInsert, dictationDiscard };
+  }
+
+  private renderDictation(parts: Parts, model: WorkbenchModel): void {
+    const d = model.dictation;
+    parts.dictationHint.toggleClass(HIDDEN, d.availability === "ready");
+    parts.dictationHintText.setText(d.availability === "desktop-only" ? t("view.dictation.desktopOnly") : t("view.dictation.off"));
+    parts.dictationSettings.toggleClass(HIDDEN, d.availability !== "off");
+    parts.dictation.toggleClass(HIDDEN, !d.visible);
+    const enable = (el: HTMLButtonElement, on: boolean): void => { el.setAttribute("aria-disabled", on ? "false" : "true"); };
+    enable(parts.dictationStart, d.canStart);
+    enable(parts.dictationStop, d.canStop);
+    if (parts.dictationStop.textContent !== d.stopLabel) parts.dictationStop.setText(d.stopLabel);
+    enable(parts.dictationInsert, d.canInsert);
+    enable(parts.dictationDiscard, d.hasDraft);
+    parts.dictationStatus.statusEl.toggleClass(HIDDEN, d.state === null);
+    if (d.state !== null && d.state.text !== this.dictationStateText) paintStatus(parts.dictationStatus, d.state.phase, d.state.text);
+    this.dictationStateText = d.state?.text ?? "";
+    // Nur bei Abweichung schreiben, sonst sprünge die Einfügemarke beim Tippen ans Ende.
+    if (parts.draft.value !== d.draft) {
+      const { selectionStart, selectionEnd } = parts.draft;
+      parts.draft.value = d.draft;
+      parts.draft.setSelectionRange?.(selectionStart, selectionEnd);
+    }
+  }
+
   /** Zeichnet das Gerüst aus dem Modell des Hosts neu. */
   render(): void {
     const parts = this.parts;
@@ -219,6 +288,7 @@ export class AudioWorkbenchView extends ItemView {
     parts.voiceHint.toggleClass(HIDDEN, model.voiceHint === null);
     this.renderExport(parts, model);
     this.renderTranscribe(parts, model);
+    this.renderDictation(parts, model);
   }
 
   private renderExport(parts: Parts, model: WorkbenchModel): void {

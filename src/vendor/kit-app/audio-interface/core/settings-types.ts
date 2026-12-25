@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.161.1, src/apps/audio-interface/core/settings-types.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.169.0, src/apps/audio-interface/core/settings-types.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // Settings-Wahrheit + Schema. Pur.
 // Die generische Feldschleife dieser Datei IST der Kern des Kit-Moduls `pure/settings_schema`
 // (obsidian-kit 0.27.0 nennt sie in seinem Modulkopf als kanonische Quelle, zusammengefuehrt mit vier
@@ -8,6 +8,7 @@
 import { isLoadableEngineId, PIPER_DE_ENGINE_ID } from "./engine-manifest";
 import { isLoopbackHttpUrl } from "../../../kit/loopback";
 import { check, clampFloatField, clampIntField, nonEmptyString, oneOf, validateSettings } from "../../../kit/settings_schema";
+import { SETTINGS_LAYOUTS, type SettingsLayout } from "../../../kit/shared-settings";
 
 export type ExportProfile = "phone-8k" | "native";
 /** Zweites Backend für die Umschrift, neben dem localhost-Dienst (Welle 13, Baustein B). */
@@ -32,6 +33,8 @@ export interface AudioInterfaceSettings {
   exportInsertLink: boolean;
   /** Opt-in fuer die Transkription (schaltet die Dienst-Zeile frei; spricht selbst nichts an). */
   transcribeEnabled: boolean;
+  /** Opt-in für das Live-Diktat (Mikrofon; nur Desktop, nutzt `transcribeServiceUrl`). */
+  dictationEnabled: boolean;
   /**
    * Basis-URL des lokalen `audio-ui`-Diensts.
    *
@@ -57,6 +60,8 @@ export interface AudioInterfaceSettings {
   ttsShortcutTimeoutMs: number;
   /** Statusleisten-Eintrag (Vorlesen, Render, Download) zeigen. Standard an: ein Update lässt keine genutzte Anzeige verschwinden. */
   showStatusBar: boolean;
+  /** Aufbau der Einstellungsseite (Kit `settings-overview`): Menü mit Sprungmarken, Unterseiten oder eine Seite. */
+  settingsLayout: SettingsLayout;
 }
 
 export const SPEAK_RATE = { min: 0.5, max: 2, step: 0.1 } as const;
@@ -76,6 +81,7 @@ export const DEFAULT_SETTINGS: AudioInterfaceSettings = {
   exportFilePattern: "{note}",
   exportInsertLink: false,
   transcribeEnabled: false,
+  dictationEnabled: false,
   transcribeServiceUrl: "http://127.0.0.1:8765",
   transcribeBackend: "localhost",
   transcribeShortcutName: "Transcribe Audio (Obsidian)",
@@ -85,11 +91,13 @@ export const DEFAULT_SETTINGS: AudioInterfaceSettings = {
   ttsShortcutFolder: "",
   ttsShortcutTimeoutMs: 120_000,
   showStatusBar: true, // = STATUS_BAR_DEFAULT des Kit-Bausteins; src/core bleibt frei von obsidian-Importen (check:pure), ein Test hält beide gleich
+  settingsLayout: "jump",
 };
 
 export function normalizeSettings(raw: unknown): AudioInterfaceSettings {
   return validateSettings(DEFAULT_SETTINGS, raw, {
     speakRate: clampFloatField(SPEAK_RATE.min, SPEAK_RATE.max),
+    settingsLayout: oneOf(SETTINGS_LAYOUTS),
     exportProfile: oneOf(EXPORT_PROFILES),
     // Eine Stimme, die es nicht (mehr) gibt, faellt auf die Werksstimme zurueck — sonst zeigte der
     // Tab eine leere Auswahl und der Export bliebe ohne Erklaerung stumm. Der typeof-Guard ist
