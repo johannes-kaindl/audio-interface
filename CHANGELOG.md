@@ -4,6 +4,30 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Added
+
+- **Live dictation** (desktop only, off by default): speak, check and correct the recognised text in the audio workbench, then press **Insert at cursor**. If the tab switches to another note while the text is being inserted, nothing is written and the text stays in the workbench. If the tab was already switching when you pressed the button, the text goes into the new note once it has loaded. It needs the companion program audio-ui 0.3.0 or newer on your computer, and the sound is sent only there.
+- New commands **Start or stop dictation** and **Insert dictated text at cursor**. A selection is never replaced, and in reading view nothing is written.
+- If the plugin is turned off or updated before you inserted dictated text, the text goes to the clipboard. If copying fails, a dialog shows it.
+- New setting **Settings layout** under **Appearance** (desktop only): **Jump menu**, **Subpages** or **Single page**.
+
+### Changed
+
+- On desktop, the settings open as one page with a jump menu instead of one subpage per area. Choose **Subpages** under **Settings layout** to get the earlier form back.
+- The command **Open audio workbench** is now called **Open sidebar**. Hotkeys you assigned to it keep working.
+
+### Fixed
+
+- The link after a WAV export is now added only to the exported note, once it is loaded and open for editing. Before, switching notes while the file was being written could drop the link without a message or cost a note some of its text. The link also no longer goes into the properties or a code block.
+- If a settings file from another device arrives while the plugin is saving your change, the plugin now reads the file only after saving. Before, your change could be set back to the old value.
+- On phones, the settings page no longer shifts sideways because of its dropdowns.
+- The description of **Filename template** in the settings is no longer squeezed by its input field.
+
+### Known limits
+
+- If you quit or reload Obsidian before dictated text has been inserted, that text is lost without a message. Insert or discard it first.
+- If you turn off or update the plugin while you are dictating, the sentence you are speaking (up to 30 seconds) is lost without a message. Text recognised before that goes to the clipboard. Stop dictation first and wait for the last sentence to appear.
+
 ## [0.15.1] — 2026-12-22
 
 ### Fixed

@@ -4,7 +4,7 @@
 
 **Read your notes aloud and turn them into WAV files — locally, with no cloud, no account, no Python.**
 
-[![License: AGPL-3.0](https://img.shields.io/badge/license-AGPL--3.0-blue.svg)](https://github.com/johannes-kaindl/audio-interface/blob/main/LICENSE) [![Docs: CC BY-SA 4.0](https://img.shields.io/badge/docs-CC%20BY--SA%204.0-lightgrey.svg)](https://github.com/johannes-kaindl/audio-interface/blob/main/LICENSE-DOCS) [![Release](https://img.shields.io/github/v/release/johannes-kaindl/audio-interface?label=release)](https://github.com/johannes-kaindl/audio-interface/releases) [![Obsidian](https://img.shields.io/badge/obsidian-1.15.1%2B%20·%20desktop%20%26%20mobile-7c3aed)](https://obsidian.md)
+[![License: AGPL-3.0](https://img.shields.io/badge/license-AGPL--3.0-blue.svg)](https://github.com/johannes-kaindl/audio-interface/blob/main/LICENSE) [![Docs: CC BY-SA 4.0](https://img.shields.io/badge/docs-CC%20BY--SA%204.0-lightgrey.svg)](https://github.com/johannes-kaindl/audio-interface/blob/main/LICENSE-DOCS) [![Release](https://img.shields.io/github/v/release/johannes-kaindl/audio-interface?label=release)](https://github.com/johannes-kaindl/audio-interface/releases) [![Obsidian](https://img.shields.io/badge/obsidian-1.16.2%2B%20·%20desktop%20%26%20mobile-7c3aed)](https://obsidian.md)
 
 Reading aloud works the moment you install the plugin, with the voices already on your computer. Exporting a note as a WAV file — say, a mailbox greeting for your phone system — is a deliberate opt-in: you enable it, you press *Download*, and only then does a voice (English or German) arrive on your disk.
 
@@ -24,7 +24,7 @@ Reading aloud works the moment you install the plugin, with the voices already o
 
 ## Requirements
 
-- **Obsidian 1.15.1 or newer**, desktop (macOS, Windows, Linux) or mobile (iOS/iPadOS 26+ for the Apple Shortcut path). The downloadable voice and WAV export are desktop-only; on mobile, use the Apple Shortcut for transcription and spoken-word files.
+- **Obsidian 1.16.2 or newer**, desktop (macOS, Windows, Linux) or mobile (iOS/iPadOS 26+ for the Apple Shortcut path). The downloadable voice and WAV export are desktop-only; on mobile, use the Apple Shortcut for transcription and spoken-word files.
 - **Reading aloud** uses the voices of your operating system. If no German voice is listed, install one in the OS (macOS: System Settings → Accessibility → Spoken Content → System voice).
 - **WAV export** needs about 80 MB of free disk space for the first voice and its runtime; a second voice adds about 60 MB, because the runtime is shared.
 
@@ -142,7 +142,7 @@ On iOS/iPadOS there is no local companion program and no downloadable voice, so 
 
 ## Command line
 
-The plugin adds commands to Obsidian's command line interface (it has to be switched on in Obsidian's general settings; the interface exists since Obsidian 1.12.2, and this plugin needs 1.15.1 anyway). They run as `obsidian <command>` or through `obsidian-shell run`, work against the running desktop app and answer in English. A plugin command in a vault that is not the default vault is only reached with `vault=<Name>` **in front of** the command; without it the CLI answers `Error: Command … not found`. The exit code of the CLI is 0 even for errors (`obsidian-shell run` turns them into 20), so add `format=json` in scripts and read `ok`.
+The plugin adds commands to Obsidian's command line interface (it has to be switched on in Obsidian's general settings; the interface exists since Obsidian 1.12.2, and this plugin needs 1.16.2 anyway). They run as `obsidian <command>` or through `obsidian-shell run`, work against the running desktop app and answer in English. A plugin command in a vault that is not the default vault is only reached with `vault=<Name>` **in front of** the command; without it the CLI answers `Error: Command … not found`. The exit code of the CLI is 0 even for errors (`obsidian-shell run` turns them into 20), so add `format=json` in scripts and read `ok`.
 
 | Command | Parameters | What it does |
 |---|---|---|

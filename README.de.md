@@ -4,7 +4,7 @@
 
 **Notizen vorlesen lassen und als WAV-Datei vertonen — lokal, ohne Cloud, ohne Konto, ohne Python.**
 
-[![License: AGPL-3.0](https://img.shields.io/badge/license-AGPL--3.0-blue.svg)](https://github.com/johannes-kaindl/audio-interface/blob/main/LICENSE) [![Doku: CC BY-SA 4.0](https://img.shields.io/badge/docs-CC%20BY--SA%204.0-lightgrey.svg)](https://github.com/johannes-kaindl/audio-interface/blob/main/LICENSE-DOCS) [![Release](https://img.shields.io/github/v/release/johannes-kaindl/audio-interface?label=release)](https://github.com/johannes-kaindl/audio-interface/releases) [![Obsidian](https://img.shields.io/badge/obsidian-1.15.1%2B%20·%20desktop%20%26%20mobile-7c3aed)](https://obsidian.md)
+[![License: AGPL-3.0](https://img.shields.io/badge/license-AGPL--3.0-blue.svg)](https://github.com/johannes-kaindl/audio-interface/blob/main/LICENSE) [![Doku: CC BY-SA 4.0](https://img.shields.io/badge/docs-CC%20BY--SA%204.0-lightgrey.svg)](https://github.com/johannes-kaindl/audio-interface/blob/main/LICENSE-DOCS) [![Release](https://img.shields.io/github/v/release/johannes-kaindl/audio-interface?label=release)](https://github.com/johannes-kaindl/audio-interface/releases) [![Obsidian](https://img.shields.io/badge/obsidian-1.16.2%2B%20·%20desktop%20%26%20mobile-7c3aed)](https://obsidian.md)
 
 Vorlesen funktioniert sofort nach der Installation, mit den Stimmen, die auf deinem Rechner schon da sind. Eine Notiz als WAV zu vertonen — etwa eine Mailbox-Ansage für die Telefonanlage — ist ein bewusstes Opt-in: du schaltest es ein, drückst *Laden*, und erst dann kommt eine Stimme (deutsch oder englisch) auf die Platte.
 
@@ -24,7 +24,7 @@ Vorlesen funktioniert sofort nach der Installation, mit den Stimmen, die auf dei
 
 ## Voraussetzungen
 
-- **Obsidian 1.15.1 oder neuer**, Desktop (macOS, Windows, Linux) oder mobil (iOS/iPadOS 26+ für den Apple-Kurzbefehl-Weg). Die ladbare Stimme und der WAV-Export gibt es nur am Desktop; mobil nimmst du den Apple-Kurzbefehl für Transkription und Sprachdateien.
+- **Obsidian 1.16.2 oder neuer**, Desktop (macOS, Windows, Linux) oder mobil (iOS/iPadOS 26+ für den Apple-Kurzbefehl-Weg). Die ladbare Stimme und der WAV-Export gibt es nur am Desktop; mobil nimmst du den Apple-Kurzbefehl für Transkription und Sprachdateien.
 - **Vorlesen** nutzt die Stimmen des Betriebssystems. Fehlt eine deutsche, im System eine installieren (macOS: Systemeinstellungen → Bedienungshilfen → Gesprochene Inhalte → Systemstimme).
 - **WAV-Export** braucht rund 80 MB freien Platz für die erste Stimme samt Laufzeit; eine zweite Stimme kostet noch etwa 60 MB, weil die Laufzeit geteilt wird.
 
@@ -142,7 +142,7 @@ Auf iOS/iPadOS gibt es weder ein lokales Begleitprogramm noch eine ladbare Stimm
 
 ## Befehlszeile
 
-Das Plugin ergänzt Befehle in Obsidians Befehlszeilen-Schnittstelle (sie muss in Obsidians allgemeinen Einstellungen eingeschaltet sein; es gibt sie seit Obsidian 1.12.2, und dieses Plugin braucht ohnehin 1.15.1). Sie laufen als `obsidian <befehl>` oder über `obsidian-shell run`, arbeiten gegen die laufende Desktop-App und antworten auf Englisch. Ein Plugin-Befehl in einem Vault, der nicht der Standard-Vault ist, wird nur mit `vault=<Name>` **an erster Stelle** erreicht; ohne antwortet das CLI `Error: Command … not found`. Der Exit-Code des CLI ist auch bei Fehlern 0 (`obsidian-shell run` macht daraus 20), in Skripten also `format=json` anhängen und `ok` lesen.
+Das Plugin ergänzt Befehle in Obsidians Befehlszeilen-Schnittstelle (sie muss in Obsidians allgemeinen Einstellungen eingeschaltet sein; es gibt sie seit Obsidian 1.12.2, und dieses Plugin braucht ohnehin 1.16.2). Sie laufen als `obsidian <befehl>` oder über `obsidian-shell run`, arbeiten gegen die laufende Desktop-App und antworten auf Englisch. Ein Plugin-Befehl in einem Vault, der nicht der Standard-Vault ist, wird nur mit `vault=<Name>` **an erster Stelle** erreicht; ohne antwortet das CLI `Error: Command … not found`. Der Exit-Code des CLI ist auch bei Fehlern 0 (`obsidian-shell run` macht daraus 20), in Skripten also `format=json` anhängen und `ok` lesen.
 
 | Befehl | Parameter | Wirkung |
 |---|---|---|
