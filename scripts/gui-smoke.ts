@@ -145,6 +145,7 @@ const P = {
   dktEinfuegen: "Diktat: Einfügen schreibt den Entwurf hinter den Cursor",
   dktLesen: "Diktat: im Lesemodus wird nichts geschrieben, der Entwurf bleibt",
   dktPlatte: "Diktat: Befehl „Insert dictated text at cursor“ schreibt den Entwurf, er steht auf der Platte, der Text der Notiz bleibt",
+  dktWechsel: "Diktat: Einfügen, während der Tab die Notiz wechselt, kostet weder das Diktat noch Text einer der beiden Notizen",
   exportLink: "Export mit Link: der Link auf die WAV-Datei steht in der exportierten Notiz auf der Platte, der Text bleibt",
 } as const;
 /** Die neun Punkte, die einen Asset-Server brauchen (`--assets`). */
@@ -279,6 +280,46 @@ async function pruefeWerkbank(cdp: Cdp): Promise<void> {
   record(P.wbExportAus, hinweis !== "" && startsWeg && k6.ok && tabId === PLUGIN_ID, `Hinweis „${hinweis}“, Starts verborgen=${startsWeg}, Klick ${k6.art} → Tab „${tabId ?? "-"}“`);
 }
 
+/** Der Befehl läuft zu sechs Zeitpunkten, während derselbe Tab von A nach B wechselt; B lädt künstlich langsam (400 ms), A hat ungesicherten Text. Danach steht das Diktat genau einmal in einer Notiz auf der Platte, oder der Entwurf hält es und ein Fenster sagt es. */
+async function pruefeDiktatBeimWechsel(cdp: Cdp, plugin: string): Promise<void> {
+  const A = "_audio-interface-switch-a.md", B = "_audio-interface-switch-b.md";
+  const wann = [0, 10, 40, 120, 300, 600];
+  const laeufe: { nach: number; mitten: boolean; lief: boolean; inA: number; inB: number; entwurf: boolean; gesagt: boolean; textA: boolean; textB: boolean }[] = [];
+  for (const nach of wann) {
+    await aktiveNotiz(cdp, B, "Text von B\n", "source");
+    await aktiveNotiz(cdp, A, "Text von A\n", "source");
+    laeufe.push(await cdp.evaluate(`
+      const c = ${plugin}; const warte = (ms) => new Promise((r) => setTimeout(r, ms));
+      const blatt = app.workspace.getLeavesOfType("markdown").find((l) => l.view.file?.path === ${JSON.stringify(A)});
+      const b = app.vault.getAbstractFileByPath(${JSON.stringify(B)});
+      const lies = app.vault.read, gemerkt = app.vault.cachedRead;
+      app.vault.read = async function (f) { if (f === b) await warte(400); return await lies.call(this, f); };
+      app.vault.cachedRead = async function (f) { if (f === b) await warte(400); return await gemerkt.call(this, f); };
+      try {
+        app.workspace.setActiveLeaf(blatt, { focus: true });
+        blatt.view.editor.replaceRange("getippt ", { line: 0, ch: 0 });
+        c.dictationDraft = "Diktatprobe"; c.emit();
+        const wechsel = blatt.openFile(b);
+        await warte(${nach});
+        const mitten = blatt.view.editor?.getValue() !== "Text von B\n";
+        const lief = app.commands.executeCommandById("${PLUGIN_ID}:insert-dictation");
+        await wechsel; await warte(3500);
+        const zahl = (x) => x.split("Diktatprobe").length - 1;
+        const a = await app.vault.adapter.read(${JSON.stringify(A)}), bText = await app.vault.adapter.read(${JSON.stringify(B)});
+        const fenster = [...document.querySelectorAll(".modal")].map((m) => m.textContent).join(" "), meldungen = [...document.querySelectorAll(".notice")].map((n) => n.textContent).join(" ");
+        return { nach: ${nach}, mitten, lief, inA: zahl(a), inB: zahl(bText), entwurf: c.dictationDraft === "Diktatprobe", gesagt: /Nothing was inserted/.test(fenster + meldungen), textA: a.includes("getippt ") && a.includes("Text von A"), textB: bText.includes("Text von B") };
+      } finally {
+        app.vault.read = lies; app.vault.cachedRead = gemerkt;
+        c.dictationDraft = ""; c.emit();
+        for (const x of document.querySelectorAll(".modal-close-button")) x.click();
+        for (const n of document.querySelectorAll(".notice")) n.remove();
+      }`));
+  }
+  const kurz = laeufe.map((l) => `${l.nach} ms${l.mitten ? " (mitten im Wechsel)" : ""}: ${l.inA > 0 ? "in A" : l.inB > 0 ? "in B" : l.entwurf ? "im Entwurf" : "WEG"}${l.gesagt ? ", gesagt" : ""}${l.textA && l.textB ? "" : ", NOTIZTEXT FEHLT"}`).join(" · ");
+  if (!laeufe.some((l) => l.mitten && l.lief)) { bilanz.skipped(P.dktWechsel, `kein Lauf traf den Wechsel: ${kurz}`); return; }
+  record(P.dktWechsel, laeufe.every((l) => l.textA && l.textB && l.inA + l.inB + (l.entwurf ? 1 : 0) === 1 && (!l.entwurf || !l.lief || l.gesagt)), kurz);
+}
+
 /** Live-Diktat. Ohne `--dictation-port` (Dienst mit Fake-Engine, Zweitinstanz mit Fake-Mikrofon) nur der Aus-Zustand. */
 async function pruefeDiktat(cdp: Cdp, port: number | null): Promise<void> {
   const PLUGIN = `app.plugins.plugins[${JSON.stringify(PLUGIN_ID)}].controller`;
@@ -309,6 +350,7 @@ async function pruefeDiktat(cdp: Cdp, port: number | null): Promise<void> {
   const platte = await pollUntil<string>(cdp, `const x = await app.vault.adapter.read(${JSON.stringify(NOTE)}); return x.includes("Diktatprobe") ? x : null;`, 10_000, 200);
   const rest = (await zustandVon()).draft;
   record(P.dktPlatte, befehlLief && /^Anfang MARKE ?Diktatprobe ?Ende\n?$/.test(platte ?? "") && rest === "", `Befehl ${befehlLief}, Datei „${(platte ?? "ohne Diktat").trim()}“, Entwurf danach „${rest}“`);
+  await pruefeDiktatBeimWechsel(cdp, PLUGIN);
   await cdp.evaluate(`const c = ${PLUGIN}; c.dictationDraft = ""; c.settings.dictationEnabled = false; await c.saveSettings(); c.emit(); return true;`);
   if (port === null) {
     for (const name of DIKTAT_PUNKTE) bilanz.skipped(name, "kein --dictation-port (Dienst mit Fake-Engine und Fake-Mikrofon nötig)");
