@@ -301,7 +301,7 @@ async function pruefeDiktatBeimWechsel(cdp: Cdp, plugin: string): Promise<void> 
         c.dictationDraft = "Diktatprobe"; c.emit();
         const wechsel = blatt.openFile(b);
         await warte(${nach});
-        const mitten = blatt.view.editor?.getValue() !== "Text von B\n";
+        const mitten = blatt.view.editor?.getValue() !== "Text von B\\n";
         const lief = app.commands.executeCommandById("${PLUGIN_ID}:insert-dictation");
         await wechsel; await warte(3500);
         const zahl = (x) => x.split("Diktatprobe").length - 1;
