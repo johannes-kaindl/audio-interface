@@ -81,6 +81,8 @@ Der Treiber setzt `app.saveLocalStorage("audio-interface-asset-base", <url>)` (d
 | W6 | Werkbank: Export aus = Hinweis mit Knopf zu den Einstellungen | echter Klick, `app.setting.activeTab.id` |
 | W7 | Werkbank: Notiz als WAV mit Fortschritt und Ergebnis (`--assets`) | echter Klick, mitgeschriebene Lauf-Zeile, Datei im Vault |
 | W8 | Werkbank: Export abbrechen = keine Datei (`--assets`) | lange Notiz, Klick auf Abbrechen während des Rechnens |
+| W8b | Export mit eingeschaltetem Link (`--assets`): der Link steht in der exportierten Notiz auf der Platte, der Text bleibt | Befehl *Export note as WAV*, danach die Datei lesen, nicht den Editor |
+| W8c | Diktat: *Insert dictated text at cursor* schreibt den Entwurf, er steht auf der Platte, der markierte Text bleibt | Entwurf gesetzt, ohne Dienst und Mikrofon; der Befehl ist echt |
 | W9 | Werkbank: Transkribier-Liste folgt Änderung und Notizwechsel | Einbettung entfernen, wieder einfügen, Notiz wechseln |
 | W10 | Werkbank: Knopf an der Datei → WAV an einen Dienst → Notiz (`--stub-port <port>`) | der Treiber startet einen **Ersatzdienst**; gemessen ist der Weg (RIFF, 16 kHz, Notiz), nicht die Erkennung |
 | W11 | Werkbank: ohne offene Notiz Leerzustand mit Knopf zu den Einstellungen | alle Blätter im Hauptbereich geschlossen |

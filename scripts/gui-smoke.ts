@@ -144,9 +144,11 @@ const P = {
   dktStopp: "Diktat: Beenden führt zurück in Ruhe, der Entwurf bleibt",
   dktEinfuegen: "Diktat: Einfügen schreibt den Entwurf hinter den Cursor",
   dktLesen: "Diktat: im Lesemodus wird nichts geschrieben, der Entwurf bleibt",
+  dktPlatte: "Diktat: Befehl „Insert dictated text at cursor“ schreibt den Entwurf, er steht auf der Platte, der Text der Notiz bleibt",
+  exportLink: "Export mit Link: der Link auf die WAV-Datei steht in der exportierten Notiz auf der Platte, der Text bleibt",
 } as const;
 /** Die neun Punkte, die einen Asset-Server brauchen (`--assets`). */
-const ASSET_PUNKTE = [P.engineZeile, P.download, P.exportWav, P.stimmenwechsel, P.zweiteBereit, P.exportWav2, P.wbExport, P.wbAbbrechen, P.entfernen] as const;
+const ASSET_PUNKTE = [P.engineZeile, P.download, P.exportWav, P.stimmenwechsel, P.zweiteBereit, P.exportWav2, P.wbExport, P.wbAbbrechen, P.exportLink, P.entfernen] as const;
 const DIKTAT_PUNKTE = [P.dktOhneDienst, P.dktText, P.dktStopp, P.dktEinfuegen, P.dktLesen] as const;
 const PUNKTE = Object.values(P);
 const NEUSTART = "Werkbank: nach einem Neustart der App steht die offene Ansicht wieder da und zeigt die aktive Notiz";
@@ -296,6 +298,18 @@ async function pruefeDiktat(cdp: Cdp, port: number | null): Promise<void> {
   await oeffneWerkbank(cdp);
   const aus = await cdp.evaluate<{ hinweis: string; knoepfe: boolean; befehl: boolean }>(`return { hinweis: (${sicht(".audio-interface-dictation-hint")})?.textContent ?? "", knoepfe: (${sicht(".audio-interface-dictation-start")}) !== null, befehl: app.commands.commands["${PLUGIN_ID}:toggle-dictation"].checkCallback(true) === true };`);
   record(P.dktAus, /turned off/i.test(aus.hinweis) && !aus.knoepfe && !aus.befehl, `Hinweis „${aus.hinweis}“, Start-Knopf=${aus.knoepfe}, Befehl=${aus.befehl}`);
+  // Braucht weder Dienst noch Mikrofon: der Entwurf wird gesetzt, eingefügt wird über den echten Befehl, gelesen die Datei.
+  await cdp.evaluate(`const c = ${PLUGIN}; c.settings.dictationEnabled = true; await c.saveSettings(); return true;`);
+  await aktiveNotiz(cdp, NOTE, "Anfang MARKE Ende\n", "source");
+  const befehlLief = await cdp.evaluate<boolean>(`
+    const c = ${PLUGIN}; const v = app.workspace.getLeavesOfType("markdown").find((l) => l.view.file?.path === ${JSON.stringify(NOTE)}).view;
+    v.editor.focus(); v.editor.setSelection({ line: 0, ch: 7 }, { line: 0, ch: 12 });
+    c.dictationDraft = "Diktatprobe"; c.emit();
+    return app.commands.executeCommandById("${PLUGIN_ID}:insert-dictation");`);
+  const platte = await pollUntil<string>(cdp, `const x = await app.vault.adapter.read(${JSON.stringify(NOTE)}); return x.includes("Diktatprobe") ? x : null;`, 10_000, 200);
+  const rest = (await zustandVon()).draft;
+  record(P.dktPlatte, befehlLief && /^Anfang MARKE ?Diktatprobe ?Ende\n?$/.test(platte ?? "") && rest === "", `Befehl ${befehlLief}, Datei „${(platte ?? "ohne Diktat").trim()}“, Entwurf danach „${rest}“`);
+  await cdp.evaluate(`const c = ${PLUGIN}; c.dictationDraft = ""; c.settings.dictationEnabled = false; await c.saveSettings(); c.emit(); return true;`);
   if (port === null) {
     for (const name of DIKTAT_PUNKTE) bilanz.skipped(name, "kein --dictation-port (Dienst mit Fake-Engine und Fake-Mikrofon nötig)");
     return;
@@ -385,6 +399,25 @@ async function pruefeWerkbankExport(cdp: Cdp, body: string): Promise<void> {
   const abbruch = await pollUntil<{ klasse: string; text: string }>(cdp, `const o = ${sicht(".audio-interface-outcome")}; return o && (${sicht(".audio-interface-run")}) === null ? { klasse: o.className, text: o.textContent } : null;`, 30_000, 200);
   const rest = await cdp.evaluate<boolean>(`return app.vault.getAbstractFileByPath("_audio-interface-lang.wav") !== null;`);
   record(P.wbAbbrechen, k1.ok && !!stand && k2.ok && !!abbruch && /is-warning/.test(abbruch.klasse) && !rest, `bei „${stand ?? "-"}“ abgebrochen → „${abbruch?.text ?? "-"}“, Datei da=${rest}`);
+}
+
+/** Export mit eingeschaltetem Link: gelesen wird die Notiz auf der Platte. Setzt eine bereite Stimme voraus. */
+async function pruefeExportLink(cdp: Cdp, body: string): Promise<void> {
+  const NOTE = "_audio-interface-link.md";
+  const PLUGIN = `app.plugins.plugins[${JSON.stringify(PLUGIN_ID)}].controller`;
+  await aktiveNotiz(cdp, NOTE, body, "source");
+  await clearNotices(cdp);
+  const lief = await cdp.evaluate<boolean>(`
+    const c = ${PLUGIN}; c.settings.exportInsertLink = true; await c.saveSettings();
+    const v = app.workspace.getLeavesOfType("markdown").find((l) => l.view.file?.path === ${JSON.stringify(NOTE)}).view;
+    v.editor.focus(); v.editor.setCursor({ line: v.editor.lineCount() - 1, ch: 0 });
+    return app.commands.executeCommandById("${PLUGIN_ID}:export-note-wav");`);
+  const platte = await pollUntil<string>(cdp, `const x = await app.vault.adapter.read(${JSON.stringify(NOTE)}); return x.includes(".wav]]") ? x : null;`, 120_000, 500);
+  const link = /!\[\[([^\]|]+\.wav)\]\]/.exec(platte ?? "")?.[1] ?? null;
+  const da = link !== null && (await cdp.evaluate<boolean>(`return app.metadataCache.getFirstLinkpathDest(${JSON.stringify(link)}, ${JSON.stringify(NOTE)}) !== null;`));
+  const ohneLink = (platte ?? "").replace(/!\[\[[^\]]*\]\]/g, "").replace(/\s+/g, " ").trim();
+  record(P.exportLink, lief && da && ohneLink === body.replace(/\s+/g, " ").trim(), `Befehl ${lief}, Link „${link ?? "-"}“ zeigt auf eine Datei: ${da}, Text der Notiz unverändert: ${ohneLink === body.replace(/\s+/g, " ").trim()}; ${await notices(cdp)}`);
+  await cdp.evaluate(`const c = ${PLUGIN}; c.settings.exportInsertLink = false; await c.saveSettings(); return true;`);
 }
 
 /** Transkribier-Liste, Knopf gegen einen Ersatzdienst, Leerzustand. */
@@ -804,6 +837,7 @@ async function main(): Promise<void> {
 
       // Werkbank: Export aus der Ansicht, solange die zweite Stimme bereit ist.
       await pruefeWerkbankExport(cdp, andere === EN_ENGINE_ID ? SMOKE_BODY_EN : SMOKE_BODY);
+      await pruefeExportLink(cdp, andere === EN_ENGINE_ID ? SMOKE_BODY_EN : SMOKE_BODY);
 
       // 10 Entfernen → wieder „Herunterladen“
       await cdp.evaluate(`
