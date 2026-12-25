@@ -4,6 +4,8 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+## [0.16.0] — 2026-12-25
+
 ### Added
 
 - **Live dictation** (desktop only, off by default): speak, check and correct the recognised text in the audio workbench, then press **Insert at cursor**. If the tab switches to another note while the text is being inserted, nothing is written and the text stays in the workbench. If the tab was already switching when you pressed the button, the text goes into the new note once it has loaded. It needs the companion program audio-ui 0.3.0 or newer on your computer, and the sound is sent only there.

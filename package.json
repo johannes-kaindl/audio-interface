@@ -1,6 +1,6 @@
 {
   "name": "audio-interface",
-  "version": "0.15.1",
+  "version": "0.16.0",
   "description": "Read notes aloud with system voices and export them as WAV with a local, downloadable English or German voice. No cloud, no account.",
   "type": "module",
   "scripts": {
