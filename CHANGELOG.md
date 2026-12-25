@@ -4,6 +4,10 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Fixed
+
+- Dictated text that is not inserted yet is no longer lost when Obsidian is closed or reloaded. It is kept on this computer until you insert or discard it, not in the vault and not in the plugin settings, so it is not synced.
+
 ## [0.16.0] — 2026-12-25
 
 ### Added

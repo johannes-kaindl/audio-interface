@@ -136,6 +136,8 @@ The companion program is [`audio-ui`](https://git.jkaindl.de/jkaindl/audio-ui) â
 
 The program cuts the sound at pauses and sends each sentence back as text. The text collects in the workbench, where you can correct it. **Insert at cursor** writes it into the note that is open in editing view, after the cursor; a selection is never replaced. In reading view nothing is written and the text stays. Dictation is desktop-only.
 
+**Where the text is kept:** until you insert or discard it, the text is kept on this computer, so it is still there after a restart of Obsidian. It lies unencrypted in Obsidian's own storage for this vault, not in a note and not in the plugin settings, so Obsidian Sync does not carry it to your other devices. Inserting or discarding it deletes it there.
+
 ### Spoken-word files and mobile (Apple Shortcut)
 
 On iOS/iPadOS there is no local companion program and no downloadable voice, so two features run through an Apple Shortcut instead: transcription (a second backend next to the local program, switchable in the settings) and a new **spoken-word file** â€” turn a note or selection into an audio file, saved into the vault. Both work on the desktop too, as a second option. See [Set up the Apple Shortcut](https://github.com/johannes-kaindl/audio-interface/blob/main/docs/apple-shortcuts.md) for setup, limits (no streaming, the shortcut chooses the file extension) and troubleshooting.

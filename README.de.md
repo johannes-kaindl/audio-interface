@@ -136,6 +136,8 @@ Das Begleitprogramm ist [`audio-ui`](https://git.jkaindl.de/jkaindl/audio-ui) �
 
 Das Programm schneidet den Ton an Sprechpausen und schickt jeden Satz als Text zurück. Der Text sammelt sich in der Werkbank, dort kannst du ihn korrigieren. **An der Cursorstelle einfügen** schreibt ihn in die im Bearbeitungsmodus offene Notiz, hinter den Cursor; eine Markierung wird nie ersetzt. In der Leseansicht wird nichts geschrieben, der Text bleibt stehen. Diktieren geht nur am Desktop.
 
+**Wo der Text liegt:** Bis du ihn einfügst oder verwirfst, bleibt der Text auf diesem Rechner und ist deshalb nach einem Neustart von Obsidian noch da. Er liegt unverschlüsselt in Obsidians eigenem Speicher für diesen Vault, nicht in einer Notiz und nicht in den Plugin-Einstellungen, Obsidian Sync überträgt ihn also nicht auf deine anderen Geräte. Einfügen oder Verwerfen löscht ihn dort.
+
 ### Sprachdateien und mobil (Apple-Kurzbefehl)
 
 Auf iOS/iPadOS gibt es weder ein lokales Begleitprogramm noch eine ladbare Stimme, deshalb laufen zwei Funktionen stattdessen über einen Apple-Kurzbefehl: die Transkription (ein zweites Backend neben dem lokalen Programm, in den Einstellungen umschaltbar) und eine neue **Sprachdatei** — eine Notiz oder Auswahl wird zu einer Audiodatei, die im Vault gespeichert wird. Beides funktioniert auch am Desktop, als zweite Möglichkeit. Einrichtung, Grenzen (kein Streaming, der Kurzbefehl bestimmt die Dateiendung) und Fehlersuche stehen unter [Apple-Kurzbefehl einrichten](https://github.com/johannes-kaindl/audio-interface/blob/main/docs/apple-shortcuts.md).
