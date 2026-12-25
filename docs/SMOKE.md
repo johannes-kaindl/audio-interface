@@ -31,6 +31,7 @@ Plugin im Test-Vault einmal aktivieren (Community-Plugins). Assets kommen im Smo
 
 ```bash
 npm run assets                                   # dist-assets/ (Worker, WASM, Stimme, Config)
+# Port 8790, nicht 8765: dort lauscht der Dienst audio-ui.
 # Server mit CORS (`Access-Control-Allow-Origin: *`) und Layout <base>/<version>/<datei>, z. B.:
 # Der Pfad traegt die PLUGIN-Version (assetVersion = manifest.version) — nicht hart eintragen:
 V=$(python3 -c "import json;print(json.load(open('manifest.json'))['version'])")
@@ -41,9 +42,9 @@ os.chdir("/tmp/ai-assets")
 class H(http.server.SimpleHTTPRequestHandler):
     def end_headers(self):
         self.send_header("Access-Control-Allow-Origin", "*"); super().end_headers()
-http.server.ThreadingHTTPServer(("127.0.0.1", 8765), H).serve_forever()
+http.server.ThreadingHTTPServer(("127.0.0.1", 8790), H).serve_forever()
 PY
-npm run smoke:gui -- --port $PORT --assets http://127.0.0.1:8765/assets
+npm run smoke:gui -- --port $PORT --assets http://127.0.0.1:8790/assets
 python3 ~/.claude/hooks/obsidian-cdp-lock.py release --port $PORT
 ```
 

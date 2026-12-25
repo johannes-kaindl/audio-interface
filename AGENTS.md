@@ -28,7 +28,7 @@ Piper thorsten-medium im Renderer, CPU-WASM einfädig: Session ~0,9 s, **RTF 0,1
 ```bash
 npm run gate                     # lint · typecheck (src/tests/scripts) · tests (Verdrahtung; Fachtests im Kit) · check:pure · check:bundle · check:manifest
 npm run assets                   # dist-assets/ bauen + Manifest schreiben (Downloads gecacht unter ~/.cache/audio-interface-assets/<hf-revision>/, Stimmen von einer gepinnten Revision von rhasspy/piper-voices, nicht von `main`)
-npm run smoke:gui -- --assets http://127.0.0.1:8765/assets   # Vault-Default = Repo-Name; docs/SMOKE.md
+npm run smoke:gui -- --assets http://127.0.0.1:8790/assets   # Vault-Default = Repo-Name; docs/SMOKE.md
 npm run voice:sample -- en_US-ljspeech-medium probe.wav [--dir …] [--tempo 0.9] [--de]  # Hörprobe in Node
 npm run release                  # zentrales Tooling ../../tools/release/ — Assets lädt release-assets.yml in CI nach
 ```

@@ -10,7 +10,7 @@
  * eine Zweitinstanz mit eigenem Profil und eigenem Port:
  *
  * Lauf: `tools/obsidian-cdp/messlauf.sh` (Dach, README § Messlauf in einem Aufruf) startet die Zweitinstanz, hält den Lock (`--exclusive focus`, davor, mit `export`)
- * und räumt auf; das Rezept steht nur dort. Für diesen Treiber: `REPO=audio-interface SMOKE_ARGS="--assets http://127.0.0.1:8765/assets"`.
+ * und räumt auf; das Rezept steht nur dort. Für diesen Treiber: `REPO=audio-interface SMOKE_ARGS="--assets http://127.0.0.1:8790/assets"`.
  *
  * Besonderheiten dieses Treibers (aus dem früheren Rezept übernommen):
  *   Setup (`--setup`): Staging-Vault aus docs/images/fixture; `--vault <name>` wählt beim Setup und beim Lauf denselben abweichenden Vault (Arbeitsbaum)
@@ -36,7 +36,7 @@
  *
  * Assets kommen im Smoke von einem lokalen Server statt von GitHub (kein Release nötig):
  *   npm run assets && Server mit CORS laut docs/SMOKE.md
- *   npm run smoke:gui -- --port $PORT --assets http://127.0.0.1:8765/assets   # --vault nur, wenn der Vault anders heisst
+ *   npm run smoke:gui -- --port $PORT --assets http://127.0.0.1:8790/assets   # --vault nur, wenn der Vault anders heisst
  * Der Treiber setzt dafür app.saveLocalStorage("audio-interface-asset-base", <url>) und lädt das
  * Plugin neu; am Ende räumt er den Schlüssel, die Cache-Einträge und die Smoke-Notiz wieder weg.
  */

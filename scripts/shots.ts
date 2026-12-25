@@ -19,7 +19,7 @@
  * # Vertrauensdialog bestätigen, Restricted Mode aufheben
  * python3 ~/.claude/hooks/obsidian-cdp-lock.py acquire --label audio-interface \
  *   --intent "shots.ts" --exclusive focus --port $PORT --ttl 600
- * npm run shots -- --port $PORT --assets http://127.0.0.1:8765/assets   # alle Bilder (Assets für settings.png vom lokalen Server)
+ * npm run shots -- --port $PORT --assets http://127.0.0.1:8790/assets   # alle Bilder (Assets für settings.png vom lokalen Server)
  * npm run shots -- --port $PORT --only hero.png                         # ein Bild nachziehen
  * npm run shots:check                                                   # Vertrag ↔ Dateien ↔ README
  * ```

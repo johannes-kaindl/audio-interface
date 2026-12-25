@@ -41,7 +41,7 @@ npm run build && npm run shots -- --setup
 # Zweitinstanz mit eigenem Profil und Port (Aufnahme-Vault, Sprache Englisch): Rezept im Kopfkommentar von scripts/gui-smoke.ts
 # (Quelle: Dach-AGENTS.md § Staging-Vaults, tools/obsidian-cdp/README.md § Zweitinstanz und Obsidian-CLI)
 # Assets für settings.png von einem lokalen Server (Layout <base>/<version>/<datei>, CORS *) — s. docs/SMOKE.md
-npm run shots -- --assets http://127.0.0.1:8765/assets
+npm run shots -- --assets http://127.0.0.1:8790/assets
 npm run shots:check
 ```
 
