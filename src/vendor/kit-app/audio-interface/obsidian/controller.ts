@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.169.0, src/apps/audio-interface/obsidian/controller.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.172.0, src/apps/audio-interface/obsidian/controller.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 /** Ablauf von Audio Interface: lädt die Einstellungen, verdrahtet Stimmen, Vorlesen, Export, Umschrift, Kurzbefehle, Anbieter-API v1, Befehle, Statusleiste, CLI und Einstellungs-Tab. `plugin` trägt nur Speicher und Registrierung. */
 import { createSignal } from "../../../kit/typed-emitter";
 import { getLanguage, MarkdownView, Notice, Platform, TFile, type App, type Editor, type Plugin } from "obsidian";
@@ -21,8 +21,8 @@ import { ShortcutsTranscriber } from "./shortcuts-transcriber";
 import { LiveDictation, type DictationFailure, type DictationSocket } from "./live-dictation";
 import { Speaker, SpeakerError } from "./speaker";
 import { StatusBar } from "./status-bar";
-import { insertProse } from "./insert-prose";
-import { fenceRefusal, insertAtCursor, INSERT_STRINGS_DE, INSERT_STRINGS_EN } from "../../../kit-obsidian/insert-at-cursor";
+import { proseAt } from "./insert-prose";
+import { fenceRefusal, insertIntoNote, INSERT_STRINGS_DE, INSERT_STRINGS_EN } from "../../../kit-obsidian/insert-at-cursor";
 import { createStatusBarItem, statusBarEnabled, type StatusBarItemHandle } from "../../../kit-obsidian/status-bar-item";
 import { registerCliActions } from "../../../kit-obsidian/cli-actions";
 import { serviceRequest, Transcriber, TranscribeTimeoutError } from "./transcriber";
@@ -41,9 +41,10 @@ import { ensureDir } from "../../../kit/ensure-dir";
 import { createNote } from "../../../kit-obsidian/create-note";
 import { copyToClipboard } from "../../../kit-obsidian/clipboard";
 import { showText } from "../../../kit-obsidian/show-text";
-import { createDeviceStore } from "../../../kit-obsidian/device-store";
+import { createDeviceStore, type DeviceValue } from "../../../kit-obsidian/device-store";
 import { mainMarkdownView } from "../../../kit-obsidian/main-markdown-view";
-import { noteSettled } from "../../../kit-obsidian/note-settled";
+import { obsidianWritePorts } from "../../../kit-obsidian/write-ports";
+import { writeInView } from "../../../kit-obsidian/write-in-view";
 import { openPluginSettings } from "../../../kit-obsidian/plugin-settings";
 import { pathReserved, reservePath } from "../../../kit-obsidian/path-reservation";
 import { openNote } from "../../../kit-obsidian/open-note";
@@ -59,6 +60,8 @@ const PROTOCOL_ACTION = "audio-interface-shortcut";
 /** Für den GUI-Smoke überschreibbar (lokaler Asset-Server): app.saveLocalStorage("audio-interface-asset-base", url). */
 const ASSET_BASE_ID = "audio-interface";
 const ASSET_BASE_NAME = "asset-base";
+/** Schlüssel des Diktat-Entwurfs im Gerätespeicher (`audio-interface-dictation-draft`). */
+const DICTATION_DRAFT_NAME = "dictation-draft";
 
 /** Worker als Blob-Modul (code-kit `makeBlobWorker`, K6): die URL wird gleich nach `new Worker` widerrufen, auch bei einem Fehlstart. */
 function realMakeWorker(source: string): WorkerLike {
@@ -81,6 +84,9 @@ const NULL_SYNTH: SynthLike = {
   addEventListener: () => {},
   removeEventListener: () => {},
 };
+
+/** Hängt `more` an den Entwurf an, mit einem Leerzeichen, wo keins steht. */
+const joinDictation = (draft: string, more: string): string => (draft === "" || more === "" || /\s$/.test(draft) || /^\s/.test(more) ? draft + more : `${draft} ${more}`);
 
 export class AudioInterfaceController {
   readonly app: App;
@@ -115,8 +121,14 @@ export class AudioInterfaceController {
   /** Dateien, die gerade umgeschrieben werden: das `TFile`, nicht der Pfad, weil Obsidian beim Umbenennen dasselbe Objekt behält. */
   private readonly transcribing = new Set<TFile>();
   private dictation!: LiveDictation;
-  /** Erkannter, noch nicht eingefügter Text. Nur im Speicher. */
-  private dictationDraft = "";
+  /** Erkannter, noch nicht eingefügter Text. Gesetzt wird er nur über {@link dictationDraft}. */
+  private draftText = "";
+  /** Steht schon im Editor der Notiz, ist aber noch nicht nachweislich gesichert. Bis dahin liegt es mit dem Entwurf auf dem Gerät. */
+  private unsavedText = "";
+  /** Derselbe Text auf diesem Gerät (nie in `data.json`, also nie über Sync), bis er eingefügt oder verworfen ist: Beim Beenden von Obsidian läuft kein `unload()`. */
+  private storedDraft!: DeviceValue<string>;
+  /** Steht der Text, wie er jetzt ist, auf dem Gerät? */
+  private draftStored = true;
   /** Ein Einfügen wartet auf die Notiz; ein zweiter Klick käme sonst doppelt an. */
   private insertingDictation = false;
   private dictationFailure: DictationFailure | null = null;
@@ -145,6 +157,13 @@ export class AudioInterfaceController {
       },
     }).get();
     if (assetBase !== null) this.assetBaseUrl = assetBase;
+    // Ohne `onFinding`: Die Befunde tragen einen Ausschnitt des Werts, und der ist hier diktierter Text. Er gehört nicht in die Konsole.
+    this.storedDraft = createDeviceStore(this.app, this.plugin.manifest.id).value<string>(DICTATION_DRAFT_NAME, {
+      fallback: "",
+      parse: (raw) => (typeof raw === "string" ? raw : undefined),
+      store: (text) => (text === "" ? null : text),
+    });
+    this.draftText = this.storedDraft.get();
 
     if (loadableEngines().length === 0) throw new Error("engine manifest broken");
     // Asset-Version = Plugin-Version: die Release-Assets liegen am Tag des Plugins.
@@ -205,6 +224,8 @@ export class AudioInterfaceController {
     this.disposed = true;
     // Zuerst der Entwurf: `cancel` zeichnet die Oberfläche neu, ein Wurf dabei nähme ihn sonst mit.
     this.rescueDictationDraft();
+    // Was gerade gesprochen wird, ist noch nicht als Text zurück und kommt nach `cancel` nicht mehr an.
+    if (this.dictation.status === "listening" || this.dictation.status === "finishing") new Notice(t("notice.dictationCutOff"), 0);
     this.dictation.cancel();
     this.stopAll();
     for (const e of this.engines.values()) e.dispose();
@@ -536,7 +557,7 @@ export class AudioInterfaceController {
       },
       onSegment: (text) => {
         const draft = this.dictationDraft;
-        this.dictationDraft = draft === "" || /\s$/.test(draft) ? draft + text : `${draft} ${text}`;
+        this.dictationDraft = joinDictation(draft, text);
         this.emit();
       },
       onFailure: (failure) => {
@@ -571,12 +592,33 @@ export class AudioInterfaceController {
     new Notice(t("notice.dictationEndedEarly"));
   }
 
-  /** Der Entwurf liegt nur im Speicher und wäre nach dem Neuladen oder Update des Plugins weg: in die Zwischenablage, und wenn das nicht geht (Fenster ohne Fokus), in einen Dialog.
+  private get dictationDraft(): string { return this.draftText; }
+
+  /** Jede Änderung geht sofort auf das Gerät. */
+  private set dictationDraft(text: string) { this.keepDictation(text, this.unsavedText); }
+
+  /** Ist auf dem Gerät kein Platz, sagt es eine Meldung, solange es dabei bleibt nur einmal. */
+  private keepDictation(draft: string, unsaved: string): void {
+    this.draftText = draft;
+    this.unsavedText = unsaved;
+    const text = joinDictation(unsaved, draft);
+    const wasStored = this.draftStored;
+    this.draftStored = this.storedDraft.set(text).ok;
+    if (wasStored && !this.draftStored && text.trim() !== "") new Notice(t("notice.dictationNotKept"), 0);
+  }
+
+  /** Beim Ausschalten und beim Update liegt der Entwurf auf dem Gerät und ist danach wieder da. Ging das Ablegen nicht: in die Zwischenablage, und wenn auch das nicht geht (Fenster ohne Fokus), in einen Dialog.
    *  Meldung und Dialog gehören Obsidian und überleben das Entladen. Das Beenden von Obsidian selbst entlädt Plugins nicht. */
   private rescueDictationDraft(): void {
-    const text = this.dictationDraft;
-    this.dictationDraft = "";
+    const text = this.draftText;
+    // Nur hier im Speicher leeren, nicht auf dem Gerät: Ein Einfügen, das noch auf die Notiz wartet, liest danach nichts mehr und schreibt nicht doppelt.
+    // Steht der Text schon im Editor, legt das Einfügen am Ende selbst ab, was übrig ist, und braucht dafür die Sätze, die seither dazukamen.
+    if (this.unsavedText === "") this.draftText = "";
     if (text.trim() === "") return;
+    if (this.draftStored) {
+      new Notice(t("notice.dictationKept"));
+      return;
+    }
     void copyToClipboard(text, {
       failedMessage: null,
       onCopied: () => { new Notice(t("notice.dictationRescued"), 0); },
@@ -585,7 +627,7 @@ export class AudioInterfaceController {
   }
 
   /** Fügt den Vorschau-Text hinter dem Cursor (bzw. der Markierung, die stehen bleibt) ein. Im Lesemodus wird nichts geschrieben, der Text bleibt.
-   *  Der Entwurf wird erst geleert, wenn der Text in der Notiz steht: Wechselt der Reiter gerade die Notiz, verschluckte Obsidian ihn sonst ohne Meldung. */
+   *  Der Entwurf wird erst geleert, wenn der Text in der Notiz steht, und kommt zurück, wenn die Notiz nicht nachweislich gesichert ist. */
   private async insertDictation(from: "command" | "panel"): Promise<void> {
     if (this.insertingDictation || this.dictationDraft.trim() === "" || this.dictation.status === "finishing") return;
     const view = from === "panel" ? (mainMarkdownView(this.app)?.view ?? null) : (this.commandView()?.view ?? null);
@@ -599,34 +641,37 @@ export class AudioInterfaceController {
     }
     const { file } = view;
     this.insertingDictation = true;
+    /** `offer`: die Notiz ist weg oder nicht sicher gesichert, dann wird der Text selbst angeboten. Sonst genügt die Meldung. */
+    let problem: { message: string; offer: boolean } | null = null;
     try {
-      const settled = await noteSettled(this.app, view, file);
-      // Erst jetzt lesen: Während des Wartens kommen weitere Sätze an, oder der Entwurf wurde geändert, verworfen, beim Abschalten gerettet.
-      const text = this.dictationDraft.trim();
-      if (text === "") return;
-      if (!settled || view.file !== file) {
-        this.keepDictation(file, text, from);
-        return;
-      }
-      if (view.getMode() !== "source") {
-        new Notice(t("notice.dictationReadingMode"));
-        return;
-      }
-      insertProse(view.editor, text);
-      this.dictationDraft = "";
-      this.emit();
+      const r = await writeInView(obsidianWritePorts(this.app), view, file, (editor) => {
+        // Erst jetzt lesen: Während des Wartens kommen weitere Sätze an, oder der Entwurf wurde geändert, verworfen, beim Abschalten gerettet.
+        const text = joinDictation(this.unsavedText, this.draftText).trim();
+        if (text === "") return { outcome: null, change: null };
+        const change = proseAt(editor, text);
+        // Ab hier gehört ein neuer Satz in den nächsten Entwurf, auch solange Obsidian die Notiz noch sichert.
+        this.keepDictation("", text);
+        return { outcome: null, change };
+      });
+      if (r.kind === "done" && r.persisted) {
+        if (this.unsavedText !== "") this.keepDictation(this.draftText, "");
+      } else if (r.kind === "done") {
+        if (this.unsavedText !== "") problem = { message: t("notice.dictationUnsaved", file.basename), offer: true };
+      } else if (r.kind === "error") problem = { message: r.reason === "write-failed" ? t("notice.dictationUnsaved", file.basename) : errorMessage(r.error), offer: true };
+      else problem = view.file === file ? { message: t("notice.dictationReadingMode"), offer: false } : { message: t("notice.dictationNotInserted", file.basename), offer: true };
     } catch (error) {
-      new Notice(fenceRefusal(error, getLang() === "de" ? INSERT_STRINGS_DE : INSERT_STRINGS_EN) ?? errorMessage(error));
+      problem = { message: fenceRefusal(error, getLang() === "de" ? INSERT_STRINGS_DE : INSERT_STRINGS_EN) ?? errorMessage(error), offer: false };
     } finally {
       this.insertingDictation = false;
+      // Nur wenn etwas zurückkommt: Nach dem Abschalten ist der Entwurf hier leer, auf dem Gerät liegt er noch.
+      if (this.unsavedText !== "") this.keepDictation(joinDictation(this.unsavedText, this.draftText), "");
+      this.emit();
     }
-  }
-
-  /** Der Reiter zeigt inzwischen etwas anderes. Der Entwurf bleibt; aus der Werkbank steht er direkt neben dem Knopf, beim Befehl ist sie vielleicht zu, dann zeigt ihn der Dialog. */
-  private keepDictation(file: TFile, text: string, from: "command" | "panel"): void {
-    const message = t("notice.dictationNotInserted", file.basename);
-    if (from === "panel") new Notice(message);
-    else this.showDictation(message, text);
+    const text = this.dictationDraft.trim();
+    if (problem === null || text === "") return;
+    // Der Entwurf bleibt; aus der Werkbank steht er direkt neben dem Knopf, beim Befehl ist sie vielleicht zu, dann zeigt ihn der Dialog.
+    if (problem.offer && from === "command") this.showDictation(problem.message, text);
+    else new Notice(problem.message);
   }
 
   private showDictation(message: string, text: string): void {
@@ -695,7 +740,7 @@ export class AudioInterfaceController {
         return;
       }
       // Kit-Baustein „Notiz anlegen“: Name nach der Dateinamen-Richtlinie, ein belegter Name wird ` 2` (wie in der Plugin-Familie).
-      const made = await createNote(this.app, { folder: file.parent?.path ?? "", name: file.basename, content: transcriptNote(outcome.text, file.name), caller: this.plugin.manifest.id });
+      const made = await createNote(this.app, { folder: file.parent?.path ?? "", name: file.basename, content: transcriptNote(outcome.text, file.name), caller: this.plugin.manifest.id, origin: "foreign" });
       if (!made.ok) throw new Error(made.message);
       const note = made.file;
       // Kit `openNote`: neuer Tab wie bisher `getLeaf(true)`; ein Fehlschlag kommt als Wert und geht in dieselbe Meldung.
@@ -799,18 +844,18 @@ export class AudioInterfaceController {
     }
   }
 
-  /** Setzt den Link zur WAV-Datei hinter den Cursor; `false`: nichts geschrieben. */
-  private async insertExportLink(view: MarkdownView, file: TFile, path: string): Promise<boolean> {
-    // Derselbe Editor trägt nach einem Notizwechsel im selben Tab eine andere Datei: dort gehört der Link nicht hin. Während des Wechsels verschluckte Obsidian ihn oder überschriebe damit eine Notiz.
-    // Im Lesemodus ist der Editor nicht der angezeigte Puffer, ein Einfügen verpufft dort lautlos.
-    if (!(await noteSettled(this.app, view, file)) || view.file !== file || view.getMode() !== "source") return false;
+  /** Setzt den Link zur WAV-Datei hinter den Cursor. Steht er danach nicht sicher in der Notiz, kommt die Meldung dazu zurück, sonst `null`. */
+  private async insertExportLink(view: MarkdownView, file: TFile, path: string): Promise<string | null> {
+    // Derselbe Editor trägt nach einem Notizwechsel im selben Tab eine andere Datei, und im Lesemodus ist er nicht der angezeigte Puffer: In beiden Fällen schreibt `insertIntoNote` nichts.
     try {
-      insertAtCursor(view, `\n![[${path}]]\n`);
-      return true;
+      const r = await insertIntoNote(obsidianWritePorts(this.app), view, file, `\n![[${path}]]\n`);
+      if (r.kind === "inserted") return r.persisted ? null : t("notice.linkUnsaved", file.basename);
+      if (r.kind === "switched") return t("notice.linkNotInserted");
+      return r.reason === "write-failed" ? t("notice.linkUnsaved", file.basename) : t("notice.linkRefused", errorMessage(r.error));
     } catch (error) {
       // Der Cursor steht in einem Codeblock ohne Ende: Dort wäre es kein Link.
       if (fenceRefusal(error, INSERT_STRINGS_EN) === null) throw error;
-      return false;
+      return t("notice.linkNotInserted");
     }
   }
 
@@ -974,7 +1019,10 @@ export class AudioInterfaceController {
       );
       this.exportOutcome = { file: src.file, result: { kind: "done", path: result.path } };
       new Notice(t("notice.exported", result.path, result.seconds.toFixed(1), String(result.sampleRate)));
-      if (this.settings.exportInsertLink && !(await this.insertExportLink(src.view, src.file, result.path))) new Notice(t("notice.linkNotInserted"));
+      if (this.settings.exportInsertLink) {
+        const problem = await this.insertExportLink(src.view, src.file, result.path);
+        if (problem !== null) new Notice(problem);
+      }
     } catch (err) {
       if (err instanceof ExportError && err.code === "aborted") {
         this.exportOutcome = { file: src.file, result: { kind: "aborted" } };

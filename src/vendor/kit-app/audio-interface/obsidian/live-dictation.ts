@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.169.0, src/apps/audio-interface/obsidian/live-dictation.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.172.0, src/apps/audio-interface/obsidian/live-dictation.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 /** Eine Diktat-Sitzung: Verbindung zum lokalen Dienst (`WS /listen`), Mikrofon (code-kit `startRecorder`, PCM-Abgriff), Segmente heraus.
  *  Das Mikrofon öffnet erst nach dem „ready“ des Diensts und wird auf jedem Ausgang wieder freigegeben. Aufgenommen wird nichts auf die Platte. */
 import { resample, toInt16 } from "../../../kit/pcm";
@@ -92,7 +92,9 @@ export class LiveDictation {
         // Der Dienst rechnet noch: die Frist zählt ab dem letzten Segment, nicht ab dem Stopp.
         if (this.status === "finishing" && !this.tail) this.arm(DONE_TIMEOUT_MS);
       } else if (event.type === "done") {
-        this.end(null);
+        // Ohne unseren Stopp ist „done“ ein Abbruch: Der laufende Satz kommt nicht mehr, oder das Diktat hat gar nicht begonnen. Im Nachlauf ist „stop“ noch nicht verschickt; eine wartende Mikrofon-Meldung nennt dann die Ursache.
+        const answered = this.status === "finishing" && !this.tail;
+        this.end(answered ? null : (this.pending ?? { kind: ready ? "lost" : "connect" }));
       } else {
         this.end({ kind: "service", detail: event.detail !== "" ? event.detail : event.code });
       }

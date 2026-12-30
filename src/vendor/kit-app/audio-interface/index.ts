@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.169.0, src/apps/audio-interface/index.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.172.0, src/apps/audio-interface/index.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 /** Audio Interface als App im Kit: liest Notizen mit Systemstimmen vor (auch aus der Seitenleisten-Werkbank, `obsidian/view`), exportiert sie mit einer nachladbaren Piper-Stimme als WAV, schreibt Audiodateien um (lokaler Dienst oder Kurzbefehl) und trägt die Anbieter-API v1.
  *  Das Plugin im Repo trägt Manifest, `main.ts` (Klasse `extends Plugin`, ruft `mountAudioInterface` mit dem generierten Engine-Manifest, legt `api` aus dem Controller an), den Asset-Build samt Manifest (Größe + SHA-256 des Piper-Workers, den er aus `./worker/` baut)
  *  und `styles.css` (`AUDIO_INTERFACE_CSS` aus `./styles`, `STATUS_INDICATOR_CSS`, `PLAYBACK_PANEL_CSS`, `MODEL_ROW_CSS`; der Index exportiert das CSS nicht, sonst läge es auch in `main.js`).
@@ -23,8 +23,11 @@ export async function mountAudioInterface(plugin: Plugin, assets: EngineAssets):
   const controller = new AudioInterfaceController(plugin, assets.releaseBaseUrl);
   // Vor dem ersten loadData: Sync vom anderen Gerät neu einlesen (Kit `external-settings`).
   const external = watchExternalSettings(plugin, () => controller.settings, (data) => controller.reloadSettings(data));
-  await controller.load();
-  external.ready();
-  plugin.register(() => { controller.unload(); });
+  await external.start(async () => {
+    await controller.load();
+    // Auch nach einem Warten: `main.ts` liest `api` schon am Ende von `onload`.
+    Object.assign(plugin, { api: controller.api });
+    plugin.register(() => { controller.unload(); });
+  });
   return controller;
 }

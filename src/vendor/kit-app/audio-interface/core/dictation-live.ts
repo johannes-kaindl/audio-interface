@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.169.0, src/apps/audio-interface/core/dictation-live.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.172.0, src/apps/audio-interface/core/dictation-live.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 /** Live-Diktat gegen `WS /listen` des `audio-ui`-Diensts (ab 0.3.0): wie eine Dienst-Nachricht gelesen wird. Pur, ohne `obsidian` und DOM. */
 
 export type ListenEvent =

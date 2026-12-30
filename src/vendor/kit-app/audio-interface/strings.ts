@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.169.0, src/apps/audio-interface/strings.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.172.0, src/apps/audio-interface/strings.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 /** Texte von Audio Interface (UI-STANDARD §10, PROF-OBS-07): EN kanonisch, DE vollständig. Schlüssel alphabetisch je Bereich; die Sprache setzt `mountAudioInterface` (`initPluginLanguage`). */
 import { t, type Lang } from "../../kit/i18n";
 
@@ -16,7 +16,7 @@ export const AUDIO_INTERFACE_STRINGS_EN: Record<string, string> = {
   "cmd.toggleDictation": "Start or stop dictation",
   "cmd.insertDictation": "Insert dictated text at cursor",
   "settings.dictationEnabled.name": "Live dictation",
-  "settings.dictationEnabled.desc": "Records from your microphone and sends the sound to the audio-ui program (0.3.0 or newer) running on this computer only. Nothing is stored or uploaded to the internet. The text appears in the audio workbench and is inserted only when you choose to.",
+  "settings.dictationEnabled.desc": "Records from your microphone and sends the sound to the audio-ui program (0.3.0 or newer) running on this computer only. The sound is not stored, and nothing is uploaded to the internet. The text appears in the audio workbench and is inserted only when you choose to. Until it is saved in a note or you discard it, it is kept on this device, not in your vault, so it is still there after a restart.",
   "view.dictation.heading": "Dictate",
   "view.dictation.off": "Dictation is turned off.",
   "view.dictation.desktopOnly": "Dictation works on the desktop only.",
@@ -40,12 +40,16 @@ export const AUDIO_INTERFACE_STRINGS_EN: Record<string, string> = {
   "dictation.failed.mic": "The microphone could not be used.",
   "notice.dictationTurnedOff": "Dictation was turned off. Recognised text is kept.",
   "notice.dictationEndedEarly": "Stopped waiting for the speech service. The last sentence may be missing.",
+  "notice.dictationCutOff": "Audio Interface was turned off or updated while you were dictating. The last sentence may be missing.",
+  "notice.dictationKept": "Your dictated text is kept on this device. It is back in the audio workbench when Audio Interface runs again.",
+  "notice.dictationNotKept": "Your dictated text could not be saved on this device. Insert it before you close Obsidian.",
   "notice.dictationRescued": "Audio Interface was turned off or updated. Your dictated text is in the clipboard.",
   "dictation.rescue.message": "Audio Interface was turned off or updated, and your dictated text could not be copied. Copy it here, otherwise it is lost.",
   "dictation.rescue.copy": "Copy",
   "dictation.rescue.copied": "Copied",
   "dictation.rescue.close": "Close",
   "notice.dictationNotInserted": "Nothing was inserted: “{0}” is no longer open in that tab. Your dictated text is kept in the audio workbench.",
+  "notice.dictationUnsaved": "Could not confirm that the text was saved in “{0}”. Check the note before you insert it again; it is kept in the audio workbench.",
   "notice.dictationReadingMode": "Switch the note to editing view, then insert. The text is kept.",
 
   "notice.empty": "Nothing to read — the note has no spoken text.",
@@ -129,6 +133,8 @@ export const AUDIO_INTERFACE_STRINGS_EN: Record<string, string> = {
 
   "cmd.openView": "Open audio workbench",
   "notice.linkNotInserted": "The WAV file is saved, but the link was not inserted: the note is not open for editing, or the cursor is in a code block that is never closed.",
+  "notice.linkRefused": "The WAV file is saved, but the link was not inserted. {0}",
+  "notice.linkUnsaved": "The WAV file is saved and its link is in “{0}”, but could not confirm that the note was saved. Check the note.",
   "view.export.cancel": "Cancel",
   "view.export.count": "{0} of {1}",
   "view.export.desktopOnly": "The downloadable voice and WAV export work on desktop only. On mobile, use the Apple Shortcut.",
@@ -188,7 +194,7 @@ export const AUDIO_INTERFACE_STRINGS_DE: Record<string, string> = {
   "cmd.toggleDictation": "Diktat starten oder beenden",
   "cmd.insertDictation": "Diktierten Text an der Cursorstelle einfügen",
   "settings.dictationEnabled.name": "Live-Diktat",
-  "settings.dictationEnabled.desc": "Nimmt über dein Mikrofon auf und schickt den Ton an das Programm audio-ui (ab 0.3.0), das nur auf diesem Rechner läuft. Nichts wird gespeichert oder ins Internet geladen. Der Text erscheint in der Audio-Werkbank und wird erst eingefügt, wenn du es sagst.",
+  "settings.dictationEnabled.desc": "Nimmt über dein Mikrofon auf und schickt den Ton an das Programm audio-ui (ab 0.3.0), das nur auf diesem Rechner läuft. Der Ton wird nicht gespeichert, und nichts geht ins Internet. Der Text erscheint in der Audio-Werkbank und wird erst eingefügt, wenn du es sagst. Bis er in einer Notiz gesichert ist oder du ihn verwirfst, liegt er auf diesem Gerät, nicht im Vault, und ist nach einem Neustart noch da.",
   "view.dictation.heading": "Diktieren",
   "view.dictation.off": "Das Diktat ist ausgeschaltet.",
   "view.dictation.desktopOnly": "Diktieren geht nur am Rechner.",
@@ -212,12 +218,16 @@ export const AUDIO_INTERFACE_STRINGS_DE: Record<string, string> = {
   "dictation.failed.mic": "Das Mikrofon ließ sich nicht verwenden.",
   "notice.dictationTurnedOff": "Das Diktat wurde ausgeschaltet. Der erkannte Text bleibt stehen.",
   "notice.dictationEndedEarly": "Warten auf den Sprachdienst beendet. Der letzte Satz fehlt möglicherweise.",
+  "notice.dictationCutOff": "Audio Interface wurde mitten im Diktat ausgeschaltet oder aktualisiert. Der letzte Satz fehlt möglicherweise.",
+  "notice.dictationKept": "Dein diktierter Text bleibt auf diesem Gerät. Er steht wieder in der Audio-Werkbank, sobald Audio Interface läuft.",
+  "notice.dictationNotKept": "Dein diktierter Text ließ sich auf diesem Gerät nicht sichern. Füge ihn ein, bevor du Obsidian schließt.",
   "notice.dictationRescued": "Audio Interface wurde ausgeschaltet oder aktualisiert. Dein diktierter Text liegt in der Zwischenablage.",
   "dictation.rescue.message": "Audio Interface wurde ausgeschaltet oder aktualisiert, und dein diktierter Text ließ sich nicht kopieren. Kopiere ihn hier, sonst ist er weg.",
   "dictation.rescue.copy": "Kopieren",
   "dictation.rescue.copied": "Kopiert",
   "dictation.rescue.close": "Schließen",
   "notice.dictationNotInserted": "Es wurde nichts eingefügt: „{0}“ ist in diesem Tab nicht mehr offen. Dein diktierter Text bleibt in der Audio-Werkbank.",
+  "notice.dictationUnsaved": "Ob der Text in „{0}“ gesichert ist, ließ sich nicht feststellen. Sieh in der Notiz nach, bevor du ihn noch einmal einfügst; er bleibt in der Audio-Werkbank.",
   "notice.dictationReadingMode": "Schalte die Notiz in den Bearbeitungsmodus und füge dann ein. Der Text bleibt erhalten.",
 
   "notice.empty": "Nichts zu sprechen — die Notiz enthält keinen Sprechtext.",
@@ -301,6 +311,8 @@ export const AUDIO_INTERFACE_STRINGS_DE: Record<string, string> = {
 
   "cmd.openView": "Audio-Werkbank öffnen",
   "notice.linkNotInserted": "Die WAV-Datei ist gespeichert, der Link wurde aber nicht eingefügt: die Notiz ist nicht zum Bearbeiten offen, oder der Cursor steht in einem Codeblock, der nie geschlossen wird.",
+  "notice.linkRefused": "Die WAV-Datei ist gespeichert, der Link wurde aber nicht eingefügt. {0}",
+  "notice.linkUnsaved": "Die WAV-Datei ist gespeichert und in „{0}“ verlinkt. Ob die Notiz gesichert ist, ließ sich nicht feststellen; sieh dort nach.",
   "view.export.cancel": "Abbrechen",
   "view.export.count": "{0} von {1}",
   "view.export.desktopOnly": "Die ladbare Stimme und der WAV-Export laufen nur am Desktop. Mobil nimm den Kurzbefehl.",
@@ -335,7 +347,7 @@ export const AUDIO_INTERFACE_STRINGS_DE: Record<string, string> = {
   "view.playback.ready": "Bereit",
   "view.playback.section": "Abschnitt {0} von {1}",
   "view.playback.stop": "Stopp",
-  "view.settingsUnavailable": "Öffne Einstellungen → Community-Plugins → Audio Interface.",
+  "view.settingsUnavailable": "Öffne Einstellungen → Externe Erweiterungen → Audio Interface.",
   "view.title": "Audio-Werkbank",
   "view.transcribe.busy": "Wandle um…",
   "view.transcribe.busyLabel": "{0} wird in Text umgewandelt",

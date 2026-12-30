@@ -16,6 +16,7 @@ All notable changes to this project are documented here. The format follows [Kee
 - If the settings file cannot be read, the plugin does not start, so it cannot overwrite your settings with default values. A lost save is reported.
 - German texts call the section of the settings “Externe Erweiterungen”, as Obsidian does.
 - If the plugin is turned off or updated while you are dictating, a notice now says that the last sentence may be missing. Before, it was missing without a message.
+- Rare losses of settings: a damaged `data.json` arriving from another device on a device that has none yet is no longer overwritten by your next change, and changes are still saved when the start of the plugin failed after reading its settings.
 
 ## [0.16.0] — 2026-12-25
 

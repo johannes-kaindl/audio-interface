@@ -1,10 +1,10 @@
 {
   "sources": {
     "obsidian-kit": {
-      "ref": "0.169.0"
+      "ref": "0.172.0"
     },
     "code-kit": {
-      "ref": "0.145.0"
+      "ref": "0.152.0"
     }
   },
   "targets": [
@@ -52,7 +52,16 @@
         "panel-session",
         "rounds",
         "fences",
-        "text-window"
+        "text-window",
+        "decode-entities",
+        "diff",
+        "editor-span",
+        "fence-body",
+        "kept-lines",
+        "quiet-text",
+        "read-value",
+        "sha256",
+        "word-diff"
       ]
     },
     {
@@ -85,7 +94,16 @@
         "filename-sanitizer-source",
         "link-target",
         "output-target",
-        "shared-settings"
+        "shared-settings",
+        "block-writer",
+        "edit-confirmed",
+        "editor-write",
+        "note-edit",
+        "quiet-code",
+        "quiet-marks",
+        "quiet-note",
+        "quiet-places",
+        "strict-text"
       ],
       "rewrite": [
         [
@@ -139,7 +157,12 @@
         "clipboard",
         "dropdown-measure",
         "insert-at-cursor",
-        "note-settled"
+        "note-settled",
+        "foreign-note",
+        "plugin-dir",
+        "settings-file-notices",
+        "write-in-view",
+        "write-ports"
       ],
       "rewrite": [
         [
