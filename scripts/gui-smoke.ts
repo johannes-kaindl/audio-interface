@@ -366,12 +366,6 @@ async function pruefeDiktat(cdp: Cdp, port: number | null): Promise<void> {
   const rest = (await zustandVon()).draft;
   record(P.dktPlatte, befehlLief && /^Anfang MARKE ?Diktatprobe ?Ende\n?$/.test(platte ?? "") && rest === "", `Befehl ${befehlLief}, Datei „${(platte ?? "ohne Diktat").trim()}“, Entwurf danach „${rest}“`);
   await pruefeDiktatBeimWechsel(cdp, PLUGIN);
-  await cdp.evaluate(`const c = ${PLUGIN}; c.dictationDraft = "Neuladeprobe"; c.emit(); return true;`);
-  await reloadPlugin(cdp);
-  const nachLaden = (await zustandVon()).draft;
-  record(P.dktNeuladen, nachLaden === "Neuladeprobe", `Entwurf nach dem Neuladen „${nachLaden}“`);
-  await aktiveNotiz(cdp, NOTE, "Anfang MARKE Ende\n", "source");
-  await oeffneWerkbank(cdp);
   await cdp.evaluate(`const c = ${PLUGIN}; c.dictationDraft = ""; c.settings.dictationEnabled = false; await c.saveSettings(); c.emit(); return true;`);
   if (port === null) {
     for (const name of DIKTAT_PUNKTE) bilanz.skipped(name, "kein --dictation-port (Dienst mit Fake-Engine und Fake-Mikrofon nötig)");
@@ -416,6 +410,25 @@ async function pruefeDiktat(cdp: Cdp, port: number | null): Promise<void> {
   const nachLesen = await cdp.evaluate<{ datei: string; draft: string }>(`await new Promise((r) => setTimeout(r, 800)); return { datei: await app.vault.adapter.read(${JSON.stringify(NOTE)}), draft: ${PLUGIN}.dictationDraft };`);
   record(P.dktLesen, nachLesen.datei.trim() === "nur lesen" && nachLesen.draft === "bleibt", `Datei „${nachLesen.datei.trim()}“, Entwurf „${nachLesen.draft}“`);
   await cdp.evaluate(`const c = ${PLUGIN}; c.dictationDraft = ""; c.settings.dictationEnabled = false; c.settings.transcribeServiceUrl = "http://127.0.0.1:8765"; await c.saveSettings(); c.emit(); return true;`);
+}
+
+/** Entwurf und offene Werkbank über ein Neuladen des Plugins (das geschieht bei jedem Update). Gelesen wird das Feld der Ansicht: eine Werkbank, die nach dem
+ *  Neuladen noch am alten Controller hängt, zeigt den zweiten Wert nicht. Läuft zuletzt, damit der Neustart des Plugins keine anderen Punkte verstellt. */
+async function pruefeDiktatNeuladen(cdp: Cdp): Promise<void> {
+  const PLUGIN = `app.plugins.plugins[${JSON.stringify(PLUGIN_ID)}].controller`;
+  const feld = () => cdp.evaluate<string>(`return (${sicht(".audio-interface-draft")})?.value ?? "-";`);
+  const setze = (text: string) => cdp.evaluate(`const c = ${PLUGIN}; c.dictationDraft = ${JSON.stringify(text)}; c.emit(); return true;`);
+  await cdp.evaluate(`const c = ${PLUGIN}; c.settings.dictationEnabled = true; await c.saveSettings(); c.emit(); return true;`);
+  await aktiveNotiz(cdp, "_audio-interface-dictation.md", "abc", "source");
+  await oeffneWerkbank(cdp);
+  await setze("Neuladeprobe");
+  await reloadPlugin(cdp);
+  const gehalten = await cdp.evaluate<string>(`return ${PLUGIN}.dictationDraft;`);
+  const gezeigt = await feld();
+  await setze("Nachprobe");
+  const danach = await feld();
+  record(P.dktNeuladen, gehalten === "Neuladeprobe" && gezeigt === "Neuladeprobe" && danach === "Nachprobe", `Entwurf nach dem Neuladen „${gehalten}“, Feld „${gezeigt}“, nach neuem Wert „${danach}“`);
+  await cdp.evaluate(`const c = ${PLUGIN}; c.dictationDraft = ""; c.settings.dictationEnabled = false; await c.saveSettings(); c.emit(); return true;`);
 }
 
 /** Die Unterseiten der Einstellungen, englisch und deutsch (strings.ts `settings.*.heading`). */
@@ -1023,6 +1036,7 @@ async function main(): Promise<void> {
     await pruefeWerkbankUmschrift(cdp, stubPort);
     bilanzBild = bildOrdner;
     await pruefeDiktat(cdp, args.value("dictation-port") ? Number(args.value("dictation-port")) : null);
+    await pruefeDiktatNeuladen(cdp);
     if (keepView) {
       await aktiveNotiz(cdp, "Neustart.md", "# Neustart\n\nDiese Notiz bleibt fuer den Neustart offen.\n", "source");
       await oeffneWerkbank(cdp);
