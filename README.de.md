@@ -136,7 +136,7 @@ Das Begleitprogramm ist [`audio-ui`](https://git.jkaindl.de/jkaindl/audio-ui) �
 
 Das Programm schneidet den Ton an Sprechpausen und schickt jeden Satz als Text zurück. Der Text sammelt sich in der Werkbank, dort kannst du ihn korrigieren. **An der Cursorstelle einfügen** schreibt ihn in die im Bearbeitungsmodus offene Notiz, hinter den Cursor; eine Markierung wird nie ersetzt. In der Leseansicht wird nichts geschrieben, der Text bleibt stehen. Diktieren geht nur am Desktop.
 
-**Wo der Text liegt:** Bis du ihn einfügst oder verwirfst, bleibt der Text auf diesem Rechner und ist deshalb nach einem Neustart von Obsidian noch da. Er liegt unverschlüsselt in Obsidians eigenem Speicher für diesen Vault, nicht in einer Notiz und nicht in den Plugin-Einstellungen, Obsidian Sync überträgt ihn also nicht auf deine anderen Geräte. Einfügen oder Verwerfen löscht ihn dort.
+**Wo der Text liegt:** Bis er in einer Notiz gesichert ist oder du ihn verwirfst, bleibt der Text auf diesem Rechner und ist deshalb nach einem Neustart von Obsidian noch da. Er liegt unverschlüsselt in Obsidians eigenem Speicher für diesen Vault, nicht in einer Notiz und nicht in den Plugin-Einstellungen, Obsidian Sync überträgt ihn also nicht auf deine anderen Geräte. Sobald die Notiz gesichert ist oder du ihn verwirfst, wird er dort gelöscht.
 
 ### Sprachdateien und mobil (Apple-Kurzbefehl)
 

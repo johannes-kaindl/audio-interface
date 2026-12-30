@@ -144,6 +144,16 @@ Each entry starts with what you see — the wording is the plugin's own English 
 
 **Fix:** *Settings* → *Audio Interface* → **Spoken-word file (Apple Shortcut)** → switch it on. See [Set up the Apple Shortcut](apple-shortcuts.md).
 
+## Audio Interface does not start
+
+> Audio Interface has not started, because its settings file cannot be read (…).
+
+**Cause:** the plugin's `data.json` is damaged, only half synced or held by another program. Until it can be read, the commands, the ribbon icon, the sidebar and the settings are missing. The settings file stays as it is. If you closed the notice, **Audio Interface: Check settings file** in the command palette shows it again.
+
+**Fix:** if a sync is still running or another program is using the file, let it finish. Otherwise restore the file from a backup or from the version history of Obsidian Sync. Audio Interface then starts by itself.
+
+If there is no good version, press **Start over with default settings** in the notice. All settings go back to their defaults, your notes and audio files are not touched. Your synced devices get the new settings too. The damaged file stays in the plugin folder as `data-unreadable-….json`. Delete it when you no longer need it.
+
 ## Getting help
 
 Still stuck? [Open an issue](https://github.com/johannes-kaindl/audio-interface/issues) with your Obsidian version, the plugin version (*Settings* → *Community plugins*), your operating system and what you expected to happen.

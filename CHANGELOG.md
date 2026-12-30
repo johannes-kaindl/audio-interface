@@ -6,7 +6,15 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ### Fixed
 
-- Dictated text that is not inserted yet is no longer lost when Obsidian is closed or reloaded. It is kept on this computer until you insert or discard it, not in the vault and not in the plugin settings, so it is not synced.
+- Dictated text is no longer lost when Obsidian is closed or reloaded, or when saving the note fails. It is kept on this computer until it is saved in a note or you discard it, not in the vault and not in the plugin settings, so it is not synced.
+- Dictated text and links count as inserted only once the note is saved. If it could not be saved, the text stays in the workbench and a notice names the note.
+- A sentence that arrives while the note is being saved stays in the draft for the next insertion.
+- After an export, the message says when the link to the WAV file could not be saved in the note.
+- An inserted transcript stays text: it cannot add something another plugin would run.
+- Saying "done" no longer ends without a message.
+- Inserting next to a numbered list leaves its numbers as they are.
+- If the settings file cannot be read, the plugin does not start, so it cannot overwrite your settings with default values. A lost save is reported.
+- German texts call the section of the settings “Externe Erweiterungen”, as Obsidian does.
 - If the plugin is turned off or updated while you are dictating, a notice now says that the last sentence may be missing. Before, it was missing without a message.
 
 ## [0.16.0] — 2026-12-25
