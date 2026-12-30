@@ -20,7 +20,7 @@
  *
  * ## Bilanz
  *
- * Vier Zustände nach CORE-TEST-19: grün · rot · übersprungen · nichts gemessen. Nenner ist `PUNKTE` (33 Punkte).
+ * Vier Zustände nach CORE-TEST-19: grün · rot · übersprungen · nichts gemessen. Nenner ist `PUNKTE` (44 Punkte).
  * Exit 1 bei rot oder nichts gemessen, Exit 2 bei Abbruch. Bewusst abgewählt (übersprungen) sind nur:
  * die neun Download-/Export-Punkte ohne `--assets`, die echte Umschrift ohne `--service` und der Umschrift-Knopf der
  * Werkbank ohne `--stub-port` (der Treiber startet dort selbst einen Ersatzdienst; er misst den Weg, nicht die Erkennung).
@@ -146,6 +146,7 @@ const P = {
   dktLesen: "Diktat: im Lesemodus wird nichts geschrieben, der Entwurf bleibt",
   dktPlatte: "Diktat: Befehl „Insert dictated text at cursor“ schreibt den Entwurf, er steht auf der Platte, der Text der Notiz bleibt",
   dktWechsel: "Diktat: Einfügen, während der Tab die Notiz wechselt, kostet weder das Diktat noch Text einer der beiden Notizen",
+  dktNeuladen: "Diktat: ein nicht eingefügter Entwurf übersteht das Neuladen des Plugins",
   exportLink: "Export mit Link: der Link auf die WAV-Datei steht in der exportierten Notiz auf der Platte, der Text bleibt",
 } as const;
 /** Die neun Punkte, die einen Asset-Server brauchen (`--assets`). */
@@ -365,6 +366,12 @@ async function pruefeDiktat(cdp: Cdp, port: number | null): Promise<void> {
   const rest = (await zustandVon()).draft;
   record(P.dktPlatte, befehlLief && /^Anfang MARKE ?Diktatprobe ?Ende\n?$/.test(platte ?? "") && rest === "", `Befehl ${befehlLief}, Datei „${(platte ?? "ohne Diktat").trim()}“, Entwurf danach „${rest}“`);
   await pruefeDiktatBeimWechsel(cdp, PLUGIN);
+  await cdp.evaluate(`const c = ${PLUGIN}; c.dictationDraft = "Neuladeprobe"; c.emit(); return true;`);
+  await reloadPlugin(cdp);
+  const nachLaden = (await zustandVon()).draft;
+  record(P.dktNeuladen, nachLaden === "Neuladeprobe", `Entwurf nach dem Neuladen „${nachLaden}“`);
+  await aktiveNotiz(cdp, NOTE, "Anfang MARKE Ende\n", "source");
+  await oeffneWerkbank(cdp);
   await cdp.evaluate(`const c = ${PLUGIN}; c.dictationDraft = ""; c.settings.dictationEnabled = false; await c.saveSettings(); c.emit(); return true;`);
   if (port === null) {
     for (const name of DIKTAT_PUNKTE) bilanz.skipped(name, "kein --dictation-port (Dienst mit Fake-Engine und Fake-Mikrofon nötig)");

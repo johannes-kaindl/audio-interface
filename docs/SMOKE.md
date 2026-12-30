@@ -25,7 +25,7 @@ python3 ~/.claude/hooks/obsidian-cdp-lock.py acquire --label audio-interface \
 
 Vertrauensdialog und Restricted Mode des frischen Profils bestätigt der Treiber selbst (`bereiteInstanzVor`). Der erste Lauf nach der Profilanlage ist ein Aufwärmlauf und zählt nicht; je Messlauf startet ein frischer Prozess.
 
-Die Bilanz hat vier Zustände (CORE-TEST-19): grün, rot, übersprungen, nichts gemessen. Nenner ist die Soll-Liste `PUNKTE` im Treiber (33 Punkte). Bewusst abgewählt (übersprungen) sind nur die neun Download-/Export-Punkte ohne `--assets`, die echte Umschrift ohne `--service` und der Umschrift-Knopf der Werkbank ohne `--stub-port`. Fehlt der Gegenstand (kein Herunterladen-Knopf), ist der Punkt „nichts gemessen“ und der Treiber läuft weiter. Exit 1 bei rot oder nichts gemessen, Exit 2 bei Abbruch. Notices werden in `document` und `activeDocument` gelesen (nach `app.setting.open()` liegen sie im Fenster der Einstellungen).
+Die Bilanz hat vier Zustände (CORE-TEST-19): grün, rot, übersprungen, nichts gemessen. Nenner ist die Soll-Liste `PUNKTE` im Treiber (44 Punkte). Bewusst abgewählt (übersprungen) sind nur die neun Download-/Export-Punkte ohne `--assets`, die echte Umschrift ohne `--service` und der Umschrift-Knopf der Werkbank ohne `--stub-port`. Fehlt der Gegenstand (kein Herunterladen-Knopf), ist der Punkt „nichts gemessen“ und der Treiber läuft weiter. Exit 1 bei rot oder nichts gemessen, Exit 2 bei Abbruch. Notices werden in `document` und `activeDocument` gelesen (nach `app.setting.open()` liegen sie im Fenster der Einstellungen).
 
 Plugin im Test-Vault einmal aktivieren (Community-Plugins). Assets kommen im Smoke von einem lokalen Server statt von GitHub — so braucht der Smoke kein Release:
 
@@ -84,6 +84,7 @@ Der Treiber setzt `app.saveLocalStorage("audio-interface-asset-base", <url>)` (d
 | W8b | Export mit eingeschaltetem Link (`--assets`): der Link steht in der exportierten Notiz auf der Platte, der Text bleibt | Befehl *Export note as WAV*, danach die Datei lesen, nicht den Editor |
 | W8c | Diktat: *Insert dictated text at cursor* schreibt den Entwurf, er steht auf der Platte, der markierte Text bleibt | Entwurf gesetzt, ohne Dienst und Mikrofon; der Befehl ist echt |
 | W8d | Diktat: Einfügen, während der Tab die Notiz wechselt, kostet weder das Diktat noch Text einer der beiden Notizen | sechs Zeitpunkte von 0 bis 600 ms, die zweite Notiz lädt künstlich langsam (400 ms), die erste hat ungesicherten Text; gelesen werden beide Dateien. Trifft kein Lauf den Wechsel, zählt der Punkt als übersprungen |
+| W8e | Diktat: ein nicht eingefügter Entwurf übersteht das Neuladen des Plugins | Entwurf setzen, Plugin neu laden, Entwurf des neuen Controllers lesen; an 0.16.0 ist er danach leer |
 | W9 | Werkbank: Transkribier-Liste folgt Änderung und Notizwechsel | Einbettung entfernen, wieder einfügen, Notiz wechseln |
 | W10 | Werkbank: Knopf an der Datei → WAV an einen Dienst → Notiz (`--stub-port <port>`) | der Treiber startet einen **Ersatzdienst**; gemessen ist der Weg (RIFF, 16 kHz, Notiz), nicht die Erkennung |
 | W11 | Werkbank: ohne offene Notiz Leerzustand mit Knopf zu den Einstellungen | alle Blätter im Hauptbereich geschlossen |
