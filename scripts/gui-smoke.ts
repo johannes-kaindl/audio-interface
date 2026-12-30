@@ -366,6 +366,9 @@ async function pruefeDiktat(cdp: Cdp, port: number | null): Promise<void> {
   const rest = (await zustandVon()).draft;
   record(P.dktPlatte, befehlLief && /^Anfang MARKE ?Diktatprobe ?Ende\n?$/.test(platte ?? "") && rest === "", `Befehl ${befehlLief}, Datei „${(platte ?? "ohne Diktat").trim()}“, Entwurf danach „${rest}“`);
   await pruefeDiktatBeimWechsel(cdp, PLUGIN);
+  // Der Punkt davor lässt den Dialog mit dem nicht eingefügten Text stehen: wegklicken wie ein Nutzer, sonst liegt er über dem „Start“-Knopf.
+  const zu = await pollUntil<boolean>(cdp, `const m = [...document.querySelectorAll(".modal-container")]; if (m.length === 0) return true; for (const x of m) (x.querySelector(".modal-close-button") ?? x.querySelector("button"))?.click(); return null;`, 10_000, 300);
+  if (!zu) console.log("  Ein Dialog ließ sich nach dem Wechsel-Punkt nicht schließen");
   await cdp.evaluate(`const c = ${PLUGIN}; c.dictationDraft = ""; c.settings.dictationEnabled = false; await c.saveSettings(); c.emit(); return true;`);
   if (port === null) {
     for (const name of DIKTAT_PUNKTE) bilanz.skipped(name, "kein --dictation-port (Dienst mit Fake-Engine und Fake-Mikrofon nötig)");
