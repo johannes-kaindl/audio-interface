@@ -4,6 +4,8 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+## [0.16.1] — 2026-12-30
+
 ### Fixed
 
 - Dictated text is no longer lost when Obsidian is closed or reloaded, or when saving the note fails. It is kept on this computer until it is saved in a note or you discard it, not in the vault and not in the plugin settings, so it is not synced.
